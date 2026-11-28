@@ -33,6 +33,9 @@ const DEFAULT_WINDOW_SECONDS = 1;
 // T33: The launch window is as long as the silence window and is armed before
 // startProcess returns. Give the two CPU census tests time to reach the monitor.
 const CENSUS_WINDOW_SECONDS = 5;
+// T34: The launch window uses the same timeout and is armed before startProcess
+// returns. Give the stub time to launch so this test measures output liveness.
+const OUTPUT_WINDOW_SECONDS = 5;
 
 interface Provider {
   /** What the group's CPU counter does: moves, stays put, cannot be read, or there is no supervisor at all. */
@@ -161,7 +164,7 @@ test("B1-14: a provider that streams thinking tokens without working is silent, 
 });
 
 test("B1-13: output bytes keep a provider alive even when the decoder makes no event of them", async () => {
-  const observed = await produce({ ...quiet, cpu: "absent", writeEveryMs: 200 });
+  const observed = await produce({ ...quiet, cpu: "absent", writeEveryMs: 200 }, OUTPUT_WINDOW_SECONDS);
   assert.deepEqual(observed.cancels.filter((reason) => reason === SILENCE), [], "a provider writing output was cancelled as silent");
   assert.equal(observed.abortedSeen, false);
 });
