@@ -75,6 +75,26 @@ test("plan controls use accessible dashboard toggle buttons", () => {
   assert.doesNotMatch(selected, /background\s*:|--accent/su);
 });
 
+test("backlog offers light after the plan choices and wires the light-only view", () => {
+  const picker = source("dashboard/src/components/PlanCardRow.vue");
+  const options = [...picker.matchAll(/\{ value: "([^"]+)", label: "([^"]+)" \}/gu)];
+  assert.deepEqual(options.map(([, value, label]) => [value, label]), [
+    ["both", "all"], ["spine", "spine"], ["deep", "deep"], ["light", "light"],
+  ]);
+  assert.match(picker, /class="plan-control-button select-all-control"[^>]*:disabled="filter === 'light'"/u);
+
+  const route = source("dashboard/src/routes/backlog.vue");
+  assert.match(route, /<BacklogBoard\s+v-if="planFilter !== 'light'"\s+:groups="groups"/u);
+  assert.match(route, /<BacklogBoard\s+v-if="light && showsLightGroup\(planFilter\)"[^>]*@open="openLightTicket"/u);
+  assert.match(route, /function openLightTicket\(ticket: BacklogTicket\): void \{[^]*?loadSource\(ticket, true, true\)/u);
+  assert.match(route, /`\/api\/v1\/tickets\?light=\$\{encodeURIComponent\(ticket\.id\)\}`/u);
+  assert.match(route, /computed\(\(\) => metricGroups\(groups\.value, light\.value, planFilter\.value\)\)/u);
+  assert.match(route, /<BacklogMetricsRow :groups="metrics"/u);
+  assert.match(route, /<ul v-if="showsLightGroup\(planFilter\) && backlog\.light\?\.invalid\.length"/u);
+  assert.match(route, /<p v-if="showsLightGroup\(planFilter\) && backlog\.light\?\.error"[^]*?<\/p>\s*<p v-else-if="planFilter === 'light' && !light" class="empty-note">The light tier has no tickets\.<\/p>/u);
+  assert.equal(route.match(/The light tier has no tickets\./gu)?.length, 1);
+});
+
 test("backlog selection seeds from the first non-empty response, and again only when the requested plan changes", () => {
   const route = source("dashboard/src/routes/backlog.vue");
   assert.match(route, /let hasSeededSelection = false;/u);

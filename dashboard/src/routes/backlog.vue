@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { BacklogTicket, LightTicketSourceResponse, TicketSourceResponse, TicketsResponse } from "../../shared/types.ts";
-import { initialPlanSelection, lightGroup, togglePlan, visibleGroups as selectVisibleGroups, type PlanFilter } from "../backlog-selection.ts";
+import {
+  initialPlanSelection,
+  lightGroup,
+  metricGroups,
+  showsLightGroup,
+  togglePlan,
+  visibleGroups as selectVisibleGroups,
+  type PlanFilter,
+} from "../backlog-selection.ts";
 import { admitNewFilterValues } from "../session-filters.ts";
 import BacklogBoard from "../components/BacklogBoard.vue";
 import BacklogMetricsRow from "../components/BacklogMetricsRow.vue";
@@ -52,6 +60,7 @@ const groups = computed(() => selectVisibleGroups(
 ));
 
 const light = computed(() => lightGroup(props.backlog.light));
+const metrics = computed(() => metricGroups(groups.value, light.value, planFilter.value));
 
 function sourceKey(ticket: BacklogTicket, light: boolean): string {
   return `${light ? "light" : "plan"}:${ticket.uid}`;
@@ -117,11 +126,12 @@ function closeTicket(): void {
   <main class="backlog-route backlog-shell">
     <div class="backlog-rail">
       <header class="backlog-head"><p class="eyebrow">read-only work queue</p><h1>Backlog</h1></header>
-      <BacklogMetricsRow :groups="groups" :projected-cost="backlog.projectedCost" />
+      <BacklogMetricsRow :groups="metrics" :projected-cost="backlog.projectedCost" />
     </div>
     <PlanCardRow v-model:selected="selectedPlans" v-model:filter="planFilter" :plans="backlog.plans" />
     <div class="backlog-content">
       <BacklogBoard
+        v-if="planFilter !== 'light'"
         :groups="groups"
         :collapsed="collapsedPlans"
         :expanded-columns="expandedColumns"
@@ -130,7 +140,7 @@ function closeTicket(): void {
         @open="openTicket"
       />
       <BacklogBoard
-        v-if="light"
+        v-if="light && showsLightGroup(planFilter)"
         :groups="[light]"
         label="Light tickets"
         :collapsed="lightCollapsed ? [light.plan.id] : []"
@@ -139,12 +149,13 @@ function closeTicket(): void {
         @toggle-column="lightExpandedColumns = togglePlan(lightExpandedColumns, $event)"
         @open="openLightTicket"
       />
-      <ul v-if="backlog.light?.invalid.length" class="ticket-source-error" aria-label="Invalid light tickets">
+      <ul v-if="showsLightGroup(planFilter) && backlog.light?.invalid.length" class="ticket-source-error" aria-label="Invalid light tickets">
         <li v-for="entry in backlog.light.invalid" :key="entry.file">
           <code>{{ entry.file }}</code> — invalid: {{ entry.violations.join('; ') }}
         </li>
       </ul>
-      <p v-if="backlog.light?.error" class="ticket-source-error">Light tickets unavailable: {{ backlog.light.error }}</p>
+      <p v-if="showsLightGroup(planFilter) && backlog.light?.error" class="ticket-source-error">Light tickets unavailable: {{ backlog.light.error }}</p>
+      <p v-else-if="planFilter === 'light' && !light" class="empty-note">The light tier has no tickets.</p>
     </div>
     <TicketSourceOverlay
       v-if="activeTicket"

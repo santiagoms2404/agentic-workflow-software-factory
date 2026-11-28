@@ -6,7 +6,7 @@ import {
   type SelectAllState,
 } from "./session-filters.ts";
 
-export type PlanFilter = "both" | "spine" | "deep";
+export type PlanFilter = "both" | "spine" | "deep" | "light";
 export type { SelectAllState } from "./session-filters.ts";
 
 export interface BacklogGroup {
@@ -15,7 +15,7 @@ export interface BacklogGroup {
   readonly label?: string;
 }
 
-/** Adapt the light store for the board renderer, not for plan selection or totals. */
+/** Adapt the light store for the board renderer without adding it to plan selection. */
 export function lightGroup(light: LightBacklog | undefined): BacklogGroup | null {
   if (light === undefined || (light.tickets.length === 0 && light.invalid.length === 0)) return null;
   return {
@@ -37,7 +37,21 @@ export function visiblePlans(
   plans: readonly BacklogPlan[],
   filter: PlanFilter,
 ): readonly BacklogPlan[] {
+  if (filter === "light") return [];
   return filter === "both" ? plans : plans.filter((plan) => plan.kind === filter);
+}
+
+export function showsLightGroup(filter: PlanFilter): boolean {
+  return filter === "both" || filter === "light";
+}
+
+export function metricGroups(
+  planGroups: readonly BacklogGroup[],
+  light: BacklogGroup | null,
+  filter: PlanFilter,
+): readonly BacklogGroup[] {
+  if (filter !== "light") return planGroups;
+  return light === null ? [] : [light];
 }
 
 /** A group is visible only when its plan is selected and admitted by the active filter. */

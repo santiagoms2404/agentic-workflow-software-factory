@@ -23,6 +23,7 @@ const filters: readonly { value: PlanFilter; label: string }[] = [
   { value: "both", label: "all" },
   { value: "spine", label: "spine" },
   { value: "deep", label: "deep" },
+  { value: "light", label: "light" },
 ];
 const cards = computed(() => visiblePlans(props.plans, props.filter));
 const allState = computed(() => selectAllState(props.plans, props.selected, props.filter));
@@ -57,6 +58,7 @@ function moveFilter(event: KeyboardEvent, filter: PlanFilter): void {
         class="plan-control-button select-all-control"
         :class="{ selected: allState === 'all', partial: allState === 'some' }"
         :aria-pressed="allState === 'some' ? 'mixed' : allState === 'all'"
+        :disabled="filter === 'light'"
         @click="emit('update:selected', toggleAllPlans(plans, selected, filter))"
       >
         select all visible

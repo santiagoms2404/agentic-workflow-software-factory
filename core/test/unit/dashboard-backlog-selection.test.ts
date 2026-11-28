@@ -9,7 +9,9 @@ import { resolvePlanSources } from "../../src/registry/plan-source.ts";
 import type { BacklogPlan, BacklogTicket, TicketState } from "../../../dashboard/shared/types.ts";
 import {
   lightGroup,
+  metricGroups,
   selectAllState,
+  showsLightGroup,
   toggleAllPlans,
   togglePlan,
   visibleGroups,
@@ -44,7 +46,7 @@ async function repositoryBacklog() {
 
 test("no selection renders no groups for every filter; full selection reproduces the corpus", async () => {
   const backlog = await repositoryBacklog();
-  for (const filter of ["both", "spine", "deep"] satisfies readonly PlanFilter[]) {
+  for (const filter of ["both", "spine", "deep", "light"] satisfies readonly PlanFilter[]) {
     assert.deepEqual(visibleGroups(backlog.plans, backlog.tickets, [], filter), []);
   }
 
@@ -79,6 +81,37 @@ test("light group is labelled separately and hides only a store with no valid or
   assert.equal(group?.plan.counts.todo, 1);
 });
 
+test("light board visibility and metrics are independent of the light group's synthetic plan kind", () => {
+  const lightTicket = { ...tickets[0]!, uid: "light/T01", plan: "light" };
+  const empty = emptyLightBacklog();
+  const light = lightGroup({ ...empty, tickets: [lightTicket], counts: { ...empty.counts, state: counts(1) } });
+  assert.ok(light);
+  assert.equal(light.plan.kind, "spine");
+  const selected = ["spine", "deep-b"];
+  const cases = [
+    { filter: "both", cards: ["spine", "deep-a", "deep-b"], groups: ["spine", "deep-b"], showsLight: true },
+    { filter: "spine", cards: ["spine"], groups: ["spine"], showsLight: false },
+    { filter: "deep", cards: ["deep-a", "deep-b"], groups: ["deep-b"], showsLight: false },
+    { filter: "light", cards: [], groups: [], showsLight: true },
+  ] as const;
+
+  for (const { filter, cards, groups, showsLight } of cases) {
+    const planGroups = visibleGroups(plans, tickets, selected, filter);
+    assert.deepEqual(visiblePlans(plans, filter).map((plan) => plan.id), cards);
+    assert.deepEqual(planGroups.map((group) => group.plan.id), groups);
+    assert.equal(showsLightGroup(filter), showsLight);
+    if (filter === "light") {
+      assert.deepEqual(metricGroups(planGroups, light, filter), [light]);
+      assert.deepEqual(metricGroups(planGroups, null, filter), []);
+    } else {
+      assert.strictEqual(metricGroups(planGroups, light, filter), planGroups);
+    }
+  }
+
+  assert.deepEqual(visiblePlans([light.plan], "light"), []);
+  assert.deepEqual(toggleAllPlans(plans, selected, "light"), selected);
+});
+
 test("selecting one card renders exactly its group and deselecting it empties the board", () => {
   const selected = togglePlan([], "deep-a");
   assert.deepEqual(visibleGroups(plans, tickets, selected, "both").map((group) => group.plan.id), ["deep-a"]);
@@ -89,7 +122,7 @@ test("selecting one card renders exactly its group and deselecting it empties th
 });
 
 test("visible groups and select-all state agree for every filter and plan selection", () => {
-  const filters = ["both", "spine", "deep"] satisfies readonly PlanFilter[];
+  const filters = ["both", "spine", "deep", "light"] satisfies readonly PlanFilter[];
   const planIds = plans.map((plan) => plan.id);
   const selections = Array.from(
     { length: 2 ** planIds.length },
