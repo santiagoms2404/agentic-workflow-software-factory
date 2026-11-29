@@ -1,0 +1,173 @@
+{
+  "rules": {
+    "eslint/max-lines-per-function": [
+      "error",
+      {
+        "max": 150,
+        "skipComments": true,
+        "skipBlankLines": true
+      }
+    ],
+    "eslint/complexity": [
+      "error",
+      {
+        "max": 30
+      }
+    ],
+    "eslint/max-depth": [
+      "error",
+      {
+        "max": 4
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "core/test/**"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off",
+        "eslint/complexity": "off",
+        "eslint/max-depth": "off"
+      }
+    },
+    {
+      "files": [
+        "core/src/**"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/cli/**"
+                ],
+                "message": "cli is the top layer. Move the shared part below cli instead of importing upward."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "core/src/cli/**"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "core/src/api/routes.ts",
+        "core/src/closure/model.ts",
+        "core/src/closure/readout.ts",
+        "core/src/delegate/agreement.ts",
+        "core/src/delegate/pairs.ts",
+        "core/src/delegate/replay.ts",
+        "core/src/delegate/shadow.ts",
+        "core/src/delegate/stop-facts.ts",
+        "core/src/doctor/report.ts",
+        "core/src/doctor/repository.ts",
+        "core/src/observability/recovery-diagnostics.ts",
+        "core/src/observability/run-report.ts",
+        "core/src/persistence/closure-journal.ts",
+        "core/src/persistence/closure-tail.ts",
+        "core/src/planning/evidence.ts",
+        "core/src/planning/store.ts",
+        "core/src/traps/readout.ts",
+        "core/src/workflow/candidate-seed.ts",
+        "core/src/workflow/command-ledger-store.ts",
+        "core/src/workflow/phase-recovery.ts",
+        "core/src/workflow/protected-grants.ts",
+        "core/src/workflow/resume-instruction.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "core/src/api/routes.ts",
+        "core/src/cli/commands/adopt.ts",
+        "core/src/cli/commands/close.ts",
+        "core/src/cli/commands/production-run.ts",
+        "core/src/cli/commands/review-phase.ts",
+        "core/src/cli/commands/review.ts",
+        "core/src/cli/commands/rework.ts",
+        "core/src/cli/commands/start.ts",
+        "core/src/cli/main.ts",
+        "core/src/observability/projector.ts",
+        "core/src/workflow/engine.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "core/src/cli/commands/adopt.ts",
+        "core/src/cli/commands/close.ts",
+        "core/src/cli/commands/delegate-replay.ts",
+        "core/src/cli/commands/group.ts",
+        "core/src/cli/commands/journey.ts",
+        "core/src/cli/commands/land.ts",
+        "core/src/cli/commands/new.ts",
+        "core/src/cli/commands/production-run.ts",
+        "core/src/cli/commands/review-phase.ts",
+        "core/src/cli/commands/review.ts",
+        "core/src/cli/commands/rework.ts",
+        "core/src/cli/main.ts",
+        "core/src/config/load.ts",
+        "core/src/contracts/interrupted-turn.ts",
+        "core/src/doctor/repository.ts",
+        "core/src/execution/continuity-store.ts",
+        "core/src/git/protected-commit.ts",
+        "core/src/git/protected-lock.ts",
+        "core/src/lifecycle/next-steps.ts",
+        "core/src/lifecycle/renderer.ts",
+        "core/src/metrics/phase-facts.ts",
+        "core/src/observability/projector.ts",
+        "core/src/observability/rebuild.ts",
+        "core/src/planning/evidence.ts",
+        "core/src/planning/model.ts",
+        "core/src/workflow/candidate-seed.ts",
+        "core/src/workflow/engine.ts",
+        "core/src/workflow/phase-recovery.ts",
+        "core/src/workflow/phase-routing.ts",
+        "core/src/workflow/prompt-benchmark.ts",
+        "core/src/workflow/protected-grants.ts",
+        "core/src/workflow/resume-instruction.ts",
+        "core/src/workflow/turn-reconnect-authorization.ts"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "core/src/adapters/claude-code.ts",
+        "core/src/adapters/pi-codex.ts",
+        "core/src/adapters/stub.ts",
+        "core/src/cli/commands/doctor.ts",
+        "core/src/cli/commands/production-run.ts",
+        "core/src/cli/main.ts",
+        "core/src/closure/asked-for.ts",
+        "core/src/doctor/repository.ts",
+        "core/src/execution/continuity-store.ts",
+        "core/src/git/protected-commit.ts",
+        "core/src/git/protected-reconcile.ts",
+        "core/src/observability/rebuild.ts",
+        "core/src/observability/sqlite.ts",
+        "core/src/planning/evidence.ts",
+        "core/src/registry/plan-admission.ts"
+      ],
+      "rules": {
+        "eslint/max-depth": "off"
+      }
+    }
+  ]
+}
