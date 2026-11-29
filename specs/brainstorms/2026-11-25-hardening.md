@@ -52,6 +52,7 @@ Made on 2026-11-25, all as recommended. Q130 to Q135 were ruled after this recor
 | Q143 | Do the land, close and publish commands join tier 2 with their folders? | Yes, by file, in OC4. |
 | Q144 | T31's first candidate drew the light group over a plan's group: land and follow up, or rework? | One raise and an owner rework, which re-runs only the builder. |
 | Q145 | A third silence test races its launch (F1 of T33) | Light ticket T34. |
+| Q148 | T35's light choice leaves an empty card row, and its disabled select-all looks enabled (F1 and F2 of T35) | Light ticket T36. |
 
 ## 3. Corrections and findings
 
@@ -116,6 +117,15 @@ T32 landed as `53fa568` and closed in `68f21b3`. Its review accepted with no fin
 | F2 of T31 | The rework's commit carries AWSF's generic message, "fix: address owner rework request", and not what changed. | recorded, no ticket yet |
 | Ask during T31 | The owner asked for a light choice in the backlog's filter, beside all, spine and deep. It stayed out of the rework, which had one call. | T35 |
 
+### What T34 and T35 showed
+
+T34 landed as `3715094` and closed in `6ceb057`. Under a 2 s stall planted in the stub's launch, the output-bytes test fails at `fb1408d` and passes at the candidate, and the diff changes only that test's window. T35 landed as `af9b21f` and closed in `93e61d0`, with 2 of 3 calls spent. Both are tier 1, so the driver's check took the review's place.
+
+| Code | Finding | Answer |
+| --- | --- | --- |
+| F1 of T35 | Under light the card row is still drawn with no card in it (`PlanCardRow.vue`, padded at `dashboard.css:808`), so a blank band sits above the light group. | T36 (Q148) |
+| F2 of T35 | The disabled select-all looks the same as the enabled one. No rule styles a disabled `.plan-control-button`, while `metrics.css:89` dims a disabled metrics pill. | T36 (Q148) |
+
 ## 4. Order
 
 | Step | What | Who | Codes |
@@ -130,10 +140,10 @@ T32 landed as `53fa568` and closed in `68f21b3`. Its review accepted with no fin
 | 8 | T23 | done | LC3, K47, invariants 1, 2 and 13 |
 | 8a | OC4: the risk map and the credential patterns | done, `258ca3c` and `0921029`, with no attempt open | IM13, Q143 |
 | 9 | T32, then T33, then T31 | done | F1 to F4 of T20, F1 of T22, F1 and F4 of T23, NF36 |
-| 9a | T34 and T35, in any gap | factory | F1 of T33, the owner's ask during T31 |
-| 10 | W04's deep plan, authored through the factory | factory | |
+| 9a | T34 and T35 | done, `3715094` and `af9b21f` | F1 of T33, the owner's ask during T31 |
+| 10 | W04's deep plan, authored through the factory, then a grounding review by hand before the owner lands it | factory, then a direct session | Q146, Q147 of `specs/reviews/2026-11-27-plan-review-backtest.md` |
 | 11 | OC2: linter and its configuration | owner commit | IM5 |
-| 12 | T24 to T30, in any gap | factory | IM2, IM5, IM6, IM12, Q121, DC4, Q113, Q129 |
+| 12 | T24 to T30 and T36, in any gap | factory | IM2, IM5, IM6, IM12, Q121, DC4, Q113, Q129, Q148 |
 | 13 | OC5: the three edges and the machine's header | owner commit through GA | IM8, NF25 |
 | 14 | OC6: AM8, after AM6 and AM7 | owner commit through GA | Q117 |
 
@@ -181,8 +191,9 @@ Nothing of the evaluation, the October sort or the open questions is left out.
 | F1 of T22 | Every spelling of a raw containment prefix | T32 | fence 4, with each spelling planted | 8 sites |
 | F4 of T23 | Close keeps the index's file stats | T32 | a test that reads the index after a close | 18 s against 3 s |
 | F1 of T23 | The silence tests race their own launch | T33, done | a planted 2 s stall | 2 tests |
-| F1 of T33 | The third silence test that must not trip | T34 | a planted 2 s stall | 1 test |
-| Ask during T31 | A light choice in the backlog's filter | T35 | the selection tests, one per choice | 3 choices |
+| F1 of T33 | The third silence test that must not trip | T34, done | a planted 2 s stall | 1 test |
+| Ask during T31 | A light choice in the backlog's filter | T35, done | the selection tests, one per choice | 3 choices |
+| F1 and F2 of T35 | The light choice draws no empty row, and a disabled control looks disabled | T36 | a test that the empty row is not drawn, and screenshots | 2 flaws |
 | NF36 | Light tickets can be seen | T31 | the list, the route and the screen | 0 of 13 |
 | Q129 | Publish after close | T30 | the publish fences | |
 
