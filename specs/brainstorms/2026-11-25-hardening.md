@@ -53,6 +53,8 @@ Made on 2026-11-25, all as recommended. Q130 to Q135 were ruled after this recor
 | Q144 | T31's first candidate drew the light group over a plan's group: land and follow up, or rework? | One raise and an owner rework, which re-runs only the builder. |
 | Q145 | A third silence test races its launch (F1 of T33) | Light ticket T34. |
 | Q148 | T35's light choice leaves an empty card row, and its disabled select-all looks enabled (F1 and F2 of T35) | Light ticket T36. |
+| Q149 | Is `.oxlintrc.json` a protected path? (F3 of OC2) | Yes, by its own owner commit through GA, OC2b. A builder can no longer raise a limit or add an exception. |
+| Q150 | Do T24 and T25 take the counts of `c4d65ea`? (F1 of OC2) | Yes, as one line each beside the counts of `44ff534`. |
 
 ## 3. Corrections and findings
 
@@ -126,6 +128,16 @@ T34 landed as `3715094` and closed in `6ceb057`. Under a 2 s stall planted in th
 | F1 of T35 | Under light the card row is still drawn with no card in it (`PlanCardRow.vue`, padded at `dashboard.css:808`), so a blank band sits above the light group. | T36 (Q148) |
 | F2 of T35 | The disabled select-all looks the same as the enabled one. No rule styles a disabled `.plan-control-button`, while `metrics.css:89` dims a disabled metrics pill. | T36 (Q148) |
 
+### What OC2 showed
+
+OC2a updates the linter to 1.93.0 and adds `.oxlintrc.json`. OC2b protects it. Measured with 1.93.0 at `c4d65ea`: today's code passes with the two warnings of NF33, in 3 s. One planted case of each rule in core/src fails with its message, and the same code in a test passes. The install changes only oxlint and its platform bindings.
+
+| Code | Finding | Answer |
+| --- | --- | --- |
+| F1 of OC2 | Two counts grew after `44ff534`. T31 added a cli import at `core/src/api/routes.ts:5`, so 26 imports in 22 files. `core/src/cli/main.ts` went from 10 deep blocks to 17, so 59 in 15 files. Length and complexity are unchanged. | Q150 |
+| F2 of OC2 | An exception covers a whole file, so a listed file takes a new site in silence. A second cli import planted in `routes.ts` passed. | by design: T24 empties the cli list, and T25 ratchets by function |
+| F3 of OC2 | `.oxlintrc.json` was not a protected path, while T24 said it could not edit it. | Q149 |
+
 ## 4. Order
 
 | Step | What | Who | Codes |
@@ -142,7 +154,7 @@ T34 landed as `3715094` and closed in `6ceb057`. Under a 2 s stall planted in th
 | 9 | T32, then T33, then T31 | done | F1 to F4 of T20, F1 of T22, F1 and F4 of T23, NF36 |
 | 9a | T34 and T35 | done, `3715094` and `af9b21f` | F1 of T33, the owner's ask during T31 |
 | 10 | W04's deep plan, authored through the factory, then a grounding review by hand before the owner lands it | factory, then a direct session | Q146, Q147 of `specs/reviews/2026-11-27-plan-review-backtest.md` |
-| 11 | OC2: linter and its configuration | owner commit | IM5 |
+| 11 | OC2: linter and its configuration | done, OC2a and OC2b | IM5, Q149, Q150 |
 | 12 | T24 to T30 and T36, in any gap | factory | IM2, IM5, IM6, IM12, Q121, DC4, Q113, Q129, Q148 |
 | 13 | OC5: the three edges and the machine's header | owner commit through GA | IM8, NF25 |
 | 14 | OC6: AM8, after AM6 and AM7 | owner commit through GA | Q117 |
@@ -235,7 +247,7 @@ All six were ruled as recommended on 2026-11-25. Nothing in this file waits for 
 | --- | --- | --- |
 | OC0 | W03: the closing record as a dated Amendment, six Validation rows, dates and commits | done, `d4d56ee` |
 | OC1 | `.github/workflows/ci.yml`: the trap step, and a comment that no longer counts layers | done, `f1858f7` |
-| OC2 | `npm install --save-dev --save-exact oxlint@1.93.0`, and `.oxlintrc.json` with the three limits, the ban on imports of `cli` and today's files as exceptions. Tests are exempt from size. 1.93.0 is 16 days old, and 1.95.0 is two. | the trial found 25 imports in 21 files, with the message a worker would see |
+| OC2 | `npm install --save-dev --save-exact oxlint@1.93.0`, and `.oxlintrc.json` with the three limits, the ban on imports of `cli` and today's files as exceptions. Tests are exempt from size. 1.93.0 is 16 days old, and 1.95.0 is two. | done 2026-11-29 as OC2a, and OC2b protects the file (Q149). 26 imports in 22 files at `c4d65ea` |
 | OC3 | `prompts/plan-author/system.md`: the cheapest-check rule, with the unit test that pins that prompt's bytes | done, `0de38a2` |
 | OC4 | `awsf.config.yaml`: `risk.paths` and `policy.protected_paths`, as Q134 and Q143, with `core/test/unit/meta/risk-map.test.ts` | done, `258ca3c` for the risk map and its test, `0921029` for the protected path, with no attempt open (TR-10) |
 | OC5 | The three edges removed, and the header of `task-machine.ts` | not written |
@@ -259,9 +271,9 @@ All six were ruled as recommended on 2026-11-25. Nothing in this file waits for 
 | Unit suite in a gate | 326 s of 600, after T23 | under 300, and not growing with plans |
 | Fences that cannot be shown to fail | 0, after T23 | 0, and a new one is refused |
 | Tracked code files in no area | 0, after T23 | 0, and a new one is refused |
-| Imports of `cli` from below | 25 | 0 after T24 |
+| Imports of `cli` from below | 26, at `c4d65ea` | 0 after T24 |
 | Parts in one cycle | 27 | 18 after T24, 0 after W06 |
-| Functions over the limits | 18, 42 and 52 | may only shrink |
+| Functions over the limits | 18, 42 and 59, at `c4d65ea` | may only shrink, and the linter refuses a new one since OC2 |
 | Lines of landing and gate code in tier 1 | the gate runner inside `production-run.ts`, after OC4 | 0, once Q117's split gives it a part of its own |
 | Values no production code reads | 68 | may only shrink |
 | Kinds of `--ticket` selection never compared after `awsf new` | 0, after T20 | 0 |
