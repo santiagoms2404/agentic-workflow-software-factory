@@ -193,6 +193,7 @@ policy:
     - core/src/observability/migrations/**
     - core/src/execution/transport-broker.ts
     - dashboard/shared/credential-patterns.ts
+    - .oxlintrc.json
     - docs/driving/**
     - specs/*.html
     - specs/*-build-prompts.md
