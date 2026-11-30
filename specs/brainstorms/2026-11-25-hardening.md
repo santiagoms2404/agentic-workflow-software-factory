@@ -55,6 +55,10 @@ Made on 2026-11-25, all as recommended. Q130 to Q135 were ruled after this recor
 | Q148 | T35's light choice leaves an empty card row, and its disabled select-all looks enabled (F1 and F2 of T35) | Light ticket T36. |
 | Q149 | Is `.oxlintrc.json` a protected path? (F3 of OC2) | Yes, by its own owner commit through GA, OC2b. A builder can no longer raise a limit or add an exception. |
 | Q150 | Do T24 and T25 take the counts of `c4d65ea`? (F1 of OC2) | Yes, as one line each beside the counts of `44ff534`. |
+| Q151 | Does PS4 move after W04? It changes step 4 of section 13 of `specs/brainstorms/2026-11-09-liquid-software.md`. | Yes: PS3, then W04, then PS4. Q152 then moved PS3 as well. |
+| Q152 | Does PS3 wait and join PS4, after W04? | Yes. plan-author writes each prompt once and the host copies it into the ticket (`prompts/plan-author/user.md:18`, `core/src/registry/plan-admission.ts:72-78`), so PS3 saves no model tokens. Section B is 1.34 MB of the 1.50 MB of build prompts, and PS4 rewrites the same admission and agreement code. PS3 and PS4 become one change after W04. |
+| Q153 | Which routes author and review W04? | The owner's choice: `gpt-6.2-astra` at xhigh writes, and Opus 5.5 at high reviews. |
+| Q154 | W04's first candidate: cancel and author again, or land and amend? | Cancel and author again, with WD1 to WD7 of `specs/reviews/2026-11-29-w04-grounding-review.md`. |
 
 ## 3. Corrections and findings
 
@@ -153,7 +157,7 @@ OC2a updates the linter to 1.93.0 and adds `.oxlintrc.json`. OC2b protects it. M
 | 8a | OC4: the risk map and the credential patterns | done, `258ca3c` and `0921029`, with no attempt open | IM13, Q143 |
 | 9 | T32, then T33, then T31 | done | F1 to F4 of T20, F1 of T22, F1 and F4 of T23, NF36 |
 | 9a | T34 and T35 | done, `3715094` and `af9b21f` | F1 of T33, the owner's ask during T31 |
-| 10 | W04's deep plan, authored through the factory, then a grounding review by hand before the owner lands it | factory, then a direct session | Q146, Q147 of `specs/reviews/2026-11-27-plan-review-backtest.md` |
+| 10 | W04's deep plan, authored through the factory, then a grounding review by hand before the owner lands it. The first candidate was cancelled and W04 is authored again. | factory, then a direct session | Q146, Q147 of `specs/reviews/2026-11-27-plan-review-backtest.md`, Q151 to Q154 |
 | 11 | OC2: linter and its configuration | done, OC2a and OC2b | IM5, Q149, Q150 |
 | 12 | T24 to T30 and T36, in any gap | factory | IM2, IM5, IM6, IM12, Q121, DC4, Q113, Q129, Q148 |
 | 13 | OC5: the three edges and the machine's header | owner commit through GA | IM8, NF25 |
