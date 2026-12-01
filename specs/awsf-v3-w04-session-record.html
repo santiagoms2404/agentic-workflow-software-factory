@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan: AWSF v3 W04 — Session record</title>
+<style>
+/* W04 deep plan: the v3 spine's stylesheet as W01, W02 and W03 carry it, unchanged. AWSF dashboard "Forest" palette, mirrored from dashboard/src/styles/dashboard.css
+   and dashboard/src/theme.ts so the plan reads as part of the product it plans.
+   Dark is the default; light follows the reader's colour scheme. The review layer
+   reuses --bg / --fg / --muted / --accent. Mermaid mirrors the same hex values. */
+:root {
+  --bg:#051F20; --panel:#0B2B26; --panel-2:#163832; --border:#235347;
+  --dim:#8EB69B; --text:#DAF1DE;
+  --green:#71D6A0; --red:#FF8278; --blue:#74BDE8; --amber:#E4B75F;
+  --cyan:#62C2AA; --purple:#A8C7B5; --violet:#8AAFA4; --accent:#ADB9EE; --select-all:#C9A6DD;
+
+  --panel-3:color-mix(in srgb, var(--bg) 64%, var(--panel));
+  --border-soft:color-mix(in srgb, var(--border) 34%, transparent);
+  --surface:linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, var(--panel-2)),
+            color-mix(in srgb, var(--panel-3) 98%, var(--bg)));
+
+  --sans:"Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --mono:ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --radius:16px;
+
+  /* aliases the review layer reads */
+  --fg:var(--text); --muted:var(--dim);
+  --maxw:1120px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:#DAF1DE; --panel:#EAF7EE; --panel-2:#C6E4CF; --border:#8EB69B;
+    --dim:#235347; --text:#051F20;
+    --green:#16683F; --red:#A3332F; --blue:#1D5E86; --amber:#714907;
+    --cyan:#176E66; --purple:#5B4768; --violet:#4F6574; --accent:#454A87; --select-all:#6B4A86;
+  }
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:var(--sans);
+  font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+main { max-width:var(--maxw); margin:0 auto; padding:44px 16px 160px; }
+h1,h2,h3,h4,h5 { line-height:1.25; font-weight:650; letter-spacing:-.01em; }
+h1 { font-size:32px; margin:0 0 8px; }
+h2 { font-size:23px; margin:56px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+h3 { font-size:19px; margin:32px 0 8px; }
+h4 { font-size:16px; margin:22px 0 8px; color:var(--accent); }
+h5 { font-size:12px; margin:0 0 6px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+p { margin:0 0 14px; }
+a { color:var(--accent); }
+::selection { background:color-mix(in srgb, var(--accent) 35%, transparent); }
+strong { font-weight:650; }
+em { color:var(--dim); }
+small, .muted { color:var(--dim); }
+
+code { font-family:var(--mono); font-size:.84em; background:var(--panel-2); border:1px solid var(--border-soft);
+  border-radius:6px; padding:1px 5px; }
+pre { background:var(--panel); border:1px solid var(--border-soft); border-radius:12px; padding:14px 16px;
+  overflow-x:auto; font-family:var(--mono); font-size:13px; line-height:1.55; }
+pre code { background:none; border:none; padding:0; }
+
+table { width:100%; border-collapse:collapse; margin:12px 0 18px; font-size:14px; display:block; overflow-x:auto; }
+th, td { padding:8px 10px; border:1px solid var(--border-soft); text-align:left; vertical-align:top; }
+th { background:var(--panel-2); color:var(--dim); font-weight:600; font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+td.num { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+
+.sub { color:var(--dim); margin:0 0 6px; }
+.meta { margin:14px 0 0; font-size:14px; }
+.meta summary { cursor:pointer; color:var(--dim); font-family:var(--mono); font-size:13px; }
+.meta dl { display:grid; grid-template-columns:130px 1fr; gap:6px 14px; margin:12px 0 0; padding:14px;
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); }
+.meta dt { color:var(--accent); font-family:var(--mono); font-size:12px; }
+.meta dd { margin:0; color:var(--dim); font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; }
+
+figure { margin:26px 0; text-align:center; }
+figure svg, figure .mermaid { max-width:100%; height:auto; }
+figure .mermaid { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:18px 12px; overflow-x:auto; color:var(--dim); font-size:13px; }
+figcaption { color:var(--dim); font-size:14px; margin-top:10px; }
+
+.card { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:14px 18px; margin:14px 0; font-size:15px; }
+.card.rule { border-left:3px solid var(--accent); }
+.card.warn { border-left:3px solid var(--amber); }
+
+.tag { display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+  padding:1px 7px; border-radius:999px; margin-right:6px; border:1px solid var(--border); color:var(--dim); }
+.tag.new { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+.files ul { list-style:none; padding:0; }
+.files li { padding:5px 0; border-bottom:1px solid var(--border-soft); font-size:15px; }
+
+/* Phase chips: free hues only, never a status colour. */
+.chip { display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+  padding:2px 9px; border-radius:999px; margin-left:8px; vertical-align:2px; border:1px solid currentColor; }
+.chip.pa { color:var(--cyan); } .chip.pb { color:var(--purple); }
+.chip.pc { color:var(--violet); } .chip.pd { color:var(--accent); }
+.xlabel { font-family:var(--mono); font-size:12px; color:var(--dim); margin-left:6px; vertical-align:2px; }
+
+.phase { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:22px 22px 16px; margin:28px 0; }
+.phase > h3 { margin-top:0; }
+.status { color:var(--dim); }
+.deep-plan { margin:2px 0 12px; font-size:14px; font-family:var(--mono); }
+.deep-plan a { text-decoration:none; border-bottom:1px dotted var(--accent); }
+.deep-plan .muted { font-family:var(--sans); font-style:italic; }
+.taskmeta { font-size:14px; }
+.taskmeta th { width:150px; text-transform:none; letter-spacing:0; font-size:13px; }
+.checklist { list-style:none; padding:0; margin:8px 0 14px; }
+.checklist li { padding:4px 0; font-size:15px; }
+.checklist li .status { margin-right:6px; }
+.loop { border:1px dashed var(--border); border-radius:12px; padding:10px 14px; margin:14px 0 4px; font-size:14px; }
+.gate { font-family:var(--mono); color:var(--accent); }
+.waiting { color:var(--amber); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+
+#questionables details, #amendments details { background:var(--surface); border:1px solid var(--border-soft);
+  border-radius:12px; padding:10px 14px; margin:10px 0; }
+#questionables summary, #amendments summary { cursor:pointer; font-weight:600; font-size:15px; }
+.qa-answer { margin:10px 0 2px; font-size:15px; color:var(--dim); }
+.qdecided { color:var(--green); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+.decided { margin:10px 0 0; padding:8px 12px; font-size:15px; border-left:3px solid var(--green); border-radius:0 8px 8px 0; background:color-mix(in srgb, var(--green) 8%, transparent); }
+.qa-answer.rec { color:var(--text); border-left:3px solid var(--accent); padding-left:10px; }
+
+@media (max-width:720px) {
+  .meta dl { grid-template-columns:1fr; }
+  h1 { font-size:26px; }
+  .phase { padding:16px 14px 10px; }
+}
+
+/* W01 additions: milestone tags, open Questionables, the identifier spine. */
+.wtag { display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase;
+  padding:1px 7px; border-radius:999px; margin-left:8px; vertical-align:2px; border:1px solid var(--border); color:var(--dim); }
+.wtag.raise { color:var(--amber); border-color:color-mix(in srgb, var(--amber) 45%, transparent); }
+.qopen { color:var(--amber); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+.qdone { color:var(--green); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+dl.spine dt { margin-top:10px; } dl.spine dd { margin:4px 0 0 0; font-size:15px; }
+section.phase .sub { font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===== HEADER + UPDATABLE METADATA ===== -->
+  <header>
+    <h1>Plan: AWSF v3 W04 — Session record</h1>
+    <p class="sub">Driving sessions become records inside AWSF's state root: scrubbed, projected, rebuildable, cited by stable references, and counted. The plan first makes the ground safe for hostile transcript input and durable writing, then defines the record and its tables, then writes them, and only then reads them.</p>
+    <p class="sub"><strong>This is a deep plan for spine workstream W04.</strong> Authoring it wrote no code, changed no existing file and moved no marker. Every marker below starts <code>[]</code>.</p>
+    <details class="meta">
+      <summary>Metadata</summary>
+      <dl>
+        <dt>created</dt>      <dd>2026-12-01</dd>
+        <dt>modified</dt>     <dd>2026-12-01 (authored through the plan-author workflow; awaiting the grounding review and the owner)</dd>
+        <dt>commits</dt>      <dd>authoring base 9fc8c28; the plan's own landing commit is the owner's approval</dd>
+        <dt>agent name</dt>   <dd>claude-opus-5-5 (plan-author)</dd>
+        <dt>session id</dt>   <dd>not recorded: AGENTS.md invariant 1 keeps live session state out of every committed file</dd>
+        <dt>back refs</dt>    <dd>./awsf-v3-plan.html (§ Workstreams → Milestone M4 → W04; Q4, Q11; gate GA; AM1–AM5), ./tickets/awsf-v3-plan/W04.md (the sealed meta-prompt and its Handoff C1–C3), ./awsf-v3-intent.md (decision 7, AM1, AM2, acceptance targets), ./awsf-v3-assessment-and-direction.md (A14, the KPI tables), ./brainstorms/2026-11-25-hardening.md (Q131, IM9, LC2, LC4, LC5, § 6), ./reviews/2026-11-29-w04-grounding-review.md (WD1–WD7), ./reviews/2026-11-27-plan-review-backtest.md (§ 7, the review this plan gets), ./awsf-v3-w03-ticket-closure.html (shift sealing, closure, adoption), ../AGENTS.md (invariants 1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13)</dd>
+        <dt>forward refs</dt> <dd>./awsf-v3-w04-session-record-build-prompts.md (§ Section B, the prompt source), ./tickets/awsf-v3-w04-session-record/ (README, T01–T25), ./tickets/awsf-v3-plan/W08.md, ./tickets/awsf-v3-plan/W09.md, ./tickets/awsf-v3-plan/W10.md (the Handoff in Notes)</dd>
+      </dl>
+    </details>
+  </header>
+
+  <figure>
+    <pre class="mermaid">
+flowchart LR
+  S{"G04-S<br/>review, approval,<br/>questionables"} --> M1["M1 safe ground<br/>T01–T12"]
+  M1 --> G1{"G04-1<br/>WD1 check,<br/>scrub fixes"}
+  G1 --> M2["M2 definitions<br/>T13–T16"]
+  M2 --> G2{"G04-2<br/>migration, WD5 specimens,<br/>layer bans"}
+  G2 --> M3["M3 write, import,<br/>rebuild T17–T22"]
+  M3 --> G3{"G04-3<br/>owner verb wired"}
+  G3 --> M4["M4 read and prove<br/>T23–T25"]
+  M4 --> E{"G04-E<br/>archive, reasons,<br/>handoff"}
+    </pre>
+    <figcaption>Four milestones, each one shift. Every owner commit and check sits between two milestones, never inside one.</figcaption>
+  </figure>
+
+  <!-- ===== IN PLAIN LANGUAGE ===== -->
+  <section id="plain-language">
+    <h2>In Plain Language</h2>
+    <p>This section explains the plan without technical vocabulary. Everything after it says the same things precisely.</p>
+
+    <h3>What this is about</h3>
+    <p>The owner steers the software factory by talking to an assistant in long conversations. When a conversation grows too long, the assistant's tool shortens it, and each shortening starts a new cycle. Today the record of those conversations sits in a private folder outside the factory. The factory cannot clean secrets out of it, rebuild a view of it, show it, or use it to count how much of the owner's code went through the factory and how much was written by hand.</p>
+
+    <h3>Why now</h3>
+    <p>Later work needs these records. Goal tracking (W08) must cite what the owner said. Context selection (W09) and training data (W10) must know which words they may use. The headline measure, the factory's share of code commits, needs a reliable count of hand-made commits. None of that can be built on a private folder.</p>
+
+    <h3>What we are building</h3>
+    <p>Think of a court stenographer. Each sitting is written down as it happens, line by line, and nothing already written is erased; a correction is a new line that points at the old one. Every line has a page and line number that never changes, so anyone can cite it years later. Some testimony is sealed: it is never written down, and the record does not even note how long it was. Some is on the record but restricted: it stays in the file, and nobody may quote it until a judge lifts the restriction. The clerk can rebuild the index from the pages at any time. Before the stenographer starts, the courtroom is made safe: every door hostile papers come through is checked the same way, and the filing cabinet cannot lose a page in a power cut.</p>
+
+    <h3>How we will know it worked</h3>
+    <p>A made-up conversation that was shortened twice shows as three cycles on the dashboard, and still does after the view is rebuilt from nothing. A word search opens the right section of the right document. <code>awsf metrics</code> prints the share of hand-made code commits, lists the ones with no recorded reason, and says honestly how much of the owner's input was captured, kept apart from what was deliberately left out and from what nobody measured. For real conversations that coverage stays "unknown" until W08 adds an independent count. Private words never appear in any file the factory writes.</p>
+  </section>
+
+  <!-- ===== PURPOSE ===== -->
+  <section id="purpose">
+    <h2>Purpose</h2>
+    <p>Move permitted driving history inside AWSF's scrub and rebuild boundaries (A14, Q4), make direct changes to <code>main</code> countable and explainable (Q11, decision 7), and give W08, W09 and W10 a versioned record with stable references and an eligibility contract (AM2). The property that holds whatever the design: <strong>a record says what happened; it is never a permission, a label or a second authority for factory state.</strong></p>
+    <p><strong>WD4.</strong> W04 counts capture-permitted asks only where capture is known. Nothing in the shipped driving settings observes a submitted prompt, and W04 adds no hook. Real sessions therefore show <em>unknown</em> coverage until W08's native capture supplies an independent count. Fixtures prove the arithmetic now.</p>
+    <table>
+      <thead><tr><th>Spine target</th><th>Baseline</th><th>v3 target</th><th>What W04 delivers</th></tr></thead>
+      <tbody>
+        <tr><td>Factory share of AWSF code commits (decision 7, Q11)</td><td class="num">8%</td><td class="num">≥ 50%</td><td>The direct share <code>awsf metrics</code> prints for a pinned repository and window, with each direct commit explained or listed as unexplained. A number appears only for a window whose landing evidence is complete; otherwise the readout says incomplete. The assessment's later regrade used another window and is not this number.</td></tr>
+        <tr><td>Capture-permitted owner asks captured within the measured observation boundary (AM1, WD4)</td><td>41% under the historical definition, not reconciled</td><td>100%, misses and unmeasured intervals reported separately</td><td>Captured over independently observed permitted asks inside closed observation windows, with known misses, deliberate exclusions (outside the denominator) and unmeasured intervals shown apart. No window, no percentage. Real sessions: unknown until W08. The 41% is labelled not comparable until its permission rule, window and denominator are recovered and both counts recomputed (owner-side, G04-E).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== PROBLEM ===== -->
+  <section id="problem">
+    <h2>Problem</h2>
+    <p>Read at <code>9fc8c28</code> on 2026-12-01.</p>
+    <ul>
+      <li><strong>The archive is outside AWSF.</strong> The assessment places the session archive and its report in a machine-local lab folder. Nothing AWSF scrubs, projects or rebuilds reaches it.</li>
+      <li><strong>No record format exists.</strong> SQLite's <code>sessions</code> rows carry a run group minted by the driving session (<code>core/src/observability/migrations/0006-driving-session-group.sql</code>), not the wording, source position or compaction boundary of a conversation. No direct-session counter exists in <code>core/src</code>; direct sessions are recorded today only as dated plan Amendments.</li>
+      <li><strong>Nothing observes a submitted ask (G4).</strong> <code>docs/driving/marimba/settings.example.json</code> configures only a <code>PreToolUse</code> guard and a <code>SessionStart</code> banner, and <code>docs/driving/**</code> is protected.</li>
+      <li><strong>No saved-session structure is tracked (G5).</strong> Both provider fixture sets are stream captures recorded with session persistence off: <code>core/test/fixtures/providers/codex/PROVENANCE.md:25</code> runs with <code>--no-session</code>, and the Claude set's line 25 with <code>--no-session-persistence</code>. No tracked file holds a saved session or a compaction marker.</li>
+      <li><strong>Transcripts carry huge lines (G6).</strong> A Claude transcript holds a whole tool result on one line: one measured session had 275 of 13,134 lines over 64 KiB, the longest 5.2 MB.</li>
+      <li><strong>The input boundaries are not hardened (C1).</strong> 63 <code>JSON.parse</code> calls in 44 code files under <code>core/src</code>, plus two lines in one patch file (<code>core/src/metrics/proving-ground/review-01.patch</code>) that are data, and two in <code>dashboard/src</code>. Ten YAML <code>parse</code> or <code>parseDocument</code> calls in ten files (C1 counted six at <code>44ff534</code>, G2 eight at <code>453d43f</code>). G2 counted 65 TypeBox check sites in 38 files at <code>453d43f</code>. No shared hostile-input table exists.</li>
+      <li><strong>The shared scrubber has two defects.</strong> The Basic pattern's lookahead (<code>dashboard/shared/credential-patterns.ts:14</code>) costs 46, 174 and 697 ms on 16, 32 and 64 KiB near-misses (G9). <code>scrubCredentials</code> writes <code>output[key]</code> on a plain object (<code>core/src/policy/redaction.ts:43</code>), so an own <code>__proto__</code> key is dropped or replaces the output's prototype. Both files are protected.</li>
+      <li><strong>Fifteen upward imports sit in files W04 touches (C2, IM9).</strong> All fifteen are present at <code>9fc8c28</code>. The only layer ban in <code>.oxlintrc.json</code> today is the one on imports of <code>cli</code>.</li>
+      <li><strong>Existing readers do not fit growth.</strong> <code>scanJournal</code> reads a whole journal (<code>core/src/persistence/replay.ts:150</code>), and <code>awsf db rebuild</code> uses it (<code>core/src/observability/rebuild.ts:470</code>). The tail reader <code>lastLineBefore</code> (<code>core/src/persistence/journal.ts:163</code>) and <code>landingJournalTail</code> (<code>core/src/persistence/closure-tail.ts</code>) read in 64 KiB chunks but cap neither line length nor total bytes. Shift journals measured 158–332 MB (W03's 2026-10-12 Amendment).</li>
+    </ul>
+  </section>
+
+  <!-- ===== SOLUTION ===== -->
+  <section id="solution">
+    <h2>Solution</h2>
+    <p>Four milestones, each sealed and run as one shift. A milestone defines what the next one uses, and the owner's commit for it sits at the boundary between them (WD3).</p>
+    <ul>
+      <li><strong>M1, safe ground (Q131, C1).</strong> The shared hostile-input table and a boundary inventory (T01), nine shards that each cover one area of parsers or contracts (T02–T10, WD2), the five unsafe shapes of LC4 with one helper and one fence each (T11), and one durable replacement helper with no new delete (T12, LC5). No transcript reader.</li>
+      <li><strong>M2, definitions.</strong> The fifteen upward imports removed (T13, T14). The record contract v1 with its vectors (T15). A tested projection blueprint in test-only SQL with a query matrix and the list of pinned tests (T16). No consumer, no migration.</li>
+      <li><strong>M3, write, import and rebuild.</strong> The locked append writer and bounded input framer with an unwired owner command (T17). The two saved-session readers against the owner's synthetic specimens (T18, T19). Projection and rebuild (T20). Direct-commit accounting (T21). Word search by heading (T22).</li>
+      <li><strong>M4, read and prove.</strong> <code>awsf metrics</code> text (T23), the dashboard (T24), and the producer-to-consumer journey on linked sessions (T25).</li>
+    </ul>
+
+    <h3>Decisions already taken</h3>
+    <p>These bind the plan. It reopens none of them.</p>
+    <ul>
+      <li><strong>Q4 (2026-10-02).</strong> The archiver lives in AWSF core; the harness writes the core format. Core alone owns the format, the scrub and the projection.</li>
+      <li><strong>Q11 (2026-10-02).</strong> A direct session is any code commit on <code>main</code> that no factory landing produced. Each needs a journaled reason record; one without shows as unexplained in <code>awsf metrics</code>. Existing direct-session records (dated plan Amendments) stay as they are; nothing rewrites them.</li>
+      <li><strong>AM1 and AM2 (2026-10-17).</strong> Private content is absent from durable capture, projections and derived records; retained-but-excluded content stays out of future context until explicitly restored; capture does not grant use. The record is versioned, with stable references, permitted original wording, corrections, eligibility, and provenance that separates inputs, interpretations, accepted planning decisions and execution evidence. W08 owns goal associations.</li>
+      <li><strong>C1–C3 (2026-11-25).</strong> LC2, LC4 and LC5 come first (Q131). The fifteen W04 imports of IM9 move. Word search returns the section under a heading, with no trained retriever (Q116).</li>
+      <li><strong>Gate GA.</strong> Every protected-path change is the owner's commit, proposed one at a time. Migrations are protected. Node built-ins are the default; no new dependency is planned, so invariant 7 is not touched.</li>
+      <li><strong>Invariants 6, 8 and 10.</strong> SQLite is written only by <code>core/src/observability/{sqlite.ts, projector.ts}</code> and migrations. No new delete site. No runtime record is committed; fixtures are synthetic and named neither receipt nor manifest.</li>
+      <li><strong>The two harnesses.</strong> C1's two harnesses are the ones the owner drives with: Claude Code (<code>docs/driving/marimba/settings.example.json</code>) and pi (<code>docs/driving/marimba/marimba-guard.pi.ts</code>).</li>
+    </ul>
+
+    <h3>Where WD1 to WD7 apply</h3>
+    <table>
+      <thead><tr><th>Ruling</th><th>Where it applies in this plan</th></tr></thead>
+      <tbody>
+        <tr><td>WD1 — append to a JSONL journal, no new delete site</td><td>"Writing and recovery" below; INV-4; T12 (the helper never deletes and W04 records do not use it); T17 (append under a lock); the owner's check at G04-1, the M1 → M2 boundary. A per-event file would need an invariant 8 amendment at a boundary; this plan proposes none.</td></tr>
+        <tr><td>WD2 — no build covers more than one area of parsers or contracts</td><td>T01 builds the table and inventory only; T02–T07 are one parser area each; T08–T10 are one contract area each. Each prompt lists its area by file.</td></tr>
+        <tr><td>WD3 — define in k, owner step at the boundary, use in k+1</td><td>T11 prepares the two protected scrub fixes in M1 → owner commits at G04-1 → first used by T17 in M3. T15 and T16 define the record and tables in M2 → owner checks and migrates at G04-2 → used in M3. T13 and T14 show zero edges in M2 → owner adds the layer bans at G04-2. T17 builds the owner command in M3 → owner wires it at G04-3 → used in M4 and after. No gate checks a definition a later milestone makes.</td></tr>
+        <tr><td>WD4 — permitted asks counted only where capture is known; no new hook</td><td>Purpose and its KPI table; T15 (observation windows); T23 (unknown for real sessions); T25 (known and unknown windows).</td></tr>
+        <tr><td>WD5 — owner commits one synthetic saved-session specimen per harness before the reader's milestone</td><td>G04-2, the M2 → M3 boundary, prepared in a direct session; read by T18 and T19 in M3; W04-Q9 covers a specimen that cannot be verified.</td></tr>
+        <tr><td>WD6 — an overlong line becomes a counted gap and import continues</td><td>Read budget I; T17 (the framer); T18, T19 (a generated 6 MiB line); T25.</td></tr>
+        <tr><td>WD7 — known facts: 11 schema pins in 4 files, the metrics JSON is W18's public API, the quadratic Basic pattern, <code>durable-file.ts</code> and its B7-43 pin</td><td>T16 and G04-2 (pins); T05 and T23 (JSON unchanged); T11 and G04-1 (Basic pattern); T12 (<code>durable-file.ts</code> left alone).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>The record</h3>
+    <div class="card rule">
+      <h5>Format and location</h5>
+      <p><strong>Format.</strong> <code>awsf.session-record/v1</code>, a host record registered in <code>RECORD_SCHEMAS</code> (<code>core/src/contracts/registry.ts</code>), never in <code>ENVELOPE_SCHEMAS</code>. Each line is a journal record <code>{source_seq, recorded_at, event}</code>, the shape <code>core/src/persistence/journal.ts</code> already writes, with <code>event</code> one of a closed set of kinds. An unknown version is refused, never read as raw text.</p>
+      <p><strong>Location (W04-Q1).</strong> Under the resolved state root, beside the existing <code>projects/&lt;project&gt;/tasks/</code>, <code>groups/</code> and <code>closure/</code> directories: one stream per driving session at <code>projects/&lt;project&gt;/driving/&lt;session&gt;/journal.jsonl</code>, and one project stream at <code>projects/&lt;project&gt;/record/journal.jsonl</code> for direct-commit reasons, accounting cuts, document admissions and observation windows. Each stream has a <code>lock</code> file beside it, as <code>core/src/persistence/project-closure-journal.ts</code> has for <code>closure/</code>. Directories are private (0700) and files 0600. Project and session names are opaque, path-safe identifiers checked before use; no event supplies a path.</p>
+      <p><strong>Never in Git.</strong> Runtime streams stay in the state root. Only synthetic conformance vectors and the two WD5 specimens enter Git, under <code>core/test/fixtures/session-record/</code>.</p>
+    </div>
+    <div class="card rule">
+      <h5>Stable references</h5>
+      <p>A source reference is <code>(project, session, generation, position, part)</code>. A <em>generation</em> is one admitted, sealed source: an imported saved file, or one native capture run. <em>Position</em> is the byte offset of the line in that sealed generation for an import, or the producer's monotone sequence number for native capture. <em>Part</em> numbers the pieces of a long text. References never use a hash of wording, a provider's private identifier, a timestamp or a SQLite row number. A reference keeps its meaning across compactions, retries and rebuilds.</p>
+    </div>
+    <div class="card rule">
+      <h5>Event kinds in v1</h5>
+      <p><strong>Session stream:</strong> <code>generation.opened</code> (harness, format version, producer version, capture authority) and <code>generation.sealed</code> or <code>generation.invalidated</code>; <code>input</code> (an owner ask part, with wording state <code>original</code>, <code>scrubbed</code>, <code>partial</code> or <code>unavailable</code>); <code>interpretation</code> (assistant text); <code>tool</code> (name and outcome only); <code>compaction</code> (starts the next cycle); <code>link</code> (a same-project session continues, forks or relates, never an alias); <code>group.ref</code> (the run group this session minted through <code>awsf group</code>, never a goal); <code>correction</code> (prior reference, actor role, reason, replacement part); <code>usage</code> (per-turn tokens with their authority, or unknown); <code>decision.ref</code> (an accepted planning decision, cited by planning group and applied revision); <code>evidence.ref</code> (execution evidence, cited by attempt, journal sequence and commit); <code>policy</code> (a use grant, revocation, retirement or restore); <code>gap</code> (an overlong line's byte count and position).</p>
+      <p><strong>Project stream:</strong> <code>direct.reason</code> (repository, commit, reason, superseded reference); <code>cut</code> (repository, base, tip, population rule version); <code>document.admitted</code> (repository, path, blob, revision, grants); <code>observation.window</code> (independently observed permitted submission identifiers in a closed window, and an optional anonymous opt-out count).</p>
+      <p><strong>Provenance.</strong> An input is what the owner said. An interpretation is what the assistant said. An accepted decision exists only as a <code>decision.ref</code> to the planning store's applied revision, and execution evidence only as an <code>evidence.ref</code> to a host journal; text in the conversation establishes neither. A reference that cannot be resolved stays unresolved.</p>
+    </div>
+
+    <h3>Privacy and use</h3>
+    <ul>
+      <li><strong>Private content never enters core.</strong> Native capture (W08) rejects private input before logging, numbering or serialization. W04 imports only a generation the owner admitted as capture-permitted; unknown or mixed capture authority refuses the import. No raw copy is staged.</li>
+      <li><strong>No private-mode metadata (W04-Q2).</strong> No length, digest, timestamp or position of a private turn is kept. An observation window may carry an anonymous opt-out count supplied by an independent observer; absence is never read as opt-out.</li>
+      <li><strong>Scrub before cut.</strong> Allowed fields are copied out, scrubbed whole with the shared vocabulary (<code>dashboard/shared/credential-patterns.ts</code> through <code>core/src/policy/redaction.ts</code>), then split into parts. Thinking text, tool bodies and provider-private locators are never admitted. Scrubbed text is labelled <code>scrubbed</code>, never <code>original</code>.</li>
+      <li><strong>Use is denied by default.</strong> A capture grant does not grant context, retrieval, export, dataset, evaluation, training or execution; each is its own grant. Grants live in the source's own stream as <code>policy</code> events. A consumer checks every leaf reference, for the right project, at the current policy revision; stale, missing, retired or wrong-project evidence denies. Retained-but-excluded material stays out of later context until a <code>policy</code> restore names that use.</li>
+      <li><strong>Forgetting has limits, stated plainly.</strong> A retirement withdraws use and removes derived views at the next rebuild. It cannot remove bytes from append-only journals, earlier backups, exports or a provider's own systems, and AWSF never claims provider zero-retention.</li>
+      <li><strong>Private mode is no bypass.</strong> An action that needs durable evidence needs explicit promotion of the necessary scope and normal factory authorization.</li>
+    </ul>
+
+    <h3>Writing and recovery (WD1, WD6)</h3>
+    <ul>
+      <li>One writer at a time per stream, under <code>AttemptLock</code> on the stream's <code>lock</code> file. The lock's own create and release lines are already in <code>ALLOWED_DELETES</code>; W04 adds none. Under the lock the writer reads only the stream's tail (budget J), checks the expected next sequence and the last acknowledged position and part, then appends one line and syncs, with <code>journal.ts</code>'s newline-first rule. New directories are synced.</li>
+      <li>A complete last record that lost its newline is adopted. A torn or corrupt tail refuses the append and is kept as found. No temporary file, link, rename, truncation or delete is involved.</li>
+      <li>A retry with the same reference and the same bytes is a no-op; the same reference with different bytes refuses.</li>
+      <li>An input line over 64 KiB is never held. The framer drains it in 16 KiB reads, counts its bytes, appends one <code>gap</code> event at its position, and continues. A gap is neither an ask nor a compaction.</li>
+      <li>Indexes, metrics and cursors in SQLite are disposable. A rebuild replays the streams in pages.</li>
+    </ul>
+
+    <h3>Read budgets</h3>
+    <p>Every new reader, readout, check and test names the budget it reads under. A budget is checked before allocation, and an overflow reports <em>incomplete</em> or <em>unavailable</em>; it never truncates silently. No new code reads a whole journal.</p>
+    <table>
+      <thead><tr><th>Key</th><th>Per operation</th><th>Today, and as the corpus grows</th></tr></thead>
+      <tbody>
+        <tr><td>S · source scans</td><td>Shipped code under <code>core/src</code>, <code>dashboard/src</code>, <code>dashboard/shared</code> and code files in <code>docs/driving</code>. ≤ 4,096 files, each ≤ 1 MiB checked by size before reading, ≤ 64 MiB per pass, one file in memory at a time. A missing or empty root refuses.</td><td>446 code files under the first three roots today. Grows with shipped code only, never with plans, tickets, fixtures or journals. Past a cap the fence fails and says so; the fix is to split the scan, not to raise the cap.</td></tr>
+        <tr><td>H · hostile cases</td><td>Ten cases ≤ 2 KiB each and one good control ≤ 16 KiB per boundary; ≤ 64 boundaries per shard.</td><td>About 140 boundaries today across nine shards. Grows with boundaries; a shard past 64 is split by plan amendment, never trimmed.</td></tr>
+        <tr><td>J · session streams</td><td>Rows ≤ 64 KiB encoded, newline included. An append reads ≤ 192 KiB of tail in reads of <code>TAIL_CHUNK_BYTES</code> (64 KiB, <code>journal.ts:125</code>): the last row, one more row when the last is torn, and one chunk. A replay page is ≤ 128 rows or 1 MiB plus one carried partial row.</td><td>A stream can grow without limit; append cost stays at the tail budget, and a rebuild visits more pages with the same memory.</td></tr>
+        <tr><td>I · saved input</td><td>One sealed generation at a time, ≤ 16 KiB reads, ≤ 64 KiB kept per line, ≤ 128 lines or 1 MiB per slice, also while draining an overlong line.</td><td>Measured: 13,134 lines in one session, longest 5.2 MB (G6). Longer transcripts mean more slices, not more memory.</td></tr>
+        <tr><td>P · served pages</td><td>Keyset seek, ≤ 64 candidate rows examined, ≤ 32 results, ≤ 64 KiB response, ≤ 8 KiB per text fragment, ≤ 8 source references per item.</td><td>Independent of total rows: no request-time global sort, count or offset scan.</td></tr>
+        <tr><td>G · Git and landing evidence</td><td>A pinned repository, base and tip. Git through the broker with <code>maxBuffer</code> ≤ 256 KiB and a 30 s timeout, ≤ 128 commits per slice, no patch bodies. Per attempt: the status file ≤ 2 MiB, then a backward read to the <code>LANDED</code> transition in 64 KiB chunks, as <code>closure-tail.ts</code> reads, with a 2 MiB total cap that <code>closure-tail.ts</code> does not have; over the cap the attempt is unknown and the cut incomplete.</td><td>Shift journals are 158–332 MB today and are never loaded. Cost grows with attempts and commits visited; the traversal frontier is kept in SQLite staging rows, not memory.</td></tr>
+        <tr><td>D · documents</td><td>One admitted Git blob ≤ 1 MiB (size checked first), scrubbed whole, then indexed in ≤ 32 KiB slices with ≤ 128 postings per transaction. Query words ≤ 64 bytes.</td><td>495 tracked Markdown documents under <code>specs</code> and <code>docs</code>, 356 with three or more headings (C3). Nothing is crawled; only admitted revisions are indexed.</td></tr>
+        <tr><td>F · test fixtures</td><td>≤ 2 linked sessions, ≤ 128 events, ≤ 4 documents, ≤ 12 commits, ≤ 6 attempts; each saved specimen ≤ 32 KiB. Long inputs are generated at run time in 16 KiB pieces, never committed.</td><td>Fixed: no test reads the registered plan corpus, a real state root or a real transcript.</td></tr>
+        <tr><td>T · test time</td><td>Each new test file ≤ 5 s on the gate host; M1's hostile layer ≤ 30 s in all; T25's journey ≤ 30 s. The only quadratic run is one 64 KiB pass of today's Basic pattern (about 0.7 s, G9).</td><td>The unit gate's limit is 600 s and the first W04 candidate's unit gate took 319.7 s. Because no W04 test reads plans, journals or attempts, its time does not grow with them.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>What W04 does not cover</h3>
+    <p>Goal threads and their reconciliation (W08). A conversation interface or a capture hook (W08). Context selection (W09). Labels, datasets and training (W10). Moving the existing machine-local archive, which is owner-side after M4. A trained or semantic retriever (Q116). Any new authority for planning decisions or factory state: the planning store, host journals and Git keep theirs.</p>
+  </section>
+
+  <!-- ===== RELEVANT FILES ===== -->
+  <section id="files" class="files">
+    <h2>Relevant Files</h2>
+
+    <h3>Existing Files</h3>
+    <ul>
+      <li><span class="tag">existing</span> <code>core/src/persistence/journal.ts</code> — append protocol and tail reader; T17 adds a bounded tail beside the uncapped one</li>
+      <li><span class="tag">existing</span> <code>core/src/persistence/project-closure-journal.ts</code>, <code>core/src/persistence/attempt-lock.ts</code> — the project-level journal and lock pattern T17 follows</li>
+      <li><span class="tag">existing</span> <code>core/src/persistence/status-store.ts</code>, <code>core/src/cli/commands/durable-file.ts</code> — replacement writes; the first keeps its allowed cleanup line, the second stays unchanged (B7-43)</li>
+      <li><span class="tag">existing</span> <code>core/src/persistence/closure-tail.ts</code>, <code>core/src/persistence/replay.ts</code> — the backward read to <code>LANDED</code>; the whole-file <code>scanJournal</code> no new code calls</li>
+      <li><span class="tag">existing</span> <code>core/src/contracts/registry.ts</code> — <code>ENVELOPE_SCHEMAS</code> (17 members) and <code>RECORD_SCHEMAS</code> (16 members)</li>
+      <li><span class="tag">existing</span> <code>core/src/observability/{sqlite.ts, projector.ts, queries.ts, rebuild.ts}</code> — the only SQL writers, the reads, and the rebuild T20 extends</li>
+      <li><span class="tag">existing</span> <code>core/src/observability/migrations/</code> — protected; ends at <code>0009-metrics-event-type-indexes.sql</code></li>
+      <li><span class="tag">existing</span> <code>dashboard/shared/credential-patterns.ts</code>, <code>core/src/policy/redaction.ts</code> — protected; the shared scrub vocabulary and the deep scrubber</li>
+      <li><span class="tag">existing</span> <code>.oxlintrc.json</code> — protected; function ≤ 150 lines, complexity ≤ 30, depth ≤ 4, and the <code>cli</code> import ban</li>
+      <li><span class="tag">existing</span> <code>awsf.config.yaml</code> — protected; <code>risk.paths</code> names every part of <code>core/src</code>, so a new part is a protected change</li>
+      <li><span class="tag">existing</span> <code>core/test/unit/meta/{_fences.ts, _ratchet.ts, _scope.ts, _walk.ts}</code> and <code>scope-registry.test.ts</code> — the fence registry (one entry per file in <code>core/test/unit/meta/</code>), may-only-shrink lists, scope and walking helpers</li>
+      <li><span class="tag">existing</span> <code>core/test/unit/meta/{no-destructive-paths, sqlite-write-fence, boundary-claims, owner-act-spellings, owner-act-list-b5-05, marimba-guard, marimba-guard-pi, no-write-route, no-land-route, no-credentials-in-fixtures, junk-drawer, cheatsheet-reconciliation, doc-reconciliation}.test.ts</code> — fences W04 meets</li>
+      <li><span class="tag">existing</span> <code>core/test/unit/observability/{sqlite, migration-0004, queries-b4-13, sqlite-b4-16}.test.ts</code> — the eleven schema pins (WD7)</li>
+      <li><span class="tag">existing</span> <code>core/test/unit/metrics-parity.test.ts</code> — <code>--json</code> equals the <code>GET /api/v1/metrics</code> body (line 166)</li>
+      <li><span class="tag">existing</span> <code>core/src/cli/commands/metrics.ts</code>, <code>core/src/metrics/payload.ts</code> — the metrics readout and <code>awsf.route-metrics/v1</code></li>
+      <li><span class="tag">existing</span> <code>core/src/api/routes.ts</code>, <code>dashboard/src/components/{SessionRoute, SessionGroupRow}.vue</code> — the API and session views T24 extends</li>
+      <li><span class="tag">existing</span> <code>core/src/cli/main.ts</code>, <code>core/src/cli/command-table.ts</code>, <code>core/src/lifecycle/next-steps.ts</code>, <code>docs/driving/**</code> — owner-act wiring at G04-3</li>
+      <li><span class="tag">existing</span> <code>specs/design/awsf-v3-plan/frame-index.json</code> — <code>workstreamFrames.W04</code>: <code>mp-s4-runs</code>, <code>mp-s9-session</code>, <code>mp-s45-journal</code>; read, not changed</li>
+    </ul>
+
+    <h3>New Files</h3>
+    <ul>
+      <li><span class="tag new">new</span> <code>specs/awsf-v3-w04-session-record.html</code>, its build prompts and <code>specs/tickets/awsf-v3-w04-session-record/</code> — this plan set</li>
+      <li><span class="tag new">new</span> <code>core/test/unit/hostile/</code> — the case table, inventory, runner and shard witnesses (T01–T10)</li>
+      <li><span class="tag new">new</span> <code>core/test/unit/meta/</code> — the new fence files, each registered in <code>_fences.ts</code> (T01, T11, T12, T13, T14)</li>
+      <li><span class="tag new">new</span> <code>core/src/contracts/session-record.ts</code> — the v1 contract and the pure eligibility check (T15)</li>
+      <li><span class="tag new">new</span> <code>core/test/fixtures/session-record/</code> — v1 vectors (T15, T25) and the owner's two saved specimens (G04-2)</li>
+      <li><span class="tag new">new</span> <code>core/src/persistence/session-record-journal.ts</code>, <code>core/src/adapters/saved-session-framer.ts</code>, <code>core/src/cli/commands/record.ts</code> — writer, framer and owner command (T17)</li>
+      <li><span class="tag new">new</span> <code>core/src/adapters/saved-session-claude-code.ts</code>, <code>core/src/adapters/saved-session-pi.ts</code> — the two readers (T18, T19)</li>
+      <li><span class="tag new">new</span> <code>core/src/metrics/direct-commits.ts</code>, <code>core/src/observability/sections.ts</code> — accounting and section search (T21, T22)</li>
+      <li><span class="tag new">new</span> <code>core/src/observability/migrations/0010-session-record.sql</code> — the owner's migration at G04-2, not a builder file</li>
+    </ul>
+  </section>
+
+  <!-- ===== IDENTIFIER SPINE ===== -->
+  <section id="spine">
+    <h2>Identifier Spine</h2>
+    <p>Identifiers are unique within this plan. Every declaration is served by at least one task, and each ticket's <code>serves</code> mirrors its task's set.</p>
+    <dl class="spine">
+      <dt><code class="inv">INV-1</code></dt>
+      <dd><strong>Every boundary meets hostile input the same way.</strong> Each parser and runtime contract in shipped code faces the shared ten-case table, and a boundary without a witness fails a fence.</dd>
+      <dt><code class="inv">INV-2</code></dt>
+      <dd><strong>W04's fifteen upward imports reach zero and stay there.</strong> Moving a wire value never moves behaviour: state transitions stay in <code>core/src/state</code>.</dd>
+      <dt><code class="inv">INV-3</code></dt>
+      <dd><strong>Private content never reaches a durable or derived sink.</strong> Only content from an admitted, capture-permitted source is recorded, scrubbed, in the fields the contract allows.</dd>
+      <dt><code class="inv">INV-4</code></dt>
+      <dd><strong>A record is a synced append under a lock.</strong> Never a replaceable or per-event file; W04 adds no delete site, no truncation and no committed runtime record.</dd>
+      <dt><code class="inv">INV-5</code></dt>
+      <dd><strong>References are stable.</strong> Project, session, generation, position and part name the same source after compactions, retries and rebuilds; corrections, links, policy and provenance are appended, never rewritten.</dd>
+      <dt><code class="inv">INV-6</code></dt>
+      <dd><strong>SQLite stays a disposable projection.</strong> It is rebuilt from journals and Git; every new reader reads within a stated budget, never a whole journal, and reports unknown instead of guessing.</dd>
+      <dt><code class="ac">AC-1</code></dt>
+      <dd>Every parser and contract boundary in shipped code has a witness for each of the ten hostile cases and a passing good control, and the coverage fence fails on a missing witness.</dd>
+      <dt><code class="ac">AC-2</code></dt>
+      <dd>Each of the five LC4 shapes and the raw LC5 durable-write spellings has one helper and one fence that refuses a planted violation per spelling and refuses an empty scan root.</dd>
+      <dt><code class="ac">AC-3</code></dt>
+      <dd>Both harnesses' saved sessions import from synthetic specimens with stable references, idempotent retries and credential-shaped text scrubbed by the shared patterns, and an overlong line becomes a counted gap after which import continues.</dd>
+      <dt><code class="ac">AC-4</code></dt>
+      <dd>A session with two compactions shows as three ordered cycles in the dashboard, and a rebuild from nothing serves the same pages.</dd>
+      <dt><code class="ac">AC-5</code></dt>
+      <dd><code>awsf metrics</code> text prints the direct share with explained and unexplained direct commits, and capture coverage that separates deliberate exclusion, known loss and unknown intervals; the metrics JSON stays byte-identical to the <code>GET /api/v1/metrics</code> body.</dd>
+      <dt><code class="ac">AC-6</code></dt>
+      <dd>A word search returns the eligible section under its heading at a pinned revision, with a continuation for long sections and no text for a denied source.</dd>
+      <dt><code class="ac">AC-7</code></dt>
+      <dd>Producer and consumer fixtures reproduce sources, corrections, links and current-use decisions across linked sessions after a rebuild, and W08, W09 and W10 receive the format, location, references, eligibility and fixtures.</dd>
+    </dl>
+  </section>
+
+  <!-- ===== EXECUTION ===== -->
+  <section id="execution">
+    <h2>Execution, owner gates and fences</h2>
+    <p><strong>Every milestone is one managed shift</strong> (decision 7): <code>awsf new --workflow shift --plan awsf-v3-w04-session-record --milestone Mx</code> seals the whole milestone on its base. The builds run serially on the accumulating head, the host commits each after its five gates pass, and one opposite-provider review covers the milestone. A shift cannot pause inside a milestone, so every owner commit and check below sits at a boundary, and the next milestone's base must already contain it. If a precondition fails, the milestone does not start. If a build fails, the shift stops; recovery is a new attempt or a plan amendment at a boundary, never a commit over a sealed base.</p>
+
+    <table>
+      <thead><tr><th>Milestone</th><th>Tickets</th><th>Before it starts</th></tr></thead>
+      <tbody>
+        <tr><td>M1 safe ground</td><td>T01–T12</td><td>G04-S done; two raise acts</td></tr>
+        <tr><td>M2 definitions</td><td>T13–T16</td><td>M1 landed and closed; G04-1 done; one raise act</td></tr>
+        <tr><td>M3 write, import, rebuild</td><td>T17–T22</td><td>M2 landed and closed; G04-2 done, including both WD5 specimens; one raise act</td></tr>
+        <tr><td>M4 read and prove</td><td>T23–T25</td><td>M3 landed and closed; G04-3 done; the visual-reference binding passed at start</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Who writes what</h3>
+    <table>
+      <thead><tr><th>Actor</th><th>Writes</th><th>Never</th></tr></thead>
+      <tbody>
+        <tr><td>Builder (in a shift)</td><td><code>core/src/**</code> outside protected paths and only inside parts <code>risk.paths</code> already names, <code>core/test/**</code>, <code>dashboard/**</code> outside protected paths, <code>docs/cheatsheet.html</code></td><td><code>specs/**</code>, <code>AGENTS.md</code>, <code>README.md</code>, <code>awsf.config.yaml</code>, <code>awsf.project.yaml</code>, <code>core/src/state/**</code>, <code>core/src/policy/**</code>, <code>core/src/observability/migrations/**</code>, <code>core/src/execution/transport-broker.ts</code>, <code>dashboard/shared/credential-patterns.ts</code>, <code>.oxlintrc.json</code>, <code>docs/driving/**</code>, <code>package.json</code>; any marker or ticket state</td></tr>
+        <tr><td>Host</td><td>gates, candidate commits, the shift's sealed selection, admission of this plan set</td><td>landing, closure, any change to an existing protected path</td></tr>
+        <tr><td>Owner</td><td>every commit at G04-S to G04-E; <code>awsf raise</code>, <code>confirm</code>, <code>start</code>, <code>land</code>, <code>close</code>; after G04-3, <code>awsf record</code></td><td>—</td></tr>
+        <tr><td>Direct session for the owner</td><td>prepares, but does not commit, the WD5 specimens and each owner commit's diff</td><td>any owner act</td></tr>
+        <tr><td>Driver, Delegate</td><td>nothing in the repository</td><td><code>awsf record</code> and every other owner act (invariant 13: the Delegate never grants protected content)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Owner gates</h3>
+    <div class="card rule">
+      <h5>G04-S — before M1: review, approval, questionables</h5>
+      <p>The host admits this plan set, runs its gates and obtains a cross-provider review. A fresh session with no part in authoring reviews the exact candidate with the grounding brief of section 7 of the backtest review; its report goes into a review record, and the owner rules on each blocker and major before landing. Changes come back as a replacement private output, never as edits to an admitted plan set. The owner lands the plan, which is the approval, and chooses the spine's authored-and-approved row in <code>awsf close</code>. The owner settles W04-Q1 to W04-Q10 in a dated Amendment, an owner commit, before M1 is sealed. <strong>No protected commit is needed before M1:</strong> T01–T12 write only builder paths.</p>
+    </div>
+    <div class="card rule">
+      <h5>G04-1 — M1 → M2: the WD1 check and the two protected scrub fixes</h5>
+      <p><strong>Checks.</strong> M1 landed and closed. T10's global coverage test is green on <code>main</code>. Each LC4 and LC5 fence refuses its plants. <strong>WD1:</strong> <code>ALLOWED_DELETES</code> in <code>core/test/unit/meta/no-destructive-paths.test.ts</code> is byte-identical to <code>9fc8c28</code> (14 entries), T12's helper contains no delete, and W04's record path is append-only. No invariant 8 amendment is proposed; a per-event file design would need one here and a revised plan.</p>
+      <p><strong>Owner commit 1 (GA).</strong> <code>dashboard/shared/credential-patterns.ts</code>: the Basic pattern replaced by T11's candidate, which matches today's on T11's oracle set and has no open repeat inside a lookahead; T11's pending entry for that pattern removed in the same commit; the cost witness switched to the shipped pattern. The patterns also run in the browser and in the credential fixture fence, so all five suites run after this commit.</p>
+      <p><strong>Owner commit 2 (GA).</strong> <code>core/src/policy/redaction.ts</code>: <code>scrubCredentials</code> writes own keys safely, as T11's candidate does (an own <code>__proto__</code> key survives as data and sets no prototype); T06's pending entry removed in the same commit.</p>
+      <p>Every suite runs green after each commit. One raise act for M2. <strong>Why here:</strong> T11 defines both fixes in M1; M3 is the first milestone that scrubs imported text.</p>
+    </div>
+    <div class="card rule">
+      <h5>G04-2 — M2 → M3: the WD3 migration, the WD5 specimens and the layer bans</h5>
+      <p><strong>Checks (WD3).</strong> M2 landed and closed. T15's contract passes its own vectors on <code>main</code>; T16's query matrix covers every M3 and M4 read and write and passes on the blueprint.</p>
+      <p><strong>Owner commit 3 (GA, migration, W04-Q8).</strong> <code>core/src/observability/migrations/0010-session-record.sql</code>, written from T16's blueprint, with the eleven pins moved in the same commit (WD7): <code>sqlite.test.ts</code> lines 41, 90, 121, 156, 189 and the <code>ALL_TABLES</code> list (lines 19–29, compared at 45), with the test title at line 35; <code>migration-0004.test.ts</code> lines 126 and 173; <code>queries-b4-13.test.ts</code> lines 31 and 47; <code>sqlite-b4-16.test.ts</code> lines 147–156, whose contention fixture <code>0010-contention.sql</code> becomes <code>0011</code> at user version 11 so it stays pending. T16 recounts these at the M2 head. Empty-database and upgrade-from-9 tests pass.</p>
+      <p><strong>Owner commit 4 (WD5).</strong> One synthetic saved-session specimen per harness, Claude Code and pi, under <code>core/test/fixtures/session-record/saved/</code>, each ≤ 32 KiB with a provenance note: harness and save-format version, how the structure was checked against the installed harness's own save format, and a statement that every text value, identifier and relationship was replaced consistently. Each holds two compactions, a tool call, and a rewind or branch where the harness has one. Overlong lines are not in the specimens; tests generate them. A direct session prepares the specimens and is itself a direct session under Q11. No harvested transcript, machine path or stream capture stands in. If either specimen cannot be verified, M3 does not start (W04-Q9).</p>
+      <p><strong>Owner commit 5 (GA).</strong> <code>.oxlintrc.json</code>: bans on the W04 edge directions (contracts to traps, registry, state and publish; persistence to delegate and registry; registry to closure; git to closure and registry), with no exception, now that T13 and T14 show zero. Each override repeats the <code>cli</code> pattern, because an override sets the rule's whole option list; a planted <code>cli</code> import in each overridden layer still fails lint.</p>
+      <p>One raise act for M3.</p>
+    </div>
+    <div class="card rule">
+      <h5>G04-3 — M3 → M4: the owner verb</h5>
+      <p><strong>Checks.</strong> M3 landed and closed. On synthetic state: both specimens import, a generated overlong line becomes one gap, and two rebuilds serve identical pages.</p>
+      <p><strong>Owner commit 6 (GA, W04-Q7).</strong> <code>awsf record</code> wired as an owner act in one commit, as G03-C wired <code>close</code>: the arm in <code>core/src/cli/main.ts</code> calling T17's command function, <code>core/src/cli/command-table.ts</code>, the owner verbs in <code>core/src/lifecycle/next-steps.ts</code>, the owner-act list and guards in <code>docs/driving/**</code> (<code>marimba/owner-acts.mts</code>, <code>delegation-guard.sh</code>, <code>marimba-guard-rules.mts</code>, <code>marimba-guard.pi.ts</code> where it lists acts, the driving skill, <code>owner_acts.md</code>, <code>gotchas.md</code>), the cheatsheet and the README. The boundary-claims, owner-act-spellings, owner-act-list-b5-05, marimba-guard, marimba-guard-pi, cheatsheet-reconciliation and doc-reconciliation fences pass.</p>
+      <p><strong>M4's design binding needs no commit.</strong> At M4's <code>awsf start</code>, the owner passes a machine-local binding file with <code>--visual-references</code> whose selection uses the frames form (<code>core/src/contracts/visual-references.ts:39-41</code>): <code>mp-s4-runs</code>, <code>mp-s9-session</code> and <code>mp-s45-journal</code>, for the phases <code>t24-build</code> (the shift compiler's name for T24's build) and <code>shift-review</code>. Images stay ≤ 4 MiB and ≤ 2,000 px each (<code>VISUAL_REFERENCE_LIMITS</code>). Missing images or binding refuse M4's start.</p>
+      <p>M4 needs no raise: 3 builds, 1 review and 1 cold correction fit the default ceiling of 5.</p>
+    </div>
+    <div class="card warn">
+      <h5>G04-E — after M4: landing, archive, reasons, reconciliation, handoff</h5>
+      <p>The owner lands and closes M4, and closes the spine's W04 rows once every milestone here is complete. Owner-side, not ticketed: (1) transfer the permitted parts of the machine-local archive with <code>awsf record</code>, in bounded batches, reconciling source, reference and count per batch; originals and anything ambiguous or private stay untouched, and nothing is deleted. (2) Record reasons for direct commits in the first covered window, including this plan's own owner commits that touch code paths, without inventing history. (3) Reconcile the historical 41%: recover its permission rule, window and denominator from the machine-local report; if they cannot be recovered, the readout keeps the label "not comparable". (4) Append T25's dated findings to the Handoff sections of the W08, W09 and W10 spine tickets, an owner commit. No publication is required.</p>
+    </div>
+
+    <h3>Shift budget</h3>
+    <p>A shift needs one call per build plus one review (<code>minimumCalls = N + 1</code>, <code>core/src/cli/commands/shift.ts:120</code>), and this plan funds one cold correction per shift. Tier 2's default ceiling is 5 (<code>awsf.config.yaml</code>), a raise adds at most 5 (<code>MAX_GRANT_CALLS</code>), and no ceiling exceeds 20 (<code>MAX_CALL_CEILING</code>).</p>
+    <table>
+      <thead><tr><th>Milestone</th><th>Builds + review + cold</th><th>Raise acts from 5</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td class="num">12 + 1 + 1 = 14</td><td>2 (+5, +4)</td></tr>
+        <tr><td>M2</td><td class="num">4 + 1 + 1 = 6</td><td>1 (+1)</td></tr>
+        <tr><td>M3</td><td class="num">6 + 1 + 1 = 8</td><td>1 (+3)</td></tr>
+        <tr><td>M4</td><td class="num">3 + 1 + 1 = 5</td><td>none</td></tr>
+      </tbody>
+    </table>
+    <p>The five host gates run per build. The first W04 candidate's gates took about 21 minutes once (grounding review § 1), so M1 spends roughly four hours in gates alone; that is the price of twelve small scopes instead of one build that would block (G2).</p>
+
+    <h3>Kept records</h3>
+    <p>Each task's <em>Kept</em> row names the Git files a later step reads. Where they are read is the same for every task: inside the shift, in the accumulating head; after landing, in <code>main</code>, with the attempt journal's <code>LANDED</code> transition, base, candidate and sealed selection; after adoption, in the target attempt's candidate and its own journal, which carry no ticket selection, so the owner closes with <code>awsf close --commit</code> against the landed commit; after closure, also in the closure record (attempt or project closure journal) and the marker commit. Publication changes none of this. Nothing a later step needs lives in an attempt's private files. Runtime session streams belong to the project, not to an attempt, and survive every one of these steps.</p>
+
+    <h3>Fences this plan meets</h3>
+    <table>
+      <thead><tr><th>Fence</th><th>Where W04 meets it</th><th>Resolution</th></tr></thead>
+      <tbody>
+        <tr><td>ticket-plan-sync (invariant 12)</td><td>this plan set</td><td>admitted create-only; markers move only by <code>awsf close</code></td></tr>
+        <tr><td>scope-registry</td><td>T01, T11, T12, T13, T14</td><td>every new fence file sits in <code>core/test/unit/meta/</code> and is registered in <code>_fences.ts</code> with its plant tests and one live rule test</td></tr>
+        <tr><td>risk-map</td><td>every task</td><td>new source files go only in parts <code>risk.paths</code> already names</td></tr>
+        <tr><td>no-destructive-paths (invariant 8)</td><td>T12, T14, T17</td><td>no new delete; the 14 allowed lines stay byte-identical in their files</td></tr>
+        <tr><td>sqlite-write-fence (invariant 6)</td><td>T16, T20, T21, T22</td><td>test-only SQL lives in <code>core/test</code>; production writes only in <code>sqlite.ts</code> and <code>projector.ts</code>; tables only by owner migration</td></tr>
+        <tr><td>no-credentials-in-fixtures, junk-drawer (invariants 9, 10)</td><td>fixtures, specimens</td><td>scrub probes generated at run time; no file named receipt or manifest; no runtime record committed</td></tr>
+        <tr><td>child-process-fence, no-shell-true (invariants 3, 4)</td><td>T21</td><td>Git only through the existing broker, argv arrays</td></tr>
+        <tr><td>metrics-parity</td><td>T05, T23</td><td>JSON path untouched and queries no W04 table</td></tr>
+        <tr><td>no-write-route, no-land-route</td><td>T24</td><td>read-only GET routes; route-table pins updated</td></tr>
+        <tr><td>boundary-claims, owner-act spellings and lists, marimba guards, cheatsheet and doc reconciliation</td><td>G04-3</td><td>one owner commit wires verb, guard lists and documents together; T17's unwired command has no <code>main.ts</code> arm, so no owner-terminal claim exists before G04-3</td></tr>
+        <tr><td>K1 write-boundary (TR-16)</td><td>every shift</td><td>every DO path token is builder-writable; protected files appear only under READ FIRST or DO NOT</td></tr>
+        <tr><td>oxlint limits</td><td>every task</td><td>new shipped functions stay within the limits; no exception can be added, because the file is protected</td></tr>
+        <tr><td>dependency-allowlist (invariant 7)</td><td>everything</td><td>no package</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Cheapest check</h3>
+    <p>Each task names the first check, in this order, that can refuse a wrong result: compiler, lint rule, fence over source, unit test, several parts running, browser, reviewer. A later check is named only when no earlier one can see the fault. A fence is a file in <code>core/test/unit/meta/</code>, registered in <code>_fences.ts</code>; it carries a planted violation for every spelling it claims (including import aliases and namespace forms) with a legal control beside it, and refuses an empty or missing scan root. A legacy exception names its file, its whole trimmed line and its count, and the list may only shrink (<code>_ratchet.ts</code>). <code>.oxlintrc.json</code> is protected, so where a lint rule would be cheapest the builder writes the fence and the owner adds the rule at a boundary.</p>
+    <p><strong>On-touch rule (C2).</strong> A build that edits a file holding one of the fifteen edges moves that import in the same build. T13 and T14 remove the rest and prove zero.</p>
+  </section>
+
+  <!-- ===== IMPLEMENTATION PHASES ===== -->
+  <div id="phases">
+    <h2>Implementation Phases</h2>
+    <p><strong>IMPORTANT:</strong> Execute every milestone and task in order, top to bottom, subject to each ticket's <code>depends_on</code>.</p>
+    <p>Status markers: <code>[]</code> idle · <code>[wip]</code> in progress · <code>[x]</code> complete · <code>[f]</code> failed. All start idle. No builder writes them; the owner moves rows and ticket states together with <code>awsf close</code> after a landing. A milestone earns its marker only when its landing is closed. Owner gates are not tasks and earn no marker here; their evidence is the owner's commits and the Amendments.</p>
+
+    <!-- ================= M1 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M1: Safe ground before any transcript reader <span class="wtag">managed</span> <span class="wtag raise">G04-1 after</span></h3>
+      <p>Q131 and C1. Earns safe decoding, safe text and map operations, and one durable replacement helper. Each shard covers one area (WD2). No transcript is read. Owner-side: the WD1 check and the two scrub fixes at G04-1.</p>
+
+      <h4>1. The hostile-input table and the boundary inventory</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> One shared table of the ten C1 cases, held as bytes until the layer under test: JSON <code>null</code>, an own <code>__proto__</code> key, an own <code>constructor</code> key, a <code>..name</code> path component, a split surrogate, CRLF, bytes that are not UTF-8, an embedded newline, an empty string, a number past <code>Number.MAX_SAFE_INTEGER</code>. Each adapter states the expected outcome per case: refused, normalized to a named value, or accepted unchanged.</li>
+        <li><code class="status">[]</code> An inventory assigning every parse and runtime contract site in shipped code to exactly one shard, T02–T10, by file and site. Patch data such as <code>review-01.patch</code> is excluded by extension. A site whose input is produced in the same expression, such as the clones at <code>core/src/contracts/typebox.ts:74</code> and <code>core/src/planning/views.ts:16</code>, is classified internal by exact line in a list that may only shrink. A runner feeds each case and a good control to an adapter; an adapter that refuses everything fails its control, and one that accepts everything fails its cases.</li>
+        <li><code class="status">[]</code> Cheapest check: fence over source, <code>core/test/unit/meta/hostile-coverage.test.ts</code>, registered in <code>_fences.ts</code>. It refuses an unassigned site, with a planted violation for each spelling it claims (<code>JSON.parse(</code>, yaml <code>parse</code> under any import alias, <code>parseDocument(</code>, <code>Value.Check(</code>, a compiled <code>.Check(</code>) and a refusal of an empty root. Each shard switches on its own witness check in its own task.</li>
+        <li><code class="status">[]</code> Reads: budget S, 446 code files today, growing only with shipped code; never a plan, ticket, fixture or journal. Time: budget T.</li>
+        <li><code class="status">[]</code> Kept: the table, inventory and runner under <code>core/test/unit/hostile/</code> and the fence, read by T02–T11 and T15.</li>
+      </ul>
+
+      <h4>2. Persistence decoders face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: the eleven JSON decode calls in <code>core/src/persistence/</code> (attempt-lock, closure-tail, journal, project-closure-journal, replay, status-store). Each adapter calls the production decoder through its real seam with one synthetic row or tail.</li>
+        <li><code class="status">[]</code> Every journal reader keeps three cases apart: a terminated line that does not parse is corruption and refuses; an unterminated whole record is adopted; an unterminated partial line is a torn tail, reported and kept.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test, because the decoder's runtime outcome is what can be wrong and no type or source scan sees it.</li>
+        <li><code class="status">[]</code> Reads: budget H plus one positioned tail ≤ 192 KiB; no <code>scanJournal</code> call and no journal file as fixture, so cost stays fixed as journals grow.</li>
+        <li><code class="status">[]</code> Kept: the persistence adapters and recovery controls, read by T17.</li>
+      </ul>
+
+      <h4>3. Run-control decoders face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: JSON sites in <code>core/src/execution/</code> (continuity-store, launcher-barrier, operation-lease), <code>core/src/workflow/</code> (plan-author-input, protected-grants, prove/bind, prove/corpus, review-diff-delivery, visual-references) and <code>core/src/git/protected-reconcile.ts</code>.</li>
+        <li><code class="status">[]</code> Invalid input launches nothing, claims no lease, trusts no reference and authorizes nothing; each valid control still works.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test through an injected seam with recorded effects.</li>
+        <li><code class="status">[]</code> Reads: budget H; no process, private directory, attempt listing or journal, so cost does not grow with attempts.</li>
+        <li><code class="status">[]</code> Kept: the run-control adapters, read by T10's global assertion.</li>
+      </ul>
+
+      <h4>4. Transport decoders face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: <code>core/src/adapters/</code> (claude-code-stream, pi-codex-stream, pi-codex, stub), <code>core/src/quota/parse.ts</code>, <code>core/src/decision/jev-transport.ts</code>, <code>core/src/doctor/quota.ts</code>.</li>
+        <li><code class="status">[]</code> Bad UTF-8 is tested at framing and nested fields inside a valid envelope at refinement. An ignored or malformed event never becomes a success, a decision or a measured zero. These are stream formats, not saved sessions (G5).</li>
+        <li><code class="status">[]</code> Cheapest check: unit test with an injected transport; no network.</li>
+        <li><code class="status">[]</code> Reads: budget H; no provider session or journal, so cost does not grow with transcripts.</li>
+        <li><code class="status">[]</code> Kept: the transport adapters and stream controls, read by T18 and T19 to keep stream and saved formats apart.</li>
+      </ul>
+
+      <h4>5. Readout decoders face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: <code>core/src/api/routes.ts</code>; <code>core/src/cli/commands/</code> (group, preview, review-record, rework); <code>core/src/metrics/</code> (phase-facts, role-rows, route-arm-replays, task-class); <code>core/src/observability/</code> (projector, queries); <code>core/src/closure/readout.ts</code>; <code>core/src/planning/views.ts</code>; <code>dashboard/src/</code> (theme, canvas-pins).</li>
+        <li><code class="status">[]</code> One hostile field per row inside a valid wrapper. Absent, malformed and deliberately ignored are named apart; an absent row never becomes a valid zero.</li>
+        <li><code class="status">[]</code> WD7: <code>awsf.route-metrics/v1</code> and the metrics parity test are unchanged.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test.</li>
+        <li><code class="status">[]</code> Reads: budget H, one row ≤ 16 KiB per boundary; no attempt inventory or journal, so cost does not grow with attempts.</li>
+        <li><code class="status">[]</code> Kept: the readout adapters, read by T10 and T20.</li>
+      </ul>
+
+      <h4>6. Structured-document decoders face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: <code>core/src/config/effective-config.ts</code>; <code>core/src/contracts/</code> (interrupted-turn, parse-envelope); <code>core/src/gates/</code> (artifacts, review); the JSON site in <code>core/src/planning/evidence.ts</code>; the plan HTML parser in <code>core/src/registry/plan-source.ts</code>; the non-YAML ticket body parsing in <code>core/src/persistence/plan-ticket-body.ts</code>; and the protected scrubber through its public functions only.</li>
+        <li><code class="status">[]</code> An embedded newline creates no second record; an own <code>__proto__</code> key neither sets a prototype nor drops a field. The scrubber's own-key defect (<code>redaction.ts:43</code>) is one exact pending entry, removed by the owner's fix at G04-1.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test.</li>
+        <li><code class="status">[]</code> Reads: budget H, one synthetic document per case; never the registered plan corpus, so cost does not grow with plans.</li>
+        <li><code class="status">[]</code> Kept: the document adapters and the pending entry, read by the owner at G04-1.</li>
+      </ul>
+
+      <h4>7. YAML parsers face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: the ten YAML calls in <code>core/src/closure/tree.ts</code>, <code>core/src/config/load.ts</code>, <code>core/src/persistence/</code> (plan-ticket-body, plan-tickets, ticket-store), <code>core/src/planning/evidence.ts</code>, <code>core/src/registry/</code> (catalog, contracts, placement) and <code>core/src/workflow/visual-references.ts</code>.</li>
+        <li><code class="status">[]</code> One minimal valid document per format plus the ten cases at nested fields. Duplicate keys, CRLF, quoting and ticket state literals keep today's meaning; ticket byte agreement holds.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test.</li>
+        <li><code class="status">[]</code> Reads: budget H, one synthetic document ≤ 16 KiB per case; never the registered plans or tickets, so cost does not grow with them.</li>
+        <li><code class="status">[]</code> Kept: the YAML adapters, read by T14.</li>
+      </ul>
+
+      <h4>8. Phase envelopes face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: the 17 <code>ENVELOPE_SCHEMAS</code> members. Fixtures keyed by <code>EnvelopeSchemaId</code>, each a minimal good envelope plus the ten cases at the root and at meaningful nested fields, dispatched to the intended schema only.</li>
+        <li><code class="status">[]</code> Cheapest check: compiler (a missing member of the keyed fixture map is a type error), then unit test for runtime acceptance.</li>
+        <li><code class="status">[]</code> Reads: budget H, 17 members today, growing one fixture per new envelope; no provider output.</li>
+        <li><code class="status">[]</code> Kept: the envelope builders, read by T13 to prove wire shapes unchanged.</li>
+      </ul>
+
+      <h4>9. Host records face the table</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: the 16 <code>RECORD_SCHEMAS</code> members and the unregistered host schemas in <code>core/src/contracts/</code>, with refinements after the schema check executed, not only schema emission.</li>
+        <li><code class="status">[]</code> Cheapest check: compiler for registered keys, unit test for acceptance.</li>
+        <li><code class="status">[]</code> Reads: budget H, 16 members today, growing one fixture per new record; no journal copied.</li>
+        <li><code class="status">[]</code> Kept: the host-record builders, read by T13 and T15.</li>
+      </ul>
+
+      <h4>10. Application contracts face the table, and coverage closes</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Area: contract checks in <code>core/src/planning/schema.ts</code>, <code>core/src/config/</code> (load, init-template), <code>core/src/registry/</code> (catalog, contracts, placement, plan-admission, plan-agreement), <code>core/src/workflow/shift/compile.ts</code>, <code>core/src/metrics/task-class.ts</code> and the check sites in <code>core/src/cli/commands/</code>.</li>
+        <li><code class="status">[]</code> The global assertion switches on: zero unassigned and zero unwitnessed sites across all shards, except exact pending and internal entries; removing any earlier witness now fails.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test for acceptance; T01's fence for coverage.</li>
+        <li><code class="status">[]</code> Reads: budgets H and S; no live configuration or registered plan, so cost grows only with shipped code.</li>
+        <li><code class="status">[]</code> Kept: the global coverage test, checked by the owner at G04-1.</li>
+      </ul>
+
+      <h4>11. Five unsafe shapes get one helper and one fence each</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">INV-3</code> · <code class="serves">AC-2</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The five LC4 shapes as W04-Q10 recommends: a text cut that can split a surrogate pair; a byte cut that can split a UTF-8 character; a plain object used as a map with untrusted keys; a pattern with two open repeats over the same text; text clipped before the credential scrub. C1's candidates are classified (43 cuts in 31 files, 19 maps in 19 files with five null-prototype, three patterns); unsafe unprotected sites migrate, and binary slices stay. Helpers go in <code>core/src/contracts/</code>, an existing part below every caller.</li>
+        <li><code class="status">[]</code> For the two protected defects, a replacement as test material: a Basic pattern with no open repeat inside a lookahead, matching today's on a generated oracle set; and a scrubber body that keeps an own <code>__proto__</code> key as data. Each stays an exact pending entry until G04-1.</li>
+        <li><code class="status">[]</code> Cheapest check: fence over source, one file per shape in <code>core/test/unit/meta/</code>, with plants per spelling and empty-root refusal; the shape-4 fence is what flags today's Basic pattern. Unit tests cover helper behaviour and a cost witness: the median time ratio at 64 KiB against 16 KiB near-misses stays under 8 (linear gives about 4, quadratic about 16), never a fixed millisecond limit (WD7).</li>
+        <li><code class="status">[]</code> Reads: budget S; generated inputs ≤ 64 KiB at run time; no credential-shaped literal in Git. Time: budget T.</li>
+        <li><code class="status">[]</code> Kept: helpers, fences, pending entries and both replacements, read by the owner at G04-1 and by T15 and T17.</li>
+      </ul>
+
+      <h4>12. One durable replacement helper, with no new delete</h4>
+      <p class="sub">Serves <code class="serves">INV-4</code> · <code class="serves">AC-2</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A helper in <code>core/src/persistence/</code> that creates a private temporary exclusively, writes it to completion, syncs it, checks it is still the file it created, renames it over the target and syncs the directory. It never deletes: a failed replacement leaves its temporary and names it in the error. A caller that has an allowed cleanup line today keeps that exact line in its own file. W04's records do not use this helper (WD1).</li>
+        <li><code class="status">[]</code> WD7: <code>core/src/cli/commands/durable-file.ts</code> and its callers adopt, production-run and rework stay as they are; B7-43 pins its order and callers. Candidate callers are the unprotected create-then-rename sites (<code>preview.ts</code>, <code>operation-lease.ts</code>, <code>ticket-store.ts</code>, <code>placement.ts</code>, <code>continuity-store.ts</code>).</li>
+        <li><code class="status">[]</code> Cheapest check: fence over source in <code>core/test/unit/meta/</code> on raw spellings (exclusive-create flags, rename and link calls, directory sync), with today's lock, Git index-lock, no-overwrite and append protocols as exact classified exceptions (C1: 13 exclusive creates in 10 files, 16 renames or links in 12, three private directory-sync copies). Unit tests: short write, zero write, collision (never owned), replaced inode, failed sync.</li>
+        <li><code class="status">[]</code> Reads: budget S; test values ≤ 4 KiB; verification reads at most the value's length plus one byte, in ≤ 16 KiB reads.</li>
+        <li><code class="status">[]</code> Kept: the helper, its fence and failure tests, read by the owner for the WD1 check at G04-1.</li>
+      </ul>
+    </section>
+
+    <!-- ================= M2 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M2: The record and its tables, defined and tested <span class="wtag">managed</span> <span class="wtag raise">G04-2 after</span></h3>
+      <p>Earns zero W04 upward imports, a complete v1 contract with vectors, and a tested storage blueprint. Nothing consumes them until the owner has checked them and committed the migration (WD3). Owner-side at G04-2: migration 0010 and its pins, the WD5 specimens, the layer bans.</p>
+
+      <h4>13. Contracts stop importing what they describe</h4>
+      <p class="sub">Serves <code class="serves">INV-2</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The eight contract edges: attribution-record and traps-readout to <code>traps/catalogue</code>; design-context, preview-record and project-register-output to <code>registry/catalog-schema</code>; design-output to <code>registry/plan-spine</code>; next-steps to <code>state/task-machine</code>; publish-output to <code>publish/argv</code>.</li>
+        <li><code class="status">[]</code> Pure vocabulary moves down or the value is composed by the higher caller. For next-steps, <code>core/src/state</code> stays the authority (protected); a test asserts the wire lists equal <code>ACTORS</code>, <code>TASK_STATES</code> and <code>LEGAL_EDGES</code>. Emitted schemas are byte-identical. The publish argv lines pinned by the publish fence stay unchanged.</li>
+        <li><code class="status">[]</code> Cheapest check: fence over source in <code>core/test/unit/meta/</code>, with the eight edges as an exact list now empty, planted static, type, re-export and dynamic imports, and empty-root refusal. A lint rule would be cheaper; the owner adds it at G04-2.</li>
+        <li><code class="status">[]</code> Reads: budget S; T08 and T09 controls ≤ 16 KiB each.</li>
+        <li><code class="status">[]</code> Kept: the moved modules, equality tests and the empty list, read by the owner at G04-2.</li>
+      </ul>
+
+      <h4>14. Storage, registry and Git stop reaching up</h4>
+      <p class="sub">Serves <code class="serves">INV-2</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The seven edges: <code>persistence/delegate-replays</code> and <code>persistence/task-delegate</code> to <code>delegate</code>; <code>persistence/plan-tickets</code> and <code>persistence/ticket-store</code> to <code>registry</code>; <code>registry/plan-admission</code> to <code>closure/tree</code>; <code>git/closure</code> to <code>closure</code> (delta, tree) and to <code>registry/catalog</code>.</li>
+        <li><code class="status">[]</code> Validation is injected by the higher caller, or shared pure parsing moves below both users; the Section B grammar is not duplicated. The two allowed delete lines in <code>plan-admission.ts</code> stay byte-identical. Admission, rollback and closure-delta behaviour are proven unchanged.</li>
+        <li><code class="status">[]</code> Cheapest check: fence over source in <code>core/test/unit/meta/</code> with the seven edges as an exact empty list, plants per spelling, empty-root refusal; the owner's lint rule follows at G04-2.</li>
+        <li><code class="status">[]</code> Reads: budget S; one synthetic tree ≤ 32 KiB and one ticket ≤ 4 KiB, never the registered plans.</li>
+        <li><code class="status">[]</code> Kept: the ports and the empty list, read by the owner at G04-2 and by T21.</li>
+      </ul>
+
+      <h4>15. The record contract, version 1</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-4</code> · <code class="serves">INV-5</code> · <code class="serves">AC-7</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>core/src/contracts/session-record.ts</code>: the closed v1 union of every event kind in Solution, registered in <code>RECORD_SCHEMAS</code> only; the reference, cursor and retry rules; unknown versions refused; field length limits so an encoded row fits 64 KiB.</li>
+        <li><code class="status">[]</code> A pure eligibility check per leaf reference and use (context, retrieval, export, dataset, evaluation, training), denying by default and on stale, missing, retired or wrong-project evidence, and the capture-coverage arithmetic over observation windows (WD4).</li>
+        <li><code class="status">[]</code> Synthetic conformance vectors under <code>core/test/fixtures/session-record/v1/</code> for every kind, two linked sessions, a correction, a restore and a gap.</li>
+        <li><code class="status">[]</code> Cheapest check: compiler (an exhaustive switch over event kinds; a private input type is not assignable to an admitted event), then unit test for encoded size and the hostile table on the validator.</li>
+        <li><code class="status">[]</code> Reads: budget F, fixed; no journal, saved session or plan.</li>
+        <li><code class="status">[]</code> Kept: the contract and vectors, checked by the owner at G04-2 and read by T16–T25 and by W08, W09 and W10.</li>
+      </ul>
+
+      <h4>16. The projection blueprint, tested before the migration</h4>
+      <p class="sub">Serves <code class="serves">INV-6</code> · <code class="serves">AC-4</code> · <code class="serves">AC-5</code> · <code class="serves">AC-6</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Test-only SQL run on in-memory SQLite: every table, column, key and index for stream checkpoints, sources and parts, cycles, links, group references, corrections, policy, usage, observation windows, document sections and postings, the Git census frontier and visited set, landing ranges, code-commit facts, reasons and finalized cut totals; for each, its writer and the authoritative source it is rebuilt from.</li>
+        <li><code class="status">[]</code> A query matrix for every M3 and M4 read and write, with expected rows and <code>EXPLAIN QUERY PLAN</code> showing index seeks within budget P.</li>
+        <li><code class="status">[]</code> The pin list for the owner (WD7), recounted at the M2 head: <code>sqlite.test.ts</code> 41, 90, 121, 156, 189, <code>ALL_TABLES</code> and the title at 35; <code>migration-0004.test.ts</code> 126, 173; <code>queries-b4-13.test.ts</code> 31, 47; <code>sqlite-b4-16.test.ts</code> 147–156.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test; no production SQL changes.</li>
+        <li><code class="status">[]</code> Reads: budget F, rows ≤ 64 KiB, fixed.</li>
+        <li><code class="status">[]</code> Kept: the blueprint, the matrix and the pin list, from which the owner writes the migration at G04-2; read by T20–T22.</li>
+      </ul>
+    </section>
+
+    <!-- ================= M3 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M3: Write, import and rebuild <span class="wtag">managed</span> <span class="wtag raise">G04-3 after</span></h3>
+      <p>Earns the writer, both readers, projection, rebuild, direct-commit accounting and section search. Its base holds the checked v1 contract, the owner's migration and both WD5 specimens. The owner command is built but not wired; the owner wires it at G04-3.</p>
+
+      <h4>17. Append records under a lock and import in bounded slices</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-4</code> · <code class="serves">INV-5</code> · <code class="serves">AC-3</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The writer: <code>AttemptLock</code> on the stream's lock file, a bounded tail check, the expected sequence and last acknowledged position and part, then one synced append with the newline-first rule. Torn or corrupt tails refuse; retries are idempotent; no link, rename, truncation or delete.</li>
+        <li><code class="status">[]</code> The framer: one sealed generation, its identity (device, inode, size, modification time) rechecked on the open handle each slice; a changed file invalidates the generation. Overlong lines drain into exactly one <code>gap</code> each and import continues (WD6); a crash during a drain cannot produce two gaps. Fields are scrubbed whole before splitting, with T11's cut helpers.</li>
+        <li><code class="status">[]</code> <code>core/src/cli/commands/record.ts</code>: admit and seal a generation, import it, grant, revoke or restore a use, record a direct-commit reason, admit a document revision, declare a cut. Each requires the owner terminal once wired; until G04-3 only tests reach it.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test at injected file-system and sink ports, including two writers, a crash before and after acknowledgement, and a synthetic private sentinel that reaches no sink.</li>
+        <li><code class="status">[]</code> Reads: budgets J and I, fixed as streams and transcripts grow; a 6 MiB line generated in 16 KiB pieces with peak live bytes measured; no whole journal.</li>
+        <li><code class="status">[]</code> Kept: the writer, framer and command function, wired by the owner at G04-3 and read by T18–T22. Runtime rows stay in the state root.</li>
+      </ul>
+
+      <h4>18. Claude Code saved sessions</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-5</code> · <code class="serves">AC-3</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Maps the owner's verified structure (the WD5 specimen) to v1: owner asks, assistant interpretations, tool calls by name only, genuine compaction boundaries, known usage. Thinking text and tool bodies are never admitted. An unknown format version refuses the generation rather than guessing.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test: dropping the compaction mapping turns the three-cycle test red; a generated 6 MiB line yields one exact gap followed by a real compaction and ask.</li>
+        <li><code class="status">[]</code> Reads: budget I on the ≤ 32 KiB specimen; never a real transcript. A real transcript of any length costs more slices, not more memory.</li>
+        <li><code class="status">[]</code> Kept: the reader, its mapping version and expected references, read by T24 and T25.</li>
+      </ul>
+
+      <h4>19. pi saved sessions</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-5</code> · <code class="serves">AC-3</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Maps the owner's verified pi structure: compaction entries and branch or parent lineage to stable positions; an ancestor's ask is counted once across branches; an unresolved parent stays unresolved, never invented from time. Provider identifiers are used only transiently, ≤ 128 parent mappings cached.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test: a lost compaction or a double-counted ancestor turns it red; the generated overlong line case as in T18.</li>
+        <li><code class="status">[]</code> Reads: budget I on the ≤ 32 KiB specimen; lineage memory is capped at 128 mappings however long the session grows.</li>
+        <li><code class="status">[]</code> Kept: the reader and its lineage fixtures, read by T24 and T25.</li>
+      </ul>
+
+      <h4>20. Projection and rebuild</h4>
+      <p class="sub">Serves <code class="serves">INV-5</code> · <code class="serves">INV-6</code> · <code class="serves">AC-4</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Projection in <code>projector.ts</code> and <code>sqlite.ts</code>: each event and its stream checkpoint (sequence and byte offset) in one transaction; an exact repeat is a no-op, a conflict or skipped sequence refuses; links resolve by reference, not arrival order.</li>
+        <li><code class="status">[]</code> A rebuild contributor that pages each stream into the fresh candidate database before its integrity check and swap, listing directories ≤ 32 entries at a time; it does not use <code>scanJournal</code>. A failed rebuild leaves the live database untouched.</li>
+        <li><code class="status">[]</code> Keyset queries for session and cycle pages and current-use lookups; a stale view never serves text.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test against the real migrated SQLite, comparing pages before and after a fresh rebuild.</li>
+        <li><code class="status">[]</code> Reads: budgets J and P; fixtures F with no legacy attempt journal. A rebuild over more streams visits more pages with the same memory.</li>
+        <li><code class="status">[]</code> Kept: the projector, queries and rebuild contributor, read by T21–T25; the database itself is never kept.</li>
+      </ul>
+
+      <h4>21. Direct-commit accounting</h4>
+      <p class="sub">Serves <code class="serves">INV-6</code> · <code class="serves">AC-5</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Q11 as decided: for a pinned repository, base and tip, the code commits on <code>main</code> under W04-Q4's rule; a commit is factory-produced when it lies in a verified <code>LANDED</code> base-to-candidate range of this project and repository (shift intermediates and adoption targets included, published landings still landed). A direct commit with a <code>direct.reason</code> is explained, one without is unexplained. Missing or ambiguous landing evidence keeps the cut incomplete; it never makes a commit direct.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test with injected Git ranges and landing evidence, then extraction through the broker.</li>
+        <li><code class="status">[]</code> Reads: budget G; fixtures of ≤ 12 commits and ≤ 6 attempts, with virtual long prefixes; no real history or whole journal. 158–332 MB shift journals cost at most 2 MiB each.</li>
+        <li><code class="status">[]</code> Kept: the classifier and census code, read by T23. Totals are reproducible from Git, the attempts' landing evidence and the project stream.</li>
+      </ul>
+
+      <h4>22. Word search by heading</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-6</code> · <code class="serves">AC-6</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> C3 and Q116: case-folded exact words map to sections. A section runs from an ATX heading outside fenced code to the next one, with a root section for text before the first; duplicate headings stay distinct by ordinal. Only admitted Git revisions and eligible record text are indexed, scrubbed whole before tokenizing. Postings are keyed by revision; a rebuild drops old revisions.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test: a hit under the second heading, duplicate headings, a pseudo-heading inside a fence, a changed revision, a wrong project and a revoked grant.</li>
+        <li><code class="status">[]</code> Reads: budgets D and P; fixtures of ≤ 4 documents; no crawl of <code>specs</code>, so page cost stays flat as plans grow.</li>
+        <li><code class="status">[]</code> Kept: the section splitter and fixtures, read by T24 and by W09.</li>
+      </ul>
+    </section>
+
+    <!-- ================= M4 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M4: Read the record and prove its limits <span class="wtag">managed</span> <span class="wtag raise">G04-E after</span></h3>
+      <p>Earns the metrics section, the dashboard view and the downstream proof. Its base holds the wired <code>awsf record</code>; its start carries the frames binding. Owner-side at G04-E: archive transfer, reasons, the 41% reconciliation, the handoff.</p>
+
+      <h4>23. awsf metrics prints the direct share and capture coverage</h4>
+      <p class="sub">Serves <code class="serves">INV-6</code> · <code class="serves">AC-5</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A section in the unfiltered text output (W04-Q5): repository, cut and coverage; code commits, factory and direct shares, explained and unexplained counts, and up to 32 unexplained commits. Capture coverage per observation window, with known misses, deliberate exclusions outside the denominator and unmeasured intervals apart; "unknown until W08" for real sessions; the 41% labelled not comparable. An incomplete cut prints no percentage.</li>
+        <li><code class="status">[]</code> WD7: the <code>--json</code> path branches before any W04 query and stays byte-identical to the <code>GET /api/v1/metrics</code> body. Existing text tests match lines, so an added section leaves them green.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test with the fixed example: 4 code commits, 2 factory, 1 explained and 1 unexplained direct, 50% direct; 3 observed permitted asks, 2 captured, 1 known miss, 1 exclusion and 1 unmeasured interval.</li>
+        <li><code class="status">[]</code> Reads: one finalized cut summary and ≤ 32 detail rows (budget P); no Git, journal or plan read, so cost is flat as history grows.</li>
+        <li><code class="status">[]</code> Kept: the formatter, its fixtures and the unchanged parity test, read by T25.</li>
+      </ul>
+
+      <h4>24. The dashboard shows cycles and cited sections</h4>
+      <p class="sub">Serves <code class="serves">INV-6</code> · <code class="serves">AC-4</code> · <code class="serves">AC-6</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Read-only, project-scoped GET routes and views: a session's three cycles in order, roles, original or scrubbed labels, correction links to the earlier cycle, gaps, unavailable and denied states, the explicit link to a run group (never a goal), and a word hit that opens its cited section page by page.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test for the API, keyset paging and view model; the browser check is the shift's visual review against <code>mp-s4-runs</code>, <code>mp-s9-session</code> and <code>mp-s45-journal</code>, only for layout and navigation, which a unit test cannot see.</li>
+        <li><code class="status">[]</code> Reads: budget P; one current page and one pending request; fixtures F; the three bound images within <code>VISUAL_REFERENCE_LIMITS</code>. Page cost does not grow with sessions.</li>
+        <li><code class="status">[]</code> Kept: the routes, views and render fixtures, read by T25 and the owner's M4 review.</li>
+      </ul>
+
+      <h4>25. Linked sessions through writer, projection, rebuild and consumer</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-5</code> · <code class="serves">AC-3</code> · <code class="serves">AC-7</code></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A journey on isolated synthetic state: both saved specimens and native v1 events through the writer, journal, projection and consumer reads, then a fresh rebuild. Ordered cycles, references, roles, usage, prior and corrected wording, current policy, group, decision and evidence references compare equal before and after. A broken link or a removed policy join fails it; an eligible source does appear.</li>
+        <li><code class="status">[]</code> A synthetic private sentinel reaches no sink: rows, diagnostics, index or derived data. Retained-but-excluded material is denied for context, retrieval, export, dataset, evaluation and training until a named restore, then denied again after retirement and for a wrong project. Known and unknown capture windows are both shown.</li>
+        <li><code class="status">[]</code> Cheapest check: several parts running, because only the whole path can show divergence between append, replay, policy and delivery.</li>
+        <li><code class="status">[]</code> Reads: budgets F, I, J and P; time budget T; no live project, real plan or paid call.</li>
+        <li><code class="status">[]</code> Kept: the journey and reusable vectors under <code>core/test/fixtures/session-record/</code>, the evidence for the dated findings the owner appends to W08, W09 and W10 at G04-E.</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ===== GLOBAL VALIDATION ===== -->
+  <section id="validation">
+    <h2>Validation Commands</h2>
+    <p>The host runs these on every candidate; a build runs its focused refusal and positive tests first. All are offline.</p>
+    <pre><code>node --experimental-strip-types --test core/test/unit/meta/ticket-plan-sync.test.ts
+npm run test:unit
+npm run typecheck
+npm run lint
+npm run test:journeys
+npm run test:traps</code></pre>
+    <p>At G04-2 the owner also runs the migration against an empty database and a version-9 database. At G04-3 and after M4, on isolated synthetic state: <code>awsf db rebuild</code> twice with pages compared by key, not by file bytes or clocks; <code>awsf metrics</code> text; and <code>awsf metrics --json</code> against the API body. No real archive, credential or paid call is used by any test.</p>
+  </section>
+
+  <!-- ===== QUESTIONABLES ===== -->
+  <section id="questionables">
+    <h2>Questionables</h2>
+    <p>Ten decisions are open. Each has a recommendation the tasks are priced on; the owner settles them at G04-S. Q4, Q11, Q116, Q131, AM1, AM2, C1–C3 and WD1–WD7 are decided and not reopened here.</p>
+
+    <details data-review-options="Per-session streams plus one project stream (recommended)|One project stream for everything">
+      <summary><span class="qopen">OPEN</span> W04-Q1 — How are the record's journals divided and named?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> one stream per session at <code>projects/&lt;project&gt;/driving/&lt;session&gt;/journal.jsonl</code> and one project stream at <code>projects/&lt;project&gt;/record/journal.jsonl</code>, each with its own lock. A session's policy changes stay in its own stream, so an eligibility check reads one stream, and writers of different sessions never contend.</p>
+      <p class="qa-answer">One project stream gives a single total order, at the price of one lock for every writer and a longer tail for every eligibility check.</p>
+    </details>
+
+    <details data-review-options="No private-turn metadata (recommended)|An aggregate private-mode ledger">
+      <summary><span class="qopen">OPEN</span> W04-Q2 — What evidence of a deliberate exclusion survives?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> none per private turn: no length, digest, time or position. An observation window may carry an anonymous opt-out count from an independent observer. AM1 requires any kept private-mode metadata to be justified, and none is needed to compute coverage honestly.</p>
+      <p class="qa-answer">A ledger of private-mode periods would explain more misses, and would also disclose when and how much the owner spoke privately.</p>
+    </details>
+
+    <details data-review-options="The budgets as set, closed v1 (recommended)|Larger pages and batches">
+      <summary><span class="qopen">OPEN</span> W04-Q3 — Which read budgets and which version policy?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> budgets S, H, J, I, P, G, D, F and T as set in Solution; a closed v1 that refuses unknown versions with no raw fallback. Long sessions buy more pages, not more memory.</p>
+      <p class="qa-answer">Larger pages cut round trips and need new size and time evidence for each raise.</p>
+    </details>
+
+    <details data-review-options="Code paths in a pinned reachable window (recommended)|Product code only">
+      <summary><span class="qopen">OPEN</span> W04-Q4 — Which commits count as code commits under Q11?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> commits reachable from the pinned tip and not from the pinned base, each tested by its first-parent diff (a root commit against the empty tree). A commit counts when it touches <code>core/**</code>, <code>dashboard/**</code>, <code>prompts/**</code>, code files in <code>docs/driving/**</code>, <code>package.json</code> or its lock file, <code>awsf.config.yaml</code>, <code>awsf.project.yaml</code>, <code>.oxlintrc.json</code> or <code>.github/workflows/**</code>. Commits that touch only Markdown, HTML or <code>specs/**</code>, including marker-only closures, are not code. A merge counts once. A window without complete landing coverage reports incomplete.</p>
+      <p class="qa-answer">Product code only (<code>core/**</code> and <code>dashboard/**</code>) is simpler and misses configuration and driving code the owner changes by hand. It would need its own label beside the spine's KPI.</p>
+    </details>
+
+    <details data-review-options="A section in the text output (recommended)|A new versioned JSON endpoint">
+      <summary><span class="qopen">OPEN</span> W04-Q5 — Where does the metrics readout appear?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> a bounded section in the unfiltered text output of <code>awsf metrics</code> for the registered project and pinned cut. Filtered, proving-ground and JSON output stay unchanged, so W18's public API is untouched (WD7).</p>
+      <p class="qa-answer">A separate versioned endpoint, for example <code>awsf.session-metrics/v1</code>, gives the dashboard a machine-readable number and adds a public contract, its parity tests and a versioning rule.</p>
+    </details>
+
+    <details data-review-options="Admitted Markdown and eligible record text (recommended)|The session record only">
+      <summary><span class="qopen">OPEN</span> W04-Q6 — What does word search cover?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> admitted repository Markdown revisions and eligible record text, case-folded exact words, sections by ATX heading outside fences, cited by revision, heading ordinal and fragment. Planning documents are where most answers live (C3).</p>
+      <p class="qa-answer">Record text only is smaller and cannot open a plan's section, which W09 needs.</p>
+    </details>
+
+    <details data-review-options="One owner verb, awsf record (recommended)|Separate verbs">
+      <summary><span class="qopen">OPEN</span> W04-Q7 — How does the owner admit material, grant use and record reasons?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> one owner act, <code>awsf record</code>, with subcommands to admit and seal a generation, import it, grant, revoke or restore a use, record a direct-commit reason, admit a document revision and declare a cut. Built unwired in T17 and wired at G04-3. Never under a Delegate lease, and no write route in the API.</p>
+      <p class="qa-answer">Separate verbs multiply the protected guard lists, owner-act spellings and documents that each wiring must change.</p>
+    </details>
+
+    <details data-review-options="One migration (recommended)|Several migrations at the same boundary">
+      <summary><span class="qopen">OPEN</span> W04-Q8 — How is the schema packaged?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> one additive migration, <code>0010-session-record.sql</code>, from T16's complete blueprint. The eleven pins move once.</p>
+      <p class="qa-answer">Several migrations at G04-2 move the pins several times. Neither option changes WD3's order.</p>
+    </details>
+
+    <details data-review-options="M3 waits for both specimens (recommended)|Move the unverified reader to a later milestone">
+      <summary><span class="qopen">OPEN</span> W04-Q9 — What if a WD5 specimen cannot be verified at G04-2?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> M3 does not start until both specimens are verified and committed. A shift seals the whole milestone, so it cannot skip T18 or T19.</p>
+      <p class="qa-answer">The owner amends the plan at G04-2 to move the unverified reader into a new milestone after M4, so the rest of M3 proceeds. That changes T24's and T25's dependencies and leaves one harness unread.</p>
+    </details>
+
+    <details data-review-options="Split cuts into UTF-16 and UTF-8 shapes (recommended)|A fifth shape named by the owner">
+      <summary><span class="qopen">OPEN</span> W04-Q10 — Which are LC4's five W04 shapes?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> the hardening record assigns five of LC4's seven shapes to W04, and its C1 names four kinds of candidate: fixed-size text cuts, plain objects as string-keyed maps, patterns with two open repeats, and text clipped before the scrub. This plan counts text cuts as two shapes, because a cut by UTF-16 index and a cut by byte count fail differently (a split surrogate against a split UTF-8 sequence) and need different helpers. T11 is priced on that reading.</p>
+      <p class="qa-answer">If the owner meant a different fifth shape, T11's prompt changes before M1 is sealed; the other four stay.</p>
+    </details>
+  </section>
+
+  <!-- ===== NOTES ===== -->
+  <section id="notes">
+    <h2>Notes</h2>
+
+    <h3>Handoff findings, dated 2026-12-01 — planned interface for W08, W09 and W10</h3>
+    <p>This is the interface W04 plans to deliver. T25 returns the verified one after landing, and the owner appends it to each ticket's Handoff at G04-E. Do not treat this planned interface as verified producer behaviour.</p>
+    <ul>
+      <li><strong>Format:</strong> <code>awsf.session-record/v1</code> in <code>core/src/contracts/session-record.ts</code>, a host record in <code>RECORD_SCHEMAS</code>, with the event kinds in Solution.</li>
+      <li><strong>Where it lives:</strong> <code>projects/&lt;project&gt;/driving/&lt;session&gt;/journal.jsonl</code> and <code>projects/&lt;project&gt;/record/journal.jsonl</code> under the state root, written only through core's writer under the stream lock; projected into SQLite by migration 0010.</li>
+      <li><strong>Stable references:</strong> <code>(project, session, generation, position, part)</code>, unchanged across compactions, retries and rebuilds.</li>
+      <li><strong>Eligibility:</strong> the pure check in the contract, per leaf reference and use; capture does not grant use; deny by default.</li>
+      <li><strong>Fixtures:</strong> <code>core/test/fixtures/session-record/</code>: v1 vectors, the two saved specimens, linked sessions with corrections, policy and restore cases, capture windows, gaps and rebuild expectations.</li>
+      <li><strong>W08</strong> writes the core format from native capture after showing the capture mode before submission, supplies the independent observation windows WD4 waits for, and owns goal associations and their reconciliation with Git, host journals and the planning store. Its plan names where each association is stored and which record owns each fact. A session group stays a group; <code>group.ref</code> is never a goal.</li>
+      <li><strong>W09</strong> resolves references and sections through the eligibility check for context and retrieval, including corrections, retirement and restore, with no second archive and no cross-project context.</li>
+      <li><strong>W10</strong> checks dataset, export, evaluation and training eligibility before building or using a record. Retention is not a label; labels come from owner confirmations. Frontier output stays out of training.</li>
+    </ul>
+
+    <h3>Measured while authoring</h3>
+    <ul>
+      <li>At <code>9fc8c28</code>: 65 <code>JSON.parse</code> lines in 45 files under <code>core/src</code>, of which 2 lines in 1 patch file are data; 2 more in <code>dashboard/src</code>; none in <code>docs/driving</code>. Ten YAML parse calls in ten files. 17 envelope and 16 record schemas. 446 code files under <code>core/src</code>, <code>dashboard/src</code> and <code>dashboard/shared</code>.</li>
+      <li>All fifteen C2 imports present. <code>ALLOWED_DELETES</code> holds 14 entries. The eleven schema pins are where WD7 says.</li>
+      <li><code>scope-registry.test.ts</code> refuses a registration whose file is not in <code>core/test/unit/meta/</code>, so every new fence lives there.</li>
+      <li>The scrubber's own-key defect was found by reading <code>redaction.ts</code>; it was not run.</li>
+      <li>No test was run while authoring; the host runs the gates on the candidate.</li>
+    </ul>
+
+    <h3>Risks</h3>
+    <table>
+      <thead><tr><th>Risk</th><th>Effect</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td>A harness save format changes after WD5</td><td>a reader refuses new files</td><td>readers refuse unknown versions by name; a new specimen and reader version at a later boundary</td></tr>
+        <tr><td>A shard exceeds 64 boundaries when built</td><td>the shard cannot finish in one build</td><td>the shard's prompt says to stop and report; the owner splits it by plan amendment at a boundary</td></tr>
+        <tr><td>An M3 build needs a table or column the blueprint lacks</td><td>the build cannot finish without a migration</td><td>the build stops and reports; the owner amends the plan and migrates at the next boundary, never mid-shift</td></tr>
+        <tr><td>The cost witness is noisy on a loaded host</td><td>a flaky red</td><td>a ratio of medians with a wide threshold, not absolute time</td></tr>
+        <tr><td>Landing evidence before W03's records is incomplete</td><td>early windows print incomplete</td><td>by design: the first covered window starts where evidence is complete</td></tr>
+        <tr><td>M1's twelve builds meet a provider limit mid-shift</td><td>the shift stops</td><td>recovery by a new attempt on the same base; earned builds can be adopted</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Rejected while authoring</h3>
+    <ul>
+      <li><strong>Protected scrub fixes before M1.</strong> The owner would design them with no task output to go on, the shape WD3 rules out. T11 defines them; the owner commits at G04-1.</li>
+      <li><strong>Layer bans in <code>.oxlintrc.json</code> before M1.</strong> Two owner commits to one protected file where one at G04-2, after zero is shown, suffices.</li>
+      <li><strong>Reusing <code>Journal.append</code> unchanged.</strong> Its tail reader caps neither line length nor total bytes and it keeps the next sequence in memory per instance; W04 needs a bounded tail and a lock shared by several writers.</li>
+      <li><strong>Copying stream fixtures as saved sessions.</strong> They are a different format (G5).</li>
+      <li><strong>A <code>ticketFrames</code> entry for T24.</strong> It would need an index edit and regenerated digests at G04-3; the binding's frames form selects the same three frames with no commit.</li>
+      <li><strong>A new <code>core/src</code> part for the LC4 helpers.</strong> <code>risk.paths</code> names every part and is protected, so a new part stops the shift; the helpers go in <code>core/src/contracts/</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ===== AMENDMENTS ===== -->
+  <section id="amendments">
+    <h2>Amendments</h2>
+    <details open>
+      <summary>2026-12-01 — Authored through the plan-author workflow after the 2026-11-29 grounding review</summary>
+      <p>W03's closure retired gate GM, so this plan was authored through the factory's plan-author workflow as a new task continuing <code>w04-session-record</code>, on base <code>9fc8c28</code>, as Q154 ruled. The ticket's plan-sota, COMMIT and BUILDER READY lines gave way to host admission, testing and review; its DO block applies as written. The first candidate (<code>da2a6c6</code>) was cancelled at review and never landed. This plan was written anew; an earlier unreviewed draft informed it and carries no authority. Applied as decided: Q4 and Q11 (2026-10-02), AM1 and AM2 (2026-10-17), Handoff C1–C3 (2026-11-25), Q131 and IM9, and WD1–WD7 (2026-11-30), each placed as Solution's table shows. Ten questionables await the owner. No implementation, migration, approval, marker or ticket state is recorded here. Built on: anthropic:claude-opus-5-5.</p>
+    </details>
+  </section>
+
+</main>
+
+<!-- ===== PLAN-SOTA REVIEW LAYER v1 — FIXED MACHINERY, COPY VERBATIM =====
+     Not a placeholder: reproduce this <style> + <script> pair exactly in every plan.
+     Annotations, Questionable verdicts, and proposed phase statuses persist to
+     localStorage (key: plan filename). The browser NEVER writes this file; canonical
+     []/[wip]/[x]/[f] markers stay agent-owned. Export produces a `plan-sota-review v1`
+     block (clipboard + visible box) and, when running under Lavish Editor, queues it
+     once via window.lavish.queuePrompt(). -->
+<style>
+  .rv-btn { font: 600 11px/1 system-ui, sans-serif; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--muted, #8884); background: transparent; color: var(--fg, inherit);
+    cursor: pointer; opacity: .55; vertical-align: middle; margin-left: 8px; }
+  .rv-btn:hover { opacity: 1; border-color: var(--accent, #7c6cf0); }
+  .rv-btn.rv-on { opacity: 1; background: var(--accent, #7c6cf0); color: var(--bg, #fff); border-color: transparent; }
+  .rv-note-box { display: block; margin: 8px 0; padding: 8px 12px; border: 1px dashed var(--accent, #7c6cf0);
+    border-radius: 8px; font-size: 13px; min-height: 1.5em; background: color-mix(in srgb, var(--accent, #7c6cf0) 6%, transparent); outline: none; }
+  .rv-note-box:empty::before { content: attr(data-ph); opacity: .5; font-style: italic; }
+  .rv-note-box[hidden] { display: none; }
+  .rv-verdict { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 2px; }
+  .rv-verdict-tag { font: 700 10px/1 system-ui, sans-serif; letter-spacing: .08em; opacity: .6; margin-right: 2px; }
+  .rv-status-chip { font: 600 11px/1 ui-monospace, monospace; margin-left: 10px; padding: 3px 9px;
+    border-radius: 999px; border: 1px dotted var(--muted, #8884); background: transparent;
+    color: var(--fg, inherit); cursor: pointer; opacity: .6; }
+  .rv-status-chip:hover { opacity: 1; }
+  .rv-status-chip.rv-on { opacity: 1; border-style: solid; border-color: var(--accent, #7c6cf0); color: var(--accent, #7c6cf0); }
+  #rv-drawer { position: fixed; right: 16px; bottom: 16px; z-index: 9999; font: 13px/1.45 system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #rv-pill { font: 700 12px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 999px; border: none;
+    cursor: pointer; background: var(--accent, #7c6cf0); color: var(--bg, #fff); box-shadow: 0 4px 16px #0004; }
+  #rv-panel { width: min(420px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; padding: 14px;
+    border-radius: 12px; border: 1px solid var(--muted, #8884); background: var(--bg, #fff);
+    color: var(--fg, inherit); box-shadow: 0 8px 32px #0005; }
+  #rv-panel h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+  #rv-list { margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; }
+  #rv-list li { padding: 3px 0; border-bottom: 1px solid #8882; overflow-wrap: anywhere; }
+  #rv-out { width: 100%; min-height: 140px; margin-top: 10px; font: 11px/1.5 ui-monospace, monospace;
+    border: 1px solid var(--muted, #8884); border-radius: 8px; padding: 8px; background: transparent; color: inherit; }
+  #rv-msg { font-size: 11px; opacity: .75; margin-top: 6px; }
+  @media print { #rv-drawer { display: none; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  var FILE = decodeURIComponent(location.pathname.split('/').pop() || 'plan.html');
+  var KEY = 'plan-sota-review:' + FILE;
+  var LEGACY_KEY = 'planf3-review:' + FILE; // pre-rename state; read once, never written
+  var PROPOSE = ['', '[]', '[wip]', '[x]', '[f]'];
+  var state = { a: {}, v: {}, s: {} }, persisted = true;
+  try { state = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || 'null') || state; } catch (e) { persisted = false; }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); persisted = true; }
+    catch (e) { persisted = false; }
+    refresh();
+  }
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt) n.textContent = txt;
+    if (tag === 'button') { n.type = 'button'; n.setAttribute('data-lavish-action', ''); }
+    return n;
+  }
+  function clean(t) { return String(t || '').replace(/\|/g, '/').replace(/\s*\r?\n\s*/g, ' >> ').trim(); }
+  var registry = []; // {key, label, kind: 'section'|'phase'|'q'}
+
+  function noteBox(key, host, placeholder) {
+    var box = el('div', 'rv-note-box');
+    box.contentEditable = 'true';
+    box.setAttribute('data-ph', placeholder || 'Type your note for the agent…');
+    box.hidden = !(state.a[key]);
+    if (state.a[key]) box.textContent = state.a[key];
+    box.addEventListener('input', function () {
+      var t = box.textContent.trim();
+      if (t) state.a[key] = t; else delete state.a[key];
+      save();
+    });
+    host.appendChild(box);
+    return box;
+  }
+  function annotable(key, label, heading, host, kind) {
+    registry.push({ key: key, label: label, kind: kind });
+    var box = noteBox(key, host);
+    heading.insertAdjacentElement('afterend', box);
+    var btn = el('button', 'rv-btn' + (state.a[key] ? ' rv-on' : ''), '✎ note');
+    btn.addEventListener('click', function () {
+      box.hidden = !box.hidden;
+      if (!box.hidden) box.focus();
+    });
+    heading.appendChild(btn);
+    box.addEventListener('input', function () { btn.classList.toggle('rv-on', !!state.a[key]); });
+  }
+
+  // Sections
+  Array.prototype.forEach.call(document.querySelectorAll('main > section[id]'), function (sec) {
+    var h = sec.querySelector('h2'); if (!h) return;
+    annotable('#' + sec.id, h.textContent.trim(), h, sec, 'section');
+  });
+  // Phases: annotation + proposed-status chip
+  Array.prototype.forEach.call(document.querySelectorAll('#phases .phase'), function (ph, i) {
+    var h = ph.querySelector('h3'); if (!h) return;
+    var key = 'phase-' + (i + 1);
+    var label = h.textContent.replace(/^\s*\[[^\]]*\]\s*/, '').trim();
+    annotable(key, label, h, ph, 'phase');
+    var chip = el('button', 'rv-status-chip' + (state.s[key] ? ' rv-on' : ''));
+    chip.textContent = state.s[key] ? 'propose ' + state.s[key] : 'propose…';
+    chip.title = 'Cycle a PROPOSED status (exported as feedback — the file marker is only changed by the agent)';
+    chip.addEventListener('click', function () {
+      var next = PROPOSE[(PROPOSE.indexOf(state.s[key] || '') + 1) % PROPOSE.length];
+      if (next) state.s[key] = next; else delete state.s[key];
+      chip.textContent = next ? 'propose ' + next : 'propose…';
+      chip.classList.toggle('rv-on', !!next);
+      save();
+    });
+    h.appendChild(chip);
+  });
+  // Questionables: verdict / option buttons + note
+  Array.prototype.forEach.call(document.querySelectorAll('#questionables details'), function (d, i) {
+    var key = 'q-' + (i + 1);
+    var summary = d.querySelector('summary');
+    var label = summary ? summary.textContent.trim().slice(0, 120) : key;
+    registry.push({ key: key, label: label, kind: 'q' });
+    var opts = (d.getAttribute('data-review-options') || '').split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!opts.length) opts = ['APPROVE', 'REJECT', 'REVISE', 'DEFER'];
+    var row = el('div', 'rv-verdict');
+    row.appendChild(el('span', 'rv-verdict-tag', 'YOUR CALL'));
+    opts.forEach(function (opt) {
+      var b = el('button', 'rv-btn' + ((state.v[key] || {}).c === opt ? ' rv-on' : ''), opt);
+      b.addEventListener('click', function () {
+        if ((state.v[key] || {}).c === opt) { delete state.v[key]; }
+        else { state.v[key] = { c: opt }; }
+        Array.prototype.forEach.call(row.querySelectorAll('.rv-btn'), function (x) {
+          x.classList.toggle('rv-on', x.textContent === ((state.v[key] || {}).c || null));
+        });
+        qbox.hidden = !state.v[key] && !state.a[key];
+        save();
+      });
+      row.appendChild(b);
+    });
+    d.appendChild(row);
+    var qbox = noteBox(key, d, 'Why / what to change instead…');
+    if (state.v[key]) qbox.hidden = false;
+  });
+
+  // Drawer
+  var drawer = el('div'); drawer.id = 'rv-drawer';
+  var panel = el('div'); panel.id = 'rv-panel'; panel.hidden = true;
+  var pill = el('button'); pill.id = 'rv-pill';
+  pill.addEventListener('click', function () { panel.hidden = !panel.hidden; });
+  var list = el('ul'); list.id = 'rv-list';
+  var actions = el('div');
+  var exportBtn = el('button', 'rv-btn rv-on', 'Export Feedback');
+  var clearBtn = el('button', 'rv-btn', 'Clear review');
+  var out = el('textarea'); out.id = 'rv-out'; out.readOnly = true; out.hidden = true;
+  var msg = el('div'); msg.id = 'rv-msg';
+  var head = el('h4', null, 'Review — pending feedback');
+  actions.appendChild(exportBtn); actions.appendChild(clearBtn);
+  panel.appendChild(head); panel.appendChild(list); panel.appendChild(actions);
+  panel.appendChild(out); panel.appendChild(msg);
+  drawer.appendChild(panel); drawer.appendChild(pill);
+  document.body.appendChild(drawer);
+
+  function findLabel(key) {
+    for (var i = 0; i < registry.length; i++) if (registry[i].key === key) return registry[i].label;
+    return key;
+  }
+  function refresh() {
+    var n = Object.keys(state.a).length + Object.keys(state.v).length + Object.keys(state.s).length;
+    pill.textContent = '✎ Review (' + n + ')';
+    list.textContent = '';
+    Object.keys(state.v).forEach(function (k) { list.appendChild(el('li', null, '[verdict] ' + findLabel(k) + ' → ' + state.v[k].c)); });
+    Object.keys(state.s).forEach(function (k) { list.appendChild(el('li', null, '[status] ' + findLabel(k) + ' → propose ' + state.s[k])); });
+    Object.keys(state.a).forEach(function (k) { list.appendChild(el('li', null, '[note] ' + findLabel(k) + ': ' + state.a[k].slice(0, 90))); });
+    if (!n) list.appendChild(el('li', null, 'Nothing yet — click ✎ note on any section, a verdict on a Questionable, or propose… on a phase.'));
+    if (!persisted) msg.textContent = '⚠ localStorage unavailable — review state lives only in this tab.';
+  }
+  function buildExport() {
+    var L = ['plan-sota-review v1', 'plan: ' + FILE, 'title: ' + clean(document.title), 'exported: ' + new Date().toISOString(), ''];
+    var vk = Object.keys(state.v), sk = Object.keys(state.s), ak = Object.keys(state.a);
+    L.push('## verdicts');
+    vk.length ? vk.forEach(function (k) {
+      L.push('- ' + k + ' | ' + clean(findLabel(k)) + ' | ' + clean(state.v[k].c) + ' | note: ' + (clean(state.a[k]) || '-'));
+    }) : L.push('- (none)');
+    L.push('', '## statuses');
+    sk.length ? sk.forEach(function (k) {
+      L.push('- ' + k + ' | ' + clean(findLabel(k)) + ' | propose ' + state.s[k]);
+    }) : L.push('- (none)');
+    L.push('', '## annotations');
+    var solo = ak.filter(function (k) { return !state.v[k]; });
+    solo.length ? solo.forEach(function (k) {
+      L.push('- ' + k + ' | ' + clean(findLabel(k)) + ' | ' + clean(state.a[k]));
+    }) : L.push('- (none)');
+    return L.join('\n');
+  }
+  exportBtn.addEventListener('click', function () {
+    var text = buildExport();
+    out.hidden = false; out.value = text;
+    out.focus(); out.select();
+    function done(m) { msg.textContent = m; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done('Copied — paste it into your next agent session.'); },
+        function () { done('Clipboard blocked — copy from the box below.'); });
+    } else {
+      try { done(document.execCommand('copy') ? 'Copied — paste it into your next agent session.' : 'Clipboard blocked — copy from the box below.'); }
+      catch (e) { done('Clipboard blocked — copy from the box below.'); }
+    }
+    if (window.lavish && typeof window.lavish.queuePrompt === 'function') {
+      window.lavish.queuePrompt(text, { tag: 'plan-sota-review', queueKey: 'plan-sota-review' });
+      msg.textContent += ' Also queued to the agent via Lavish.';
+    }
+  });
+  clearBtn.addEventListener('click', function () {
+    if (!confirm('Clear all review state for this plan?')) return;
+    state = { a: {}, v: {}, s: {} };
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  });
+  refresh();
+})();
+</script>
+
+<!-- Mermaid runtime — renders every <pre class="mermaid"> block. Only external reference in the file. -->
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  // Mirrors the :root palette: Forest dark by default, Forest light when the reader prefers it.
+  const light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  const p = light
+    ? { bg: '#DAF1DE', panel: '#EAF7EE', panel2: '#C6E4CF', border: '#8EB69B', dim: '#235347', text: '#051F20' }
+    : { bg: '#051F20', panel: '#0B2B26', panel2: '#163832', border: '#235347', dim: '#8EB69B', text: '#DAF1DE' };
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      background: p.bg,
+      primaryColor: p.panel2,
+      primaryBorderColor: p.border,
+      primaryTextColor: p.text,
+      textColor: p.text,
+      lineColor: p.dim,
+      secondaryColor: p.panel,
+      tertiaryColor: p.panel,
+      fontFamily: '"Segoe UI", "Helvetica Neue", system-ui, sans-serif'
+    }
+  });
+</script>
+</body>
+</html>
