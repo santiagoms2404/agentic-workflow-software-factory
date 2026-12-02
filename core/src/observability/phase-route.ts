@@ -8,8 +8,9 @@
 // nothing from the read-side metrics modules.
 
 import { AGENT_PHASE_IDS } from "../config/workflow-ids.ts";
-import { ROUTE_EFFORT_LEVELS } from "../config/schema.ts";
+import { REVIEW_ROUTE_MODES, ROUTE_EFFORT_LEVELS } from "../config/schema.ts";
 import type { RouteEffort, RouteSelectionProvenance, RouteValueSource } from "../contracts/route-selection.ts";
+import { readoutAtom, readoutObject, readoutText } from "./readout-values.ts";
 
 /**
  * Where a phase's effort came from, spelled as migration 0007's CHECK spells it.
@@ -45,15 +46,47 @@ export interface ResolvedPhaseRoute {
 type JsonObject = Readonly<Record<string, unknown>>;
 
 function objectOf(value: unknown): JsonObject | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : null;
+  return readoutObject(value) ? value : null;
 }
 
 function textOf(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
+  return readoutAtom(value) ? value : null;
 }
 
 function effortOf(value: unknown): RouteEffort | null {
   return (ROUTE_EFFORT_LEVELS as readonly unknown[]).includes(value) ? value as RouteEffort : null;
+}
+
+function routeSource(value: unknown): boolean {
+  return value === "agent-default" || value === "phase-override" || value === "attempt-override";
+}
+
+function requestedRoute(value: unknown): boolean {
+  if (!readoutObject(value) || !readoutObject(value.sources)) return false;
+  const { sources } = value;
+  return readoutAtom(value.phaseId) && readoutAtom(value.adapterId) && readoutAtom(value.model) &&
+    (value.provider === null || readoutAtom(value.provider)) && effortOf(value.effort) !== null &&
+    routeSource(sources.adapter) && (sources.provider === "unspecified" || routeSource(sources.provider)) &&
+    routeSource(sources.model) && routeSource(sources.effort) &&
+    (value.evaluation === null || readoutObject(value.evaluation));
+}
+
+function observedRoute(value: unknown): boolean {
+  if (value === null) return true;
+  return readoutObject(value) && readoutAtom(value.adapterKind) && readoutAtom(value.provider) &&
+    readoutAtom(value.requestedModel) && (value.resolvedModel === null || readoutAtom(value.resolvedModel)) &&
+    (value.modelProvenance === null || value.modelProvenance === "stream-authoritative" || value.modelProvenance === "route-attributed");
+}
+
+/** Projection rows must carry actual route evidence, not just valid JSON. */
+export function projectedRoute(value: unknown): RouteSelectionProvenance | null {
+  if (!readoutObject(value) || !readoutAtom(value.phaseId) || !requestedRoute(value.requested) ||
+      !observedRoute(value.observed) || !readoutObject(value.review)) return null;
+  const { review } = value;
+  if (!(review.mode === "seeded" || review.mode === "not-review" || (REVIEW_ROUTE_MODES as readonly unknown[]).includes(review.mode)) ||
+      typeof review.degraded !== "boolean" || !(review.detail === null || readoutText(review.detail))) return null;
+  const route = value as unknown as RouteSelectionProvenance;
+  return fromJournal(route) === null ? null : route;
 }
 
 /** A route event is usable only when its effective block names a whole route. */

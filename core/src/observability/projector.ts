@@ -16,7 +16,8 @@ import type { RouteSelectionProvenance } from "../contracts/route-selection.ts";
 import { assertAttributionRecord, attributionRecordDigest, type AttributionRecord } from "../contracts/attribution-record.ts";
 import type { ReplayRecord } from "../contracts/proving-ground.ts";
 import type { DecisionRecord } from "../contracts/decision-record.ts";
-import { resolvePhaseRoute } from "./phase-route.ts";
+import { projectedRoute, resolvePhaseRoute } from "./phase-route.ts";
+import { readoutObject } from "./readout-values.ts";
 import {
   scrubCredentialString,
   scrubCredentials,
@@ -507,13 +508,33 @@ function projectPhaseRoute(db: DatabaseSync, sessionId: string, phaseId: string)
     | undefined;
   const route = resolvePhaseRoute({
     phase: { key: phase.phase_key, owner: phase.owner },
-    routeEvent: event === undefined ? null : JSON.parse(event.payload_json) as RouteSelectionProvenance,
-    configSnapshot: session === undefined ? null : JSON.parse(session.config_snapshot_json) as unknown,
+    routeEvent: event === undefined ? null : decodePhaseRouteEvent(event.payload_json),
+    configSnapshot: session === undefined ? null : decodeRouteSnapshot(session.config_snapshot_json),
   });
   db.prepare(`UPDATE phases SET route_adapter = ?, route_provider = ?, route_model = ?, route_effort = ?, effort_source = ?
       WHERE phase_id = ? AND (? = 'journal' OR effort_source IS NULL OR effort_source <> 'journal')`).run(
     route.adapterId, route.provider, route.model, route.effort, route.effortSource, phaseId, route.effortSource,
   );
+}
+
+export function decodePhaseRouteEvent(payloadJson: string): RouteSelectionProvenance | null {
+  try { return projectedRoute(JSON.parse(payloadJson)); }
+  catch { return null; }
+}
+
+export function decodeRouteSnapshot(snapshotJson: string): Record<string, unknown> | null {
+  try {
+    const snapshot: unknown = JSON.parse(snapshotJson);
+    return readoutObject(snapshot) ? snapshot : null;
+  } catch { return null; }
+}
+
+/** Only a complete unobserved route is eligible for the provider completion. */
+export function decodePendingRoute(payloadJson: string): RouteSelectionProvenance | null {
+  try {
+    const route = projectedRoute(JSON.parse(payloadJson));
+    return route?.observed === null ? route : null;
+  } catch { return null; }
 }
 
 function applyAttemptEvidence(db: DatabaseSync, sessionId: string, sourceSeq: number, evidence: AttemptEvidence): void {
@@ -860,12 +881,12 @@ function applyAttemptEvidence(db: DatabaseSync, sessionId: string, sourceSeq: nu
           evidence.costAuthority, mixedCost ? 1 : 0, sessionId);
       const pendingRoute = db.prepare(`SELECT event_id, payload_json FROM events
           WHERE session_id=? AND phase_id=? AND type='route_resolution'
-            AND json_extract(payload_json, '$.observed') IS NULL
+            AND CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.observed') IS NULL ELSE 0 END
           ORDER BY event_row DESC LIMIT 1`).get(sessionId, evidence.phaseId) as
         | { event_id: string; payload_json: string }
         | undefined;
-      if (pendingRoute !== undefined) {
-        const route = JSON.parse(pendingRoute.payload_json) as RouteSelectionProvenance;
+      const route = pendingRoute === undefined ? null : decodePendingRoute(pendingRoute.payload_json);
+      if (pendingRoute !== undefined && route !== null) {
         db.prepare("UPDATE events SET payload_json=?, last_source_seq=?, ended_at=? WHERE event_id=?").run(
           stringifyRedacted({
             ...route,

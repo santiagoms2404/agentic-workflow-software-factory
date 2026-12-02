@@ -31,7 +31,9 @@ import { assertPrivateSystemPrompt, writeSystemPromptFile } from "../../adapters
 import { injectOutputSchema, PREVIOUS_ENVELOPE_PLACEHOLDER } from "../../contracts/json-schema.ts";
 import { parseEnvelope } from "../../contracts/parse-envelope.ts";
 import { wrapEnvelope } from "../../contracts/stored-envelope.ts";
-import type { BuildOutput } from "../../contracts/build-output.ts";
+import { BUILD_OUTPUT_SCHEMA_ID, type BuildOutput } from "../../contracts/build-output.ts";
+import { readoutAtom, readoutClaimPath, readoutObject, readoutText } from "../../observability/readout-values.ts";
+import { decodePersistenceUtf8, isPositiveSafeSequence } from "../../persistence/record-bytes.ts";
 import type { RouteSelectionProvenance } from "../../contracts/route-selection.ts";
 import {
   UNREPORTED_TOKEN_USAGE,
@@ -118,6 +120,7 @@ import {
 import {
   assertPromptCompositionCurrent,
   candidateGateEvidence,
+  journalEvidenceRows,
   readAttemptEvidence,
   recordedReviews,
   recordedRoutes,
@@ -387,24 +390,38 @@ export async function readReworkPromptPair(
   return composePromptBundle({ configPath, agent });
 }
 
+export function decodePriorBuildRow(bytes: Uint8Array): PriorBuild | null {
+  const malformed = "owner rework refuses a malformed prior-build journal row";
+  let record: unknown;
+  try { record = JSON.parse(decodePersistenceUtf8(bytes)); }
+  catch { throw new Error(malformed); }
+  if (!readoutObject(record) || !readoutObject(record.event) ||
+      (Object.hasOwn(record, "source_seq") && !isPositiveSafeSequence(record.source_seq))) throw new Error(malformed);
+  const evidence = record.event.evidence;
+  if (evidence === undefined) return null;
+  if (!readoutObject(evidence)) throw new Error(malformed);
+  if (evidence.type !== "envelope") return null;
+  const envelope = evidence.envelope;
+  if (!readoutObject(envelope)) throw new Error(malformed);
+  if (envelope.schemaId !== BUILD_OUTPUT_SCHEMA_ID || envelope.valid === false) return null;
+  const payload = envelope.payload;
+  if (envelope.valid !== true || !readoutAtom(envelope.envelopeId) || !readoutObject(payload) ||
+      payload.schema !== BUILD_OUTPUT_SCHEMA_ID || (payload.producerStatus !== "success" && payload.producerStatus !== "failure") ||
+      !readoutText(payload.summary) || payload.summary.length === 0 || !Array.isArray(payload.changedFiles) ||
+      !payload.changedFiles.every(readoutClaimPath)) throw new Error(malformed);
+  return {
+    envelopeId: credentialSafeText(envelope.envelopeId, "prior envelope reference", true),
+    summary: bounded(credentialSafeText(payload.summary, "prior envelope summary", true), 1_000),
+    changedFiles: Object.freeze(payload.changedFiles.slice(0, 100).map((path) =>
+      credentialSafeText(path, "prior envelope file declaration", true))),
+  };
+}
+
 async function priorBuild(attemptDir: string): Promise<PriorBuild> {
-  const text = await readFile(join(attemptDir, "journal.jsonl"), "utf8");
-  const records = text.split("\n").filter(Boolean).map((line: string) => JSON.parse(line) as {
-    event?: { evidence?: AttemptEvidence };
-  });
-  for (let index = records.length - 1; index >= 0; index -= 1) {
-    const evidence = records[index]?.event?.evidence;
-    if (evidence?.type !== "envelope") continue;
-    const envelope = evidence.envelope;
-    if (envelope.schemaId !== "awsf.build-output/v1" || !envelope.valid || envelope.payload === null) continue;
-    const payload = envelope.payload as BuildOutput;
-    return {
-      envelopeId: credentialSafeText(envelope.envelopeId, "prior envelope reference", true),
-      summary: bounded(credentialSafeText(payload.summary, "prior envelope summary", true), 1_000),
-      changedFiles: Object.freeze(payload.changedFiles.slice(0, 100).map((path) =>
-        credentialSafeText(path, "prior envelope file declaration", true))),
-    };
-  }
+  const bytes = await readFile(join(attemptDir, "journal.jsonl"));
+  let latest: PriorBuild | null = null;
+  for (const row of journalEvidenceRows(bytes)) latest = decodePriorBuildRow(row) ?? latest;
+  if (latest !== null) return latest;
   throw new Error("owner rework requires the retained valid prior build envelope; none was found in the journal");
 }
 

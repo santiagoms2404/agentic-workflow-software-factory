@@ -9,6 +9,8 @@ import { ShiftManifestSchema, shiftManifestDigest, type ShiftManifest } from "..
 import type { TicketTaskClass } from "../contracts/ticket.ts";
 import { systemGitByteRunner, type GitByteRunner } from "../git/changes.ts";
 import { parsePlanTicketData } from "../persistence/plan-tickets.ts";
+import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
+import { readoutAtom, readoutObject } from "../observability/readout-values.ts";
 import { shiftTicketOf, shiftPhaseRole } from "../workflow/shift/bind.ts";
 import {
   compileShift,
@@ -200,22 +202,29 @@ export function shiftTaskClasses(source: ShiftClassSource, runner?: GitByteRunne
   return result;
 }
 
+export function decodeShiftClassStatus(bytes: Uint8Array): ShiftClassSource | "shift-status-unreadable" | "shift-selection-invalid" {
+  try {
+    const parsed: unknown = JSON.parse(decodePersistenceUtf8(bytes));
+    if (!readoutObject(parsed)) return "shift-status-unreadable";
+    const { repository, baseSha, shift } = parsed;
+    if (!readoutAtom(repository) || !(baseSha === null || (typeof baseSha === "string" && /^[a-f0-9]{40}$/u.test(baseSha))) ||
+        !readoutObject(shift)) return "shift-selection-invalid";
+    // The existing manifest checks validate the selection and digest before use.
+    return { repository, baseSha, shift: shift as unknown as ShiftManifest };
+  } catch { return "shift-status-unreadable"; }
+}
+
 /** Reads diagnostics and classes as one tolerant metrics operation. */
 export function readShiftTaskClassResult(journalPath: string, runner?: GitByteRunner): ShiftTaskClassRead {
-  let source: ShiftClassSource;
+  let bytes: Buffer;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(join(dirname(journalPath), "status.json"), "utf8"));
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { classes: new Map(), diagnostics: [diagnostic("shift-status-unreadable", null, null)] };
-    }
-    source = parsed as ShiftClassSource;
+    bytes = readFileSync(join(dirname(journalPath), "status.json"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { classes: new Map(), diagnostics: [] };
     return { classes: new Map(), diagnostics: [diagnostic("shift-status-unreadable", null, null)] };
   }
-  if (typeof source.repository !== "string" || source.shift == null) {
-    return { classes: new Map(), diagnostics: [diagnostic("shift-selection-invalid", null, null)] };
-  }
+  const source = decodeShiftClassStatus(bytes);
+  if (typeof source === "string") return { classes: new Map(), diagnostics: [diagnostic(source, null, null)] };
 
   const key = immutableInputKey(source, runner);
   if (key !== null) {

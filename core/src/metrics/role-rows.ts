@@ -16,6 +16,7 @@ import { assertTrapLink } from "../contracts/attribution-record.ts";
 import { readShiftTaskClassResult, type ShiftTaskClassDiagnostic } from "./task-class.ts";
 import type { TicketTaskClass } from "../contracts/ticket.ts";
 import type { DatabaseSync } from "../observability/sqlite.ts";
+import { readoutAtom, readoutObject, readoutText } from "../observability/readout-values.ts";
 import type { EffortSource } from "../observability/phase-route.ts";
 import type { ModelResolutionProvenance } from "../contracts/normalized-events.ts";
 import type { RouteEffort } from "../contracts/route-selection.ts";
@@ -459,6 +460,17 @@ function groupBy<T extends { session_id: string }, R>(rows: readonly T[], map: (
   return grouped;
 }
 
+export function decodeOwnerAttribution(payloadJson: string): OwnerAttribution | null {
+  try {
+    const payload: unknown = JSON.parse(payloadJson);
+    if (!readoutObject(payload) || !(ATTRIBUTIONS as readonly unknown[]).includes(payload.cause) ||
+        !readoutText(payload.reason) || !readoutAtom(payload.at)) return null;
+    if (payload.trap !== undefined) assertTrapLink(payload.trap);
+    return { cause: payload.cause as Attribution, reason: payload.reason, at: payload.at,
+      ...(payload.trap === undefined ? {} : { trap: payload.trap }) };
+  } catch { return null; }
+}
+
 /**
  * The latest owner attribution per session: `attribution` events rows in
  * insertion order, which is the task file's order live and after a rebuild. A
@@ -470,25 +482,19 @@ function ownerAttributions(db: DatabaseSync): Map<string, OwnerAttribution> {
     WHERE type = 'attribution' ORDER BY session_id, event_row`).all() as unknown as Array<{ session_id: string; payload_json: string }>;
   const latest = new Map<string, OwnerAttribution>();
   for (const row of rows) {
-    const payload = JSON.parse(row.payload_json) as { cause?: unknown; reason?: unknown; at?: unknown; trap?: unknown };
-    if (!(ATTRIBUTIONS as readonly unknown[]).includes(payload.cause)) continue;
-    // A trap link that no longer validates is skipped like a bad cause. Raising
-    // it aborted every metrics read, not only the affected run's (B4-32).
-    if (payload.trap !== undefined) {
-      try {
-        assertTrapLink(payload.trap);
-      } catch {
-        continue;
-      }
-    }
-    latest.set(row.session_id, {
-      cause: payload.cause as Attribution,
-      reason: typeof payload.reason === "string" ? payload.reason : "",
-      at: typeof payload.at === "string" ? payload.at : "",
-      ...(payload.trap === undefined ? {} : { trap: payload.trap }),
-    });
+    const payload = decodeOwnerAttribution(row.payload_json);
+    if (payload !== null) latest.set(row.session_id, payload);
   }
   return latest;
+}
+
+export function decodeRunReplay(payloadJson: string): RunReplay | null {
+  try {
+    const payload: unknown = JSON.parse(payloadJson);
+    assertReplayRecord(payload);
+    if (!Number.isSafeInteger(payload.repetition) || !Number.isSafeInteger(payload.order) || !readoutAtom(payload.arm)) return null;
+    return { itemId: payload.itemId, arm: payload.arm, repetition: payload.repetition, order: payload.order };
+  } catch { return null; }
 }
 
 /**
@@ -501,13 +507,8 @@ function replays(db: DatabaseSync): Map<string, RunReplay> {
     WHERE type = 'replay' ORDER BY session_id, event_row`).all() as unknown as Array<{ session_id: string; payload_json: string }>;
   const bySession = new Map<string, RunReplay>();
   for (const row of rows) {
-    const payload: unknown = JSON.parse(row.payload_json);
-    try {
-      assertReplayRecord(payload);
-    } catch {
-      continue;
-    }
-    bySession.set(row.session_id, { itemId: payload.itemId, arm: payload.arm, repetition: payload.repetition, order: payload.order });
+    const payload = decodeRunReplay(row.payload_json);
+    if (payload !== null) bySession.set(row.session_id, payload);
   }
   return bySession;
 }

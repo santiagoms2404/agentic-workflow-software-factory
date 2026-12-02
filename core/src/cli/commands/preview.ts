@@ -29,6 +29,8 @@ import type { CommandResult } from "../../execution/process-controller.ts";
 import { isWorktreeClean, runGit, systemGitRunner } from "../../git/changes.ts";
 import { loadCatalog } from "../../registry/catalog.ts";
 import { AttemptLock } from "../../persistence/attempt-lock.ts";
+import { decodePersistenceUtf8 } from "../../persistence/record-bytes.ts";
+import { readoutAtom, readoutCount, readoutObject, readoutText } from "../../observability/readout-values.ts";
 import { readAttempt, type AttemptStatus } from "./attempt.ts";
 
 const PREVIEW_RECORD_FILE = "preview.json";
@@ -105,27 +107,27 @@ export function processAlive(pid: number): boolean {
 }
 
 async function readLease(stateRoot: string): Promise<ServerLease | null> {
-  let text: string;
+  let bytes: Buffer;
   try {
-    text = await readFile(join(stateRoot, PREVIEW_SERVER_FILE), "utf8");
+    bytes = await readFile(join(stateRoot, PREVIEW_SERVER_FILE));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw new PreviewRefused(`the preview lease cannot be read: ${error instanceof Error ? error.message : String(error)}`);
   }
+  return decodePreviewLease(bytes);
+}
+
+export function decodePreviewLease(bytes: Uint8Array): ServerLease {
   let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    throw new PreviewRefused("the preview lease is malformed; refusing to assume no server is running");
-  }
-  if (typeof value !== "object" || value === null) {
+  try { value = JSON.parse(decodePersistenceUtf8(bytes)); }
+  catch { throw new PreviewRefused("the preview lease is malformed; refusing to assume no server is running"); }
+  if (!readoutObject(value)) {
     throw new PreviewRefused("the preview lease is malformed; refusing to assume no server is running");
   }
   const lease = value as Partial<ServerLease>;
-  if (lease.schema !== "awsf.preview-server/v1" || !Number.isSafeInteger(lease.pid) || lease.pid! < 1 ||
-      typeof lease.startIdentity !== "string" || lease.startIdentity.length === 0 ||
+  if (lease.schema !== "awsf.preview-server/v1" || !readoutCount(lease.pid) || lease.pid === 0 || !readoutAtom(lease.startIdentity) ||
       (lease.state !== "building" && lease.state !== "serving" && lease.state !== "released") ||
-      (lease.url !== null && typeof lease.url !== "string") || typeof lease.task !== "string" || lease.task.length === 0 ||
+      (lease.url !== null && !readoutAtom(lease.url)) || !readoutAtom(lease.task) ||
       typeof lease.candidateSha !== "string" || !/^[a-f0-9]{40}$/u.test(lease.candidateSha)) {
     throw new PreviewRefused("the preview lease is ambiguous; refusing to assume no server is running");
   }
@@ -186,13 +188,21 @@ export async function reservePreviewServer(
 
 /** The record the last preview of this attempt wrote, or null when there is none it can trust. */
 export async function readPreviewRecord(attemptDir: string): Promise<PreviewRecord | null> {
+  try { return decodePreviewRecord(await readFile(join(attemptDir, PREVIEW_RECORD_FILE))); }
+  catch { return null; }
+}
+
+export function decodePreviewRecord(bytes: Uint8Array): PreviewRecord | null {
   let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(join(attemptDir, PREVIEW_RECORD_FILE), "utf8"));
-  } catch {
-    return null;
-  }
-  return Value.Check(PreviewRecordSchema, parsed) ? parsed : null;
+  try { parsed = JSON.parse(decodePersistenceUtf8(bytes)); }
+  catch { return null; }
+  if (!Value.Check(PreviewRecordSchema, parsed)) return null;
+  if (!readoutCount(parsed.changedPaths) || !readoutText(parsed.reason) || !readoutAtom(parsed.recordedAt) ||
+      !parsed.visualPaths.every(readoutText)) return null;
+  if (parsed.build !== null && (!readoutCount(parsed.build.files) || !readoutText(parsed.build.bundle) ||
+      !parsed.build.argv.every(readoutText))) return null;
+  if (parsed.server !== null && (!readoutCount(parsed.server.pid) || !readoutAtom(parsed.server.url))) return null;
+  return parsed;
 }
 
 async function deliveryOf(status: AttemptStatus): Promise<{ id: string; repository: ReturnType<typeof loadCatalog>["repositories"][string] }> {

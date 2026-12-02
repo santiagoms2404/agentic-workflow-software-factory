@@ -44,6 +44,7 @@ import {
 import { buildEffectiveConfig } from "../config/effective-config.ts";
 import { createMetricsPayloadReader } from "../metrics/payload.ts";
 import { assertReplayRecord } from "../contracts/proving-ground.ts";
+import { readoutAtom, readoutCount, readoutObject, readoutText } from "../observability/readout-values.ts";
 import type { AwsfConfig } from "../config/schema.ts";
 import type {
   ActivityPoint,
@@ -102,6 +103,14 @@ const LIFECYCLE_STATES: readonly LifecycleState[] = TASK_STATES;
 
 function parseJson(value: string): unknown {
   try { return JSON.parse(value) as unknown; } catch { return null; }
+}
+
+/** Compiled prompts are read-only evidence; a malformed count is not a zero-line prompt. */
+export function decodeCompiledPrompt(value: string): { text: string; lineCount: number } | null {
+  const payload = parseJson(value);
+  return readoutObject(payload) && readoutText(payload.text) && readoutCount(payload.lineCount)
+    ? { text: payload.text, lineCount: payload.lineCount }
+    : null;
 }
 
 function usage(row: SessionRow): UsageTotals {
@@ -239,6 +248,7 @@ function replay(db: DatabaseSync, sessionId: string): SessionCard["replay"] {
   for (const row of rows) {
     const payload = parseJson(row.payload_json);
     try { assertReplayRecord(payload); } catch { continue; }
+    if (!readoutCount(payload.repetition) || !readoutCount(payload.order) || !readoutAtom(payload.arm)) continue;
     return { itemId: payload.itemId, arm: payload.arm, repetition: payload.repetition, order: payload.order };
   }
   return null;
@@ -720,10 +730,8 @@ export function createApiRouter(options: ApiRouterOptions): ApiRouter {
         phase: phase(found),
         effectiveConfig: snapshot === null ? {} : parseJson(snapshot),
         compiledPrompts: compiledPromptEvents(readDb, found.phase_id).flatMap((item) => {
-          const payload = parseJson(item.payload_json) as { text?: unknown; lineCount?: unknown } | null;
-          return payload !== null && typeof payload.text === "string" && typeof payload.lineCount === "number"
-            ? [{ name: item.name, text: payload.text, lineCount: payload.lineCount }]
-            : [];
+          const payload = decodeCompiledPrompt(item.payload_json);
+          return payload === null ? [] : [{ name: item.name, ...payload }];
         }),
         envelopes,
         gates: gatesForSession(readDb, sessionId, phaseId).map(gate),

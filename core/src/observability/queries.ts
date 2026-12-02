@@ -6,6 +6,8 @@ import type { DatabaseSync } from "./sqlite.ts";
 import { TERMINAL_STATES } from "../state/task-machine.ts";
 import type { RouteSelectionProvenance } from "../contracts/route-selection.ts";
 import { REVIEW_CONTEXT_SCHEMA_ID } from "../contracts/review-context.ts";
+import { projectedRoute } from "./phase-route.ts";
+import { readoutClaimPath, readoutCount, readoutObject } from "./readout-values.ts";
 
 type ReadStatement = ReturnType<DatabaseSync["prepare"]>;
 const READ_STATEMENTS = new WeakMap<DatabaseSync, Map<string, ReadStatement>>();
@@ -275,19 +277,15 @@ export function routesForSession(db: DatabaseSync, sessionId: string): RouteProv
       }>;
   return rows.flatMap((row) => {
     if (row.phase_id === null) return [];
-    try {
-      return [{
-        eventRow: row.event_row,
-        phaseId: row.phase_id,
-        startedAt: row.started_at,
-        endedAt: row.ended_at,
-        route: JSON.parse(row.payload_json) as RouteSelectionProvenance,
-      }];
-    } catch {
-      // A read model never invents provenance for a malformed projection row.
-      return [];
-    }
+    const route = decodeRouteReadout(row.payload_json);
+    if (route === null) return [];
+    return [{ eventRow: row.event_row, phaseId: row.phase_id, startedAt: row.started_at, endedAt: row.ended_at, route }];
   });
+}
+
+export function decodeRouteReadout(payloadJson: string): RouteSelectionProvenance | null {
+  try { return projectedRoute(JSON.parse(payloadJson)); }
+  catch { return null; }
 }
 
 export interface EventRow {
@@ -483,6 +481,19 @@ export interface CandidateDiffStat {
   readonly deletions: number;
 }
 
+export function decodeCandidateDiffStat(payloadJson: string, baseSha: string, candidateSha: string): CandidateDiffStat | null {
+  let stored: unknown;
+  try { stored = JSON.parse(payloadJson); } catch { return null; }
+  if (!readoutObject(stored) || stored.schemaId !== REVIEW_CONTEXT_SCHEMA_ID || stored.valid !== true ||
+      !readoutObject(stored.payload)) return null;
+  const evidence = stored.payload;
+  if (evidence.schema !== REVIEW_CONTEXT_SCHEMA_ID || evidence.producerStatus !== "success" ||
+      evidence.baseSha !== baseSha || evidence.candidateSha !== candidateSha || !Array.isArray(evidence.changedFiles) ||
+      !evidence.changedFiles.every(readoutClaimPath) ||
+      !readoutCount(evidence.insertions) || !readoutCount(evidence.deletions)) return null;
+  return { baseSha, candidateSha, files: evidence.changedFiles.length, insertions: evidence.insertions, deletions: evidence.deletions };
+}
+
 /** Structured host-composed review evidence for the session's exact current candidate. */
 export function candidateDiffStatForSession(
   db: DatabaseSync,
@@ -494,43 +505,16 @@ export function candidateDiffStatForSession(
   const rows = db.prepare(`SELECT e.payload_json FROM phases p
     JOIN envelopes e ON e.phase_id = p.phase_id
     WHERE p.session_id = ? AND e.session_id = ? AND e.schema_id = ? AND e.valid = 1
-      AND json_extract(e.payload_json, '$.payload.baseSha') = ?
-      AND json_extract(e.payload_json, '$.payload.candidateSha') = ?
+      AND CASE WHEN json_valid(e.payload_json) THEN json_extract(e.payload_json, '$.payload.baseSha') = ?
+        AND json_extract(e.payload_json, '$.payload.candidateSha') = ? ELSE 0 END
     ORDER BY e.created_at DESC, e.envelope_id DESC`).all(
     sessionId, sessionId, REVIEW_CONTEXT_SCHEMA_ID, baseSha, candidateSha,
   ) as unknown as { payload_json: string }[];
 
   let result: CandidateDiffStat | null = null;
   for (const row of rows) {
-    let stored: unknown;
-    try { stored = JSON.parse(row.payload_json) as unknown; } catch { continue; }
-    if (stored === null || typeof stored !== "object" || Array.isArray(stored)) continue;
-    const envelope = stored as { schemaId?: unknown; valid?: unknown; payload?: unknown };
-    if (envelope.schemaId !== REVIEW_CONTEXT_SCHEMA_ID || envelope.valid !== true) continue;
-    const payload = envelope.payload;
-    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) continue;
-    const evidence = payload as {
-      schema?: unknown;
-      producerStatus?: unknown;
-      baseSha?: unknown;
-      candidateSha?: unknown;
-      changedFiles?: unknown;
-      insertions?: unknown;
-      deletions?: unknown;
-    };
-    if (evidence.schema !== REVIEW_CONTEXT_SCHEMA_ID || evidence.producerStatus !== "success" ||
-        evidence.baseSha !== baseSha || evidence.candidateSha !== candidateSha || !Array.isArray(evidence.changedFiles) ||
-        !evidence.changedFiles.every((path: unknown) => typeof path === "string") ||
-        !Number.isSafeInteger(evidence.insertions) || (evidence.insertions as number) < 0 ||
-        !Number.isSafeInteger(evidence.deletions) || (evidence.deletions as number) < 0) continue;
-
-    const candidate: CandidateDiffStat = {
-      baseSha,
-      candidateSha,
-      files: evidence.changedFiles.length,
-      insertions: evidence.insertions as number,
-      deletions: evidence.deletions as number,
-    };
+    const candidate = decodeCandidateDiffStat(row.payload_json, baseSha, candidateSha);
+    if (candidate === null) continue;
     if (result !== null && (result.files !== candidate.files || result.insertions !== candidate.insertions ||
         result.deletions !== candidate.deletions)) return null;
     result = candidate;

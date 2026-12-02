@@ -20,6 +20,8 @@ import { StoredEnvelopeSchema, type EnvelopeExtraction, type StoredEnvelope, typ
 import type { ReviewEvidenceDefect } from "../../state/errors.ts";
 import type { GateEvidence, GateEvidenceRow } from "../../state/task-machine.ts";
 import type { AttemptEvidence } from "../../observability/attempt-evidence.ts";
+import { readoutAtom, readoutCount, readoutObject, readoutText } from "../../observability/readout-values.ts";
+import { decodePersistenceUtf8, isPositiveSafeSequence } from "../../persistence/record-bytes.ts";
 import {
   promptSha256,
   type PromptBundle,
@@ -38,7 +40,7 @@ export const REVIEW_EVIDENCE_GATE_ID = "review_evidence_present";
 export const CANDIDATE_GATE_IDS = Object.freeze(["candidate_hygiene", "commands_pass"] as const);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return readoutObject(value);
 }
 
 function nonEmptyString(value: unknown, fallback: string): string {
@@ -69,9 +71,10 @@ function storedEnvelopeViolations(errors: readonly { path: string; message: stri
  * original journal bytes.
  */
 function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
-  if (!isRecord(value) || value.type !== "envelope") return value as AttemptEvidence;
+  if (!isRecord(value) || !readoutAtom(value.type)) return null;
+  if (value.type !== "envelope") return readNonEnvelopeEvidence(value);
   const rawEnvelope = value.envelope;
-  if (!isRecord(rawEnvelope)) return null;
+  if (!isRecord(rawEnvelope) || !readoutAtom(value.phaseId)) return null;
   const schemaId = rawEnvelope.schemaId;
   if (typeof schemaId !== "string" || !isEnvelopeSchemaId(schemaId)) {
     // Unknown envelopes are intentionally retained; this boundary must not
@@ -82,7 +85,7 @@ function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
   const payloadSchema = schemaForId(schemaId);
   const storedSchema = StoredEnvelopeSchema(payloadSchema);
   const envelopeCandidate: unknown = rawEnvelope;
-  if (Value.Check(storedSchema, envelopeCandidate)) {
+  if (Value.Check(storedSchema, envelopeCandidate) && readoutCount(rawEnvelope.correctionRound)) {
     // Every property, including payload, has now passed its current schema.
     return value as AttemptEvidence;
   }
@@ -99,7 +102,7 @@ function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
     sessionId,
     phaseId: nonEmptyString(rawEnvelope.phaseId, phaseId),
     correctionRound: typeof rawEnvelope.correctionRound === "number" &&
-      Number.isInteger(rawEnvelope.correctionRound) && rawEnvelope.correctionRound >= 0
+      Number.isSafeInteger(rawEnvelope.correctionRound) && rawEnvelope.correctionRound >= 0
       ? rawEnvelope.correctionRound
       : 0,
     agent: nonEmptyString(rawEnvelope.agent, "unknown-agent"),
@@ -117,6 +120,39 @@ function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
   return { type: "envelope", phaseId, envelope: invalidEnvelope };
 }
 
+function readNonEnvelopeEvidence(value: Record<string, unknown>): AttemptEvidence | null {
+  if (value.type === "gate" && (!readoutAtom(value.phaseId) || !readoutAtom(value.gateId) || !readoutCount(value.round) ||
+      typeof value.passed !== "boolean" || !(value.candidateSha === null || readoutAtom(value.candidateSha)))) return null;
+  if (value.type === "compiled-prompt" && (!readoutAtom(value.phaseId) || !readoutAtom(value.name) ||
+      !readoutText(value.text) || !readoutCount(value.lineCount))) return null;
+  if (value.type === "agent") {
+    // Older journal rows named the observed model, not the requested selector.
+    if (![value.phaseId, value.agent, value.adapterId, value.provider].every(readoutAtom)) return null;
+    if (!(Object.hasOwn(value, "requestedModel") ? readoutAtom(value.requestedModel) : readoutAtom(value.model))) return null;
+  }
+  return value as unknown as AttemptEvidence;
+}
+
+/** Decode exactly one evidence row. An unreadable or unrelated row contributes no evidence. */
+export function decodeAttemptEvidenceRow(bytes: Uint8Array): AttemptEvidence | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(decodePersistenceUtf8(bytes)); }
+  catch { return null; }
+  if (!isRecord(parsed) || !isRecord(parsed.event) ||
+      (Object.hasOwn(parsed, "source_seq") && !isPositiveSafeSequence(parsed.source_seq))) return null;
+  return readEnvelopeEvidence(parsed.event.evidence);
+}
+
+/** The legacy evidence readers already hold the file. Keep each row's original bytes. */
+export function* journalEvidenceRows(bytes: Buffer): Generator<Buffer> {
+  for (let start = 0; start < bytes.length;) {
+    const newline = bytes.indexOf(0x0a, start);
+    const end = newline < 0 ? bytes.length : newline;
+    if (end > start) yield bytes.subarray(start, end);
+    start = end + 1;
+  }
+}
+
 /**
  * Every evidence record the attempt journal carries, oldest first.
  *
@@ -125,30 +161,12 @@ function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
  * that a `awsf db rebuild` could change is not an eligibility decision.
  */
 export async function readAttemptEvidence(attemptDir: string): Promise<readonly AttemptEvidence[]> {
-  const text = await readFile(join(attemptDir, "journal.jsonl"), "utf8");
+  const bytes = await readFile(join(attemptDir, "journal.jsonl"));
   const evidence: AttemptEvidence[] = [];
-  const appendLine = (line: string): void => {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(line) as unknown;
-    } catch {
-      return;
-    }
-    if (!isRecord(parsed) || !isRecord(parsed.event)) return;
-    const carried = parsed.event.evidence;
-    if (carried === undefined) return;
-    const normalized = readEnvelopeEvidence(carried);
-    if (normalized !== null) evidence.push(normalized);
-  };
-  const lines = text.split("\n");
-  // Like scanJournalText, valid journal lines end with a newline so the last element
-  // is empty for clean journals; a non-empty last line indicates a torn trailing fragment.
-  const complete = lines.slice(0, -1);
-  for (const line of complete) {
-    if (line.length > 0) appendLine(line);
+  for (const row of journalEvidenceRows(bytes)) {
+    const decoded = decodeAttemptEvidenceRow(row);
+    if (decoded !== null) evidence.push(decoded);
   }
-  const lastLine = lines[lines.length - 1] ?? "";
-  if (lastLine.length > 0) appendLine(lastLine);
   return Object.freeze(evidence);
 }
 

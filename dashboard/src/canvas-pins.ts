@@ -37,14 +37,19 @@ export function browserPins(): PinStore | null {
   }
 }
 
+function coordinate(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+}
+
 function point(value: unknown): Point | null {
-  if (typeof value !== "object" || value === null) return null;
+  if (typeof value !== "object" || value === null || Array.isArray(value) ||
+      Object.hasOwn(value, "__proto__") || Object.hasOwn(value, "constructor")) return null;
   const held = value as { x?: unknown; y?: unknown };
   // A stored file is as trustworthy as anything else a reader can edit by
   // hand: a coordinate that is not a finite number would put a dot at NaN and
   // take the whole drawing with it.
-  if (!Number.isFinite(held.x) || !Number.isFinite(held.y)) return null;
-  return { x: held.x as number, y: held.y as number };
+  if (!coordinate(held.x) || !coordinate(held.y)) return null;
+  return { x: held.x, y: held.y };
 }
 
 export function readPins(store: PinStore | null, key: string = PIN_STORE): ReadonlyMap<string, Point> {

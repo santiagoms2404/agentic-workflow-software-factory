@@ -10,7 +10,8 @@
 import type { DatabaseSync } from "../observability/sqlite.ts";
 import { MODEL_RESOLUTION_PROVENANCES, type ModelResolutionProvenance, type ReasoningRelation } from "../contracts/normalized-events.ts";
 import type { RouteEffort, RouteSelectionProvenance } from "../contracts/route-selection.ts";
-import type { EffortSource } from "../observability/phase-route.ts";
+import { projectedRoute, type EffortSource } from "../observability/phase-route.ts";
+import { readoutAtom, readoutObject } from "../observability/readout-values.ts";
 import { TOOL_CLASSES, toolClass, type ToolClass } from "./tool-class.ts";
 
 export interface PhaseRouteFacts {
@@ -138,7 +139,20 @@ function provenanceOf(value: unknown): ModelResolutionProvenance | null {
 }
 
 function textOf(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
+  return readoutAtom(value) ? value : null;
+}
+
+export function decodeModelFact(modelJson: string): ModelResolvedPayload | null {
+  try {
+    const model: unknown = JSON.parse(modelJson);
+    if (!readoutObject(model) || !readoutAtom(model.resolvedModel) || provenanceOf(model.provenance) === null) return null;
+    return model;
+  } catch { return null; }
+}
+
+export function decodeRouteFact(routeJson: string): RouteSelectionProvenance | null {
+  try { return projectedRoute(JSON.parse(routeJson)); }
+  catch { return null; }
 }
 
 /** The last payload per phase, in projection order. */
@@ -220,10 +234,10 @@ export function readPhaseFacts(db: DatabaseSync): PhaseFacts[] {
 
   return phases.map((phase): PhaseFacts => {
     const routeJson = routeEvents.get(phase.phase_id);
-    const routeEvent = routeJson === undefined ? null : JSON.parse(routeJson) as RouteSelectionProvenance;
+    const routeEvent = routeJson === undefined ? null : decodeRouteFact(routeJson);
 
     const modelJson = modelEvents.get(phase.phase_id);
-    const modelEvent = modelJson === undefined ? null : JSON.parse(modelJson) as ModelResolvedPayload;
+    const modelEvent = modelJson === undefined ? null : decodeModelFact(modelJson);
     const observed = routeEvent?.observed ?? null;
     const configured = phase.effort_source === "config-phase-route" || phase.effort_source === "config-agent";
 

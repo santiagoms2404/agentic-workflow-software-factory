@@ -61,6 +61,19 @@ export interface GroupCommandOptions {
   terminal?: OwnerTerminal;
   now?: () => string;
 }
+/** Uses planning's existing 1 MiB admission limit; schema refinement precedes any write. */
+export async function readGroupJson<T>(path: string, validate: (value: unknown) => T): Promise<T> {
+  const decoded: unknown = JSON.parse(await readInput(path));
+  const value = validate(decoded);
+  safe(value);
+  return value;
+}
+
+function attachmentValues(value: unknown) {
+  if (!Array.isArray(value)) throw new Error("attachments must be an array");
+  return value.map(referenceValue);
+}
+
 export async function groupCommand(options: GroupCommandOptions): Promise<string> {
   const { operation, flags } = argsOf(options.args);
   const required = (key: string): string => {
@@ -72,7 +85,7 @@ export async function groupCommand(options: GroupCommandOptions): Promise<string
     if (!/^(0|[1-9][0-9]*)$/u.test(value) || !Number.isSafeInteger(Number(value))) throw new Error("expected a nonnegative safe integer");
     return Number(value);
   };
-  const jsonFile = async (key: string): Promise<unknown> => JSON.parse(await readInput(resolve(options.cwd, required(key)))) as unknown;
+  const inputPath = (key: string): string => resolve(options.cwd, required(key));
   if (operation === "help") return HELP;
   if (operation === "schema") {
     const kind = required("kind");
@@ -89,12 +102,11 @@ export async function groupCommand(options: GroupCommandOptions): Promise<string
     const write: WriteOptions = { ...location, id: identifier(required("id")), expected: integer(required("expected")) };
     let result;
     if (operation === "capture") {
-      const text = await readInput(resolve(options.cwd, required("input-file")));
-      const attachments = flags["attachments-file"] === undefined ? [] : await jsonFile("attachments-file");
-      if (!Array.isArray(attachments)) throw new Error("attachments must be an array");
-      result = await capture(write, { id: identifier(required("input-id")), text, sha256: hash(text), provenance: required("provenance"), attachments: attachments.map(referenceValue) }, narrativeValue(await jsonFile("narrative-file")));
+      const text = await readInput(inputPath("input-file"));
+      const attachments = flags["attachments-file"] === undefined ? [] : await readGroupJson(inputPath("attachments-file"), attachmentValues);
+      result = await capture(write, { id: identifier(required("input-id")), text, sha256: hash(text), provenance: required("provenance"), attachments }, await readGroupJson(inputPath("narrative-file"), narrativeValue));
     } else if (operation === "propose") {
-      const proposal = proposalValue(await jsonFile("proposal-file"));
+      const proposal = await readGroupJson(inputPath("proposal-file"), proposalValue);
       result = await propose(write, proposal);
     } else {
       result = await apply(write, required("proposal"), required("proposal-hash"), required("reason"), options.terminal ?? processOwnerTerminal());

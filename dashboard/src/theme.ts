@@ -1,7 +1,8 @@
 import { computed, ref } from "vue";
+import { decodeLabPalette, type ThemeMode } from "./theme-preferences.ts";
 
+export type { ThemeMode } from "./theme-preferences.ts";
 export type PaletteId = "awsf-classic" | "forest" | "lavender-slate" | "earthy-obsidian" | "navy-sky" | "warm-rust" | "sunset";
-export type ThemeMode = "dark" | "light" | "system";
 export type ResolvedThemeMode = Exclude<ThemeMode, "system">;
 
 interface PaletteDefinition {
@@ -66,7 +67,6 @@ export const labPalettes: readonly PaletteDefinition[] = [
 
 const STORAGE_KEY = "awsf.lab-palette";
 const paletteIds = new Set<PaletteId>(labPalettes.map((item) => item.id));
-const modes = new Set<ThemeMode>(["dark", "light", "system"]);
 const selectedPalette = ref<PaletteId>("forest");
 const selectedMode = ref<ThemeMode>("system");
 const systemMode = ref<ResolvedThemeMode>("dark");
@@ -94,9 +94,9 @@ export function initializeLabPalette(): void {
   const media = matchMedia("(prefers-color-scheme: dark)");
   systemMode.value = media.matches ? "dark" : "light";
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as { palette?: unknown; mode?: unknown } | null;
-    if (stored && typeof stored.palette === "string" && paletteIds.has(stored.palette as PaletteId)) selectedPalette.value = stored.palette as PaletteId;
-    if (stored && typeof stored.mode === "string" && modes.has(stored.mode as ThemeMode)) selectedMode.value = stored.mode as ThemeMode;
+    const stored = decodeLabPalette(localStorage.getItem(STORAGE_KEY), paletteIds);
+    if (stored.palette !== undefined) selectedPalette.value = stored.palette;
+    if (stored.mode !== undefined) selectedMode.value = stored.mode;
   } catch {
     // Invalid or unavailable storage falls back to Forest + System.
   }

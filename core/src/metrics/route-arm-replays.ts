@@ -11,6 +11,7 @@
 
 import type { ProvingGroundItem } from "../contracts/proving-ground.ts";
 import type { DatabaseSync } from "../observability/sqlite.ts";
+import { readoutAtom, readoutClaimPath, readoutCount, readoutObject } from "../observability/readout-values.ts";
 import type { RoleRow } from "./role-rows.ts";
 import {
   armKey,
@@ -44,14 +45,36 @@ export type ReplayRow = Pick<RoleRow, "sessionId" | "role" | "itemId" | "arm" | 
   readonly route: Pick<RoleRow["route"], "provider" | "model">;
 };
 
-function findingsOf(payloadJson: string): ReplayEnvelope["findings"] {
-  const findings = (JSON.parse(payloadJson) as { findings?: unknown } | null)?.findings;
-  if (!Array.isArray(findings)) return null;
-  return findings.flatMap((finding: unknown) => {
-    const { file, line } = (finding ?? {}) as { file?: unknown; line?: unknown };
-    if (typeof file !== "string" || !(line === null || typeof line === "number")) return [];
-    return [{ file, line }];
-  });
+export function findingsOf(payloadJson: string): ReplayEnvelope["findings"] {
+  try {
+    const payload: unknown = JSON.parse(payloadJson);
+    if (!readoutObject(payload) || !Array.isArray(payload.findings)) return null;
+    const findings: Array<{ file: string; line: number | null }> = [];
+    for (const finding of payload.findings as unknown[]) {
+      if (!readoutObject(finding) || !readoutClaimPath(finding.file)) return null;
+      const { line } = finding;
+      if (line !== null && (!readoutCount(line) || line === 0)) return null;
+      findings.push({ file: finding.file, line });
+    }
+    return findings;
+  } catch { return null; }
+}
+
+export function decodeCommandChecks(checksJson: string): Array<readonly [string, boolean]> | null {
+  try {
+    const checks: unknown = JSON.parse(checksJson);
+    if (!Array.isArray(checks)) return null;
+    const measured: Array<readonly [string, boolean]> = [];
+    for (const check of checks as unknown[]) {
+      if (!readoutObject(check) || !readoutAtom(check.item) || typeof check.ok !== "boolean") return null;
+      const separator = check.item.indexOf(":");
+      if (separator < 0) continue; // Not a per-command measurement.
+      const gateId = check.item.slice(0, separator);
+      if (!gateId || gateId === "__proto__" || gateId === "constructor") return null;
+      measured.push([gateId, check.ok]);
+    }
+    return measured;
+  } catch { return null; }
 }
 
 /** Every `prove` session's envelopes, round-0 gates and ceiling pauses. Read-only SQL on the caller's connection. */
@@ -70,7 +93,9 @@ export function readReplayOutcomes(db: DatabaseSync): Map<string, ReplayOutcome>
   }>;
   for (const row of envelopes) {
     const valid = row.valid === 1;
-    outcomes.get(row.session_id)!.envelopes[row.owner] = { valid, findings: valid ? findingsOf(row.payload_json) : null };
+    Object.defineProperty(outcomes.get(row.session_id)!.envelopes, row.owner, {
+      value: { valid, findings: valid ? findingsOf(row.payload_json) : null }, enumerable: true, configurable: true,
+    });
   }
 
   const gates = db.prepare(`SELECT g.session_id, g.gate_id, g.passed, g.checks_json
@@ -81,14 +106,14 @@ export function readReplayOutcomes(db: DatabaseSync): Map<string, ReplayOutcome>
   }>;
   for (const row of gates) {
     const first = outcomes.get(row.session_id)!.firstRoundGates;
-    const record = (gateId: string, passed: boolean): void => { first[gateId] = (first[gateId] ?? true) && passed; };
+    const record = (gateId: string, passed: boolean): void => {
+      const value = (!Object.hasOwn(first, gateId) || first[gateId] === true) && passed;
+      Object.defineProperty(first, gateId, { value, enumerable: true, configurable: true });
+    };
     record(row.gate_id, row.passed === 1);
-    // The configured commands are one aggregated gate whose checks are named `<gate id>:<check>`.
+    // The aggregate's recorded result is independent of its per-command details.
     if (row.gate_id !== "commands_pass") continue;
-    for (const check of JSON.parse(row.checks_json) as Array<{ item?: unknown; ok?: unknown }>) {
-      if (typeof check.item !== "string" || !check.item.includes(":")) continue;
-      record(check.item.slice(0, check.item.indexOf(":")), check.ok === true);
-    }
+    for (const [id, ok] of decodeCommandChecks(row.checks_json) ?? []) record(id, ok);
   }
 
   const paused = db.prepare(`SELECT s.session_id FROM sessions s WHERE s.workflow_id = 'prove' AND (
@@ -126,7 +151,7 @@ export function routeArmReplays(
     // A replay session runs one agent role: the one its item measures.
     if (item !== undefined && item.role !== row.role) return [];
     const outcome = outcomes.get(row.sessionId);
-    const envelope = outcome?.envelopes[row.role];
+    const envelope = outcome !== undefined && Object.hasOwn(outcome.envelopes, row.role) ? outcome.envelopes[row.role] : undefined;
     return [{
       itemId: row.itemId,
       arm: row.arm,

@@ -8,6 +8,8 @@ import { streamProjectClosureJournalRecords } from "../persistence/project-closu
 import { scanJournal } from "../persistence/replay.ts";
 import { listDirectories } from "../persistence/directories.ts";
 import { readStatus } from "../persistence/status-store.ts";
+import { decodePersistenceUtf8, isPositiveSafeSequence } from "../persistence/record-bytes.ts";
+import { readoutAtom, readoutObject } from "../observability/readout-values.ts";
 import { deriveAttemptStatus, withLegacyDefaults, type AttemptEvent, type AttemptStatus } from "../cli/commands/attempt.ts";
 import { LANDED_STATES } from "../state/task-machine.ts";
 
@@ -57,9 +59,17 @@ async function readProjection(dir: string): Promise<{ status: AttemptStatus | nu
 }
 
 /** The torn line's own claim, when it is one whole record: what the writer would adopt on its next append. */
-function tornClaimsLanding(text: string): boolean {
-  try { return isLanded((JSON.parse(text) as JournalRecord<AttemptEvent>).event.next); }
-  catch { return false; }
+export function tornClaimsLanding(row: string | Uint8Array): boolean {
+  try {
+    const text = typeof row === "string" ? row : decodePersistenceUtf8(row);
+    // The legacy scan carries the torn fragment as text. A decoder replacement
+    // in that fragment is not proof that the original bytes formed a record.
+    if (text.includes("\uFFFD")) return false;
+    const record: unknown = JSON.parse(text);
+    if (!readoutObject(record) || !isPositiveSafeSequence(record.source_seq) || !readoutAtom(record.recorded_at) ||
+        !readoutObject(record.event) || record.event.kind !== "attempt.transitioned" || !readoutObject(record.event.next)) return false;
+    return (LANDED_STATES as readonly unknown[]).includes(record.event.next.lifecycleState);
+  } catch { return false; }
 }
 
 /**
