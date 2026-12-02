@@ -509,58 +509,58 @@ flowchart LR
 
     <!-- ================= M1 ================= -->
     <section class="phase">
-      <h3><code class="status">[]</code> Milestone M1: Safe ground before any transcript reader <span class="wtag">managed</span> <span class="wtag raise">G04-1 after</span></h3>
+      <h3><code class="status">[wip]</code> Milestone M1: Safe ground before any transcript reader <span class="wtag">managed</span> <span class="wtag raise">G04-1 after</span></h3>
       <p>Q131 and C1. Earns safe decoding, safe text and map operations, and one durable replacement helper. Each shard covers one area (WD2). No transcript is read. Owner-side: the WD1 check and the two scrub fixes at G04-1.</p>
 
       <h4>1. The hostile-input table and the boundary inventory</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> One shared table of the ten C1 cases, held as bytes until the layer under test: JSON <code>null</code>, an own <code>__proto__</code> key, an own <code>constructor</code> key, a <code>..name</code> path component, a split surrogate, CRLF, bytes that are not UTF-8, an embedded newline, an empty string, a number past <code>Number.MAX_SAFE_INTEGER</code>. Each adapter states the expected outcome per case: refused, normalized to a named value, or accepted unchanged.</li>
-        <li><code class="status">[]</code> An inventory assigning every parse and runtime contract site in shipped code to exactly one shard, T02–T10, by file and site; the eight TypeBox checks in <code>run-report.ts</code>, <code>candidate-seed.ts</code>, <code>visual-references.ts</code> and <code>plan-author-input.ts</code> go to T10 (G-F7). A tenth shard, for saved-session readers, is opened by T17 (G-F2). Patch data such as <code>review-01.patch</code> is excluded by extension. A site whose input is produced in the same expression, such as the clones at <code>core/src/contracts/typebox.ts:74</code> and <code>core/src/planning/views.ts:16</code>, is classified internal by exact line in a list that may only shrink. A runner feeds each case and a good control to an adapter; an adapter that refuses everything fails its control, and one that accepts everything fails its cases.</li>
-        <li><code class="status">[]</code> Cheapest check: fence over source, <code>core/test/unit/meta/hostile-coverage.test.ts</code>, registered in <code>_fences.ts</code>. It refuses an unassigned site, with a planted violation for each spelling it claims (<code>JSON.parse(</code>, yaml <code>parse</code> under any import alias, <code>parseDocument(</code>, <code>Value.Check(</code>, a compiled <code>.Check(</code>) and a refusal of an empty root. Each shard switches on its own witness check in its own task.</li>
-        <li><code class="status">[]</code> Reads: budget S, 446 code files today, growing only with shipped code; never a plan, ticket, fixture or journal. Time: budget T.</li>
-        <li><code class="status">[]</code> Kept: the table, inventory and runner under <code>core/test/unit/hostile/</code> and the fence, read by T02–T11 and T15.</li>
+        <li><code class="status">[x]</code> One shared table of the ten C1 cases, held as bytes until the layer under test: JSON <code>null</code>, an own <code>__proto__</code> key, an own <code>constructor</code> key, a <code>..name</code> path component, a split surrogate, CRLF, bytes that are not UTF-8, an embedded newline, an empty string, a number past <code>Number.MAX_SAFE_INTEGER</code>. Each adapter states the expected outcome per case: refused, normalized to a named value, or accepted unchanged.</li>
+        <li><code class="status">[x]</code> An inventory assigning every parse and runtime contract site in shipped code to exactly one shard, T02–T10, by file and site; the eight TypeBox checks in <code>run-report.ts</code>, <code>candidate-seed.ts</code>, <code>visual-references.ts</code> and <code>plan-author-input.ts</code> go to T10 (G-F7). A tenth shard, for saved-session readers, is opened by T17 (G-F2). Patch data such as <code>review-01.patch</code> is excluded by extension. A site whose input is produced in the same expression, such as the clones at <code>core/src/contracts/typebox.ts:74</code> and <code>core/src/planning/views.ts:16</code>, is classified internal by exact line in a list that may only shrink. A runner feeds each case and a good control to an adapter; an adapter that refuses everything fails its control, and one that accepts everything fails its cases.</li>
+        <li><code class="status">[x]</code> Cheapest check: fence over source, <code>core/test/unit/meta/hostile-coverage.test.ts</code>, registered in <code>_fences.ts</code>. It refuses an unassigned site, with a planted violation for each spelling it claims (<code>JSON.parse(</code>, yaml <code>parse</code> under any import alias, <code>parseDocument(</code>, <code>Value.Check(</code>, a compiled <code>.Check(</code>) and a refusal of an empty root. Each shard switches on its own witness check in its own task.</li>
+        <li><code class="status">[x]</code> Reads: budget S, 446 code files today, growing only with shipped code; never a plan, ticket, fixture or journal. Time: budget T.</li>
+        <li><code class="status">[x]</code> Kept: the table, inventory and runner under <code>core/test/unit/hostile/</code> and the fence, read by T02–T11 and T15.</li>
       </ul>
 
       <h4>2. Persistence decoders face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: the eleven JSON decode calls in <code>core/src/persistence/</code> (attempt-lock, closure-tail, journal, project-closure-journal, replay, status-store). Each adapter calls the production decoder through its real seam with one synthetic row or tail.</li>
-        <li><code class="status">[]</code> Every reader that recovers a writer's append (<code>journal.ts</code>, <code>replay.ts</code>) keeps three cases apart: a terminated line that does not parse is corruption and refuses; an unterminated whole record is adopted; an unterminated partial line is a torn tail, reported and kept. The closure readers prove a landing and stay stricter: <code>landingJournalTail</code> and <code>project-closure-journal.ts</code> refuse any unterminated tail (FR-F8).</li>
-        <li><code class="status">[]</code> Cheapest check: unit test, because the decoder's runtime outcome is what can be wrong and no type or source scan sees it.</li>
-        <li><code class="status">[]</code> Reads: budget H plus one positioned tail ≤ 192 KiB; no <code>scanJournal</code> call and no journal file as fixture, so cost stays fixed as journals grow.</li>
-        <li><code class="status">[]</code> Kept: the persistence adapters and recovery controls, read by T17.</li>
+        <li><code class="status">[x]</code> Area: the eleven JSON decode calls in <code>core/src/persistence/</code> (attempt-lock, closure-tail, journal, project-closure-journal, replay, status-store). Each adapter calls the production decoder through its real seam with one synthetic row or tail.</li>
+        <li><code class="status">[x]</code> Every reader that recovers a writer's append (<code>journal.ts</code>, <code>replay.ts</code>) keeps three cases apart: a terminated line that does not parse is corruption and refuses; an unterminated whole record is adopted; an unterminated partial line is a torn tail, reported and kept. The closure readers prove a landing and stay stricter: <code>landingJournalTail</code> and <code>project-closure-journal.ts</code> refuse any unterminated tail (FR-F8).</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test, because the decoder's runtime outcome is what can be wrong and no type or source scan sees it.</li>
+        <li><code class="status">[x]</code> Reads: budget H plus one positioned tail ≤ 192 KiB; no <code>scanJournal</code> call and no journal file as fixture, so cost stays fixed as journals grow.</li>
+        <li><code class="status">[x]</code> Kept: the persistence adapters and recovery controls, read by T17.</li>
       </ul>
 
       <h4>3. Run-control decoders face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: JSON sites in <code>core/src/execution/</code> (continuity-store, launcher-barrier, operation-lease), <code>core/src/workflow/</code> (plan-author-input, protected-grants, prove/bind, prove/corpus, review-diff-delivery, visual-references) and <code>core/src/git/protected-reconcile.ts</code>.</li>
-        <li><code class="status">[]</code> Invalid input launches nothing, claims no lease, trusts no reference and authorizes nothing; each valid control still works.</li>
-        <li><code class="status">[]</code> Cheapest check: unit test through an injected seam with recorded effects.</li>
-        <li><code class="status">[]</code> Reads: budget H; no process, private directory, attempt listing or journal, so cost does not grow with attempts.</li>
-        <li><code class="status">[]</code> Kept: the run-control adapters, read by T10's global assertion.</li>
+        <li><code class="status">[x]</code> Area: JSON sites in <code>core/src/execution/</code> (continuity-store, launcher-barrier, operation-lease), <code>core/src/workflow/</code> (plan-author-input, protected-grants, prove/bind, prove/corpus, review-diff-delivery, visual-references) and <code>core/src/git/protected-reconcile.ts</code>.</li>
+        <li><code class="status">[x]</code> Invalid input launches nothing, claims no lease, trusts no reference and authorizes nothing; each valid control still works.</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test through an injected seam with recorded effects.</li>
+        <li><code class="status">[x]</code> Reads: budget H; no process, private directory, attempt listing or journal, so cost does not grow with attempts.</li>
+        <li><code class="status">[x]</code> Kept: the run-control adapters, read by T10's global assertion.</li>
       </ul>
 
       <h4>4. Transport decoders face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: <code>core/src/adapters/</code> (claude-code-stream, pi-codex-stream, pi-codex, stub), <code>core/src/quota/parse.ts</code>, <code>core/src/decision/jev-transport.ts</code>, <code>core/src/doctor/quota.ts</code>.</li>
-        <li><code class="status">[]</code> Bad UTF-8 is tested at framing and nested fields inside a valid envelope at refinement. An ignored or malformed event never becomes a success, a decision or a measured zero. These are stream formats, not saved sessions (G5).</li>
-        <li><code class="status">[]</code> Cheapest check: unit test with an injected transport; no network.</li>
-        <li><code class="status">[]</code> Reads: budget H; no provider session or journal, so cost does not grow with transcripts.</li>
-        <li><code class="status">[]</code> Kept: the transport adapters and stream controls, read by T18 and T19 to keep stream and saved formats apart.</li>
+        <li><code class="status">[x]</code> Area: <code>core/src/adapters/</code> (claude-code-stream, pi-codex-stream, pi-codex, stub), <code>core/src/quota/parse.ts</code>, <code>core/src/decision/jev-transport.ts</code>, <code>core/src/doctor/quota.ts</code>.</li>
+        <li><code class="status">[x]</code> Bad UTF-8 is tested at framing and nested fields inside a valid envelope at refinement. An ignored or malformed event never becomes a success, a decision or a measured zero. These are stream formats, not saved sessions (G5).</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test with an injected transport; no network.</li>
+        <li><code class="status">[x]</code> Reads: budget H; no provider session or journal, so cost does not grow with transcripts.</li>
+        <li><code class="status">[x]</code> Kept: the transport adapters and stream controls, read by T18 and T19 to keep stream and saved formats apart.</li>
       </ul>
 
       <h4>5. Readout decoders face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: <code>core/src/api/routes.ts</code>; <code>core/src/cli/commands/</code> (group, preview, review-record, rework); <code>core/src/metrics/</code> (phase-facts, role-rows, route-arm-replays, task-class); <code>core/src/observability/</code> (projector, queries); <code>core/src/closure/readout.ts</code>; <code>core/src/planning/views.ts</code>; <code>dashboard/src/</code> (theme, canvas-pins).</li>
-        <li><code class="status">[]</code> One hostile field per row inside a valid wrapper. Absent, malformed and deliberately ignored are named apart; an absent row never becomes a valid zero.</li>
-        <li><code class="status">[]</code> WD7: <code>awsf.route-metrics/v1</code> and the metrics parity test are unchanged.</li>
-        <li><code class="status">[]</code> Cheapest check: unit test.</li>
-        <li><code class="status">[]</code> Reads: budget H, one row ≤ 16 KiB per boundary; no attempt inventory or journal, so cost does not grow with attempts.</li>
-        <li><code class="status">[]</code> Kept: the readout adapters, read by T10 and T20.</li>
+        <li><code class="status">[x]</code> Area: <code>core/src/api/routes.ts</code>; <code>core/src/cli/commands/</code> (group, preview, review-record, rework); <code>core/src/metrics/</code> (phase-facts, role-rows, route-arm-replays, task-class); <code>core/src/observability/</code> (projector, queries); <code>core/src/closure/readout.ts</code>; <code>core/src/planning/views.ts</code>; <code>dashboard/src/</code> (theme, canvas-pins).</li>
+        <li><code class="status">[x]</code> One hostile field per row inside a valid wrapper. Absent, malformed and deliberately ignored are named apart; an absent row never becomes a valid zero.</li>
+        <li><code class="status">[x]</code> WD7: <code>awsf.route-metrics/v1</code> and the metrics parity test are unchanged.</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test.</li>
+        <li><code class="status">[x]</code> Reads: budget H, one row ≤ 16 KiB per boundary; no attempt inventory or journal, so cost does not grow with attempts.</li>
+        <li><code class="status">[x]</code> Kept: the readout adapters, read by T10 and T20.</li>
       </ul>
 
       <h4>6. Structured-document decoders face the table</h4>
