@@ -5,6 +5,7 @@
 import { mkdir, open, stat, type FileHandle } from "node:fs/promises";
 import { dirname } from "node:path";
 import { scrubCredentials } from "../policy/redaction.ts";
+import { decodePersistenceUtf8, isPersistenceObject, isPositiveSafeSequence } from "./record-bytes.ts";
 
 /** Fsyncs a directory descriptor so newly created directory entries survive power failure. */
 export async function syncDirectory(dir: string): Promise<void> {
@@ -36,6 +37,16 @@ export interface JournalRecord<T> {
   source_seq: number;
   recorded_at: string;
   event: T;
+}
+
+export function isJournalRecord(value: unknown): value is JournalRecord<unknown> {
+  return isPersistenceObject(value) && isPositiveSafeSequence(value.source_seq) &&
+    typeof value.recorded_at === "string" && value.recorded_at.length > 0 && Object.hasOwn(value, "event");
+}
+
+function requireJournalSequence(value: unknown): number {
+  if (!isJournalRecord(value)) throw new SyntaxError("invalid journal record shape or source_seq");
+  return value.source_seq;
 }
 
 /**
@@ -123,6 +134,7 @@ class AppendOnlyLog {
 
 /** How many bytes of the journal's tail one read takes. */
 export const TAIL_CHUNK_BYTES = 64 * 1024;
+const MAX_TAIL_BYTES = 3 * TAIL_CHUNK_BYTES;
 
 const NEWLINE = 0x0a;
 
@@ -159,11 +171,31 @@ export interface JournalTail {
   tornTail: JournalTornTail | null;
 }
 
+interface TailReadBudget {
+  remaining: number;
+  lastChunk?: { start: number; bytes: Buffer };
+}
+
+async function tailChunkBefore(handle: TailHandle, end: number, chunkBytes: number, budget: TailReadBudget) {
+  const cached = budget.lastChunk;
+  if (cached !== undefined && end > cached.start && end <= cached.start + cached.bytes.length) {
+    return { start: cached.start, bytes: cached.bytes.subarray(0, end - cached.start) };
+  }
+  const length = Math.min(chunkBytes, end, budget.remaining);
+  if (length === 0) throw new RangeError("journal tail unavailable: read budget exceeded");
+  budget.remaining -= length;
+  const start = end - length;
+  const bytes = Buffer.alloc(length);
+  await readFully(handle, bytes, start);
+  return (budget.lastChunk = { start, bytes });
+}
+
 /** The last non-empty line ending at or before byte `end`, read backwards in bounded chunks. */
 async function lastLineBefore(
   handle: TailHandle,
   end: number,
   chunkBytes: number,
+  budget: TailReadBudget,
 ): Promise<{ bytes: Buffer; start: number; terminated: boolean } | null> {
   // The line's bytes, in reverse chunk order.
   const pieces: Buffer[] = [];
@@ -172,14 +204,12 @@ async function lastLineBefore(
   let start = 0;
   let position = end;
   while (position > 0) {
-    const length = Math.min(chunkBytes, position);
-    position -= length;
-    const chunk = Buffer.alloc(length);
-    await readFully(handle, chunk, position);
-    let last = length - 1;
+    const { start: chunkStart, bytes: chunk } = await tailChunkBefore(handle, position, chunkBytes, budget);
+    position = chunkStart;
+    let last = chunk.length - 1;
     if (!found) {
       while (last >= 0 && chunk[last] === NEWLINE) last -= 1;
-      trailingNewlines += length - 1 - last;
+      trailingNewlines += chunk.length - 1 - last;
       if (last < 0) continue;
       found = true;
     }
@@ -194,17 +224,16 @@ async function lastLineBefore(
   return { bytes: Buffer.concat(pieces.reverse()), start, terminated: trailingNewlines > 0 };
 }
 
-/** The `source_seq` of a line that is one whole record, or null when it is not. */
-function wholeRecordSeq(line: string): number | null {
+/** A parse failure may be a torn write; a parsed but invalid record is corruption. */
+function wholeRecordSeq(bytes: Buffer): number | null {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(line);
-  } catch {
+    parsed = JSON.parse(decodePersistenceUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     return null;
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
-  const seq = (parsed as { source_seq?: unknown }).source_seq;
-  return typeof seq === "number" && Number.isSafeInteger(seq) && seq >= 1 ? seq : null;
+  return requireJournalSequence(parsed);
 }
 
 /**
@@ -214,29 +243,28 @@ function wholeRecordSeq(line: string): number | null {
  *
  * Read backwards from the end in bounded chunks, never the whole file: every
  * status write constructs a fresh `Journal`, so a whole-file read here made
- * each write cost the size of the journal. The bytes read are the trailing
- * newlines, the last line, at most one more line when the last is torn, and
- * at most one chunk more. Nothing is written, so a read never changes the
- * file.
+ * each write cost the size of the journal. Budget J allows at most 192 KiB
+ * across both positioned reads, in chunks of at most 64 KiB. If the last
+ * record cannot be located within that budget, no sequence is trusted.
  *
  * Which line is torn follows `scanJournalText` in `replay.ts`, so the writer
  * and every reader agree on what the file holds:
  *
- * - A terminated last line is a whole line. If it does not parse, that is
- *   corruption, not a crash mid-append, and `JSON.parse` still throws.
+ * - A terminated last line that fails to parse, or any parsed line with an
+ *   invalid record shape or sequence, is corruption and throws.
  * - An unterminated last line that is one whole record (the crash kept its
  *   JSON but not its newline) counts: the next append writes the newline in
  *   front of itself, after which every reader sees that record complete.
- * - An unterminated last line that is not one whole record is the torn tail.
- *   It is reported, not thrown, and `lastSourceSeq` is the line before it —
- *   which must parse: torn-tail tolerance covers the final line only, so an
- *   unparsable line earlier in the file still throws.
+ * - An unterminated last line that fails to parse is reported as a torn
+ *   tail. `lastSourceSeq` is then the sequence of the previous line, which
+ *   must parse and be a valid record. The bytes are left unchanged.
  */
 export async function readJournalTail(path: string, options: LastSourceSeqOptions = {}): Promise<JournalTail> {
-  const chunkBytes = options.chunkBytes ?? TAIL_CHUNK_BYTES;
-  if (!Number.isSafeInteger(chunkBytes) || chunkBytes < 1) {
-    throw new RangeError(`tail chunk size must be a positive integer, got ${String(chunkBytes)}`);
+  const requestedChunk = options.chunkBytes ?? TAIL_CHUNK_BYTES;
+  if (!Number.isSafeInteger(requestedChunk) || requestedChunk < 1) {
+    throw new RangeError(`tail chunk size must be a positive integer, got ${String(requestedChunk)}`);
   }
+  const chunkBytes = Math.min(requestedChunk, TAIL_CHUNK_BYTES);
   let handle: TailHandle;
   try {
     handle = await (options.open ?? ((target: string) => open(target, "r")))(path);
@@ -246,18 +274,18 @@ export async function readJournalTail(path: string, options: LastSourceSeqOption
   }
   try {
     const { size } = await handle.stat();
-    const last = await lastLineBefore(handle, size, chunkBytes);
+    const budget: TailReadBudget = { remaining: MAX_TAIL_BYTES };
+    const last = await lastLineBefore(handle, size, chunkBytes, budget);
     if (last === null) return { lastSourceSeq: 0, tornTail: null };
-    const lastLine = last.bytes.toString("utf8");
     if (last.terminated) {
-      return { lastSourceSeq: (JSON.parse(lastLine) as JournalRecord<unknown>).source_seq, tornTail: null };
+      const lastSourceSeq = requireJournalSequence(JSON.parse(decodePersistenceUtf8(last.bytes)));
+      return { lastSourceSeq, tornTail: null };
     }
-    const seq = wholeRecordSeq(lastLine);
+    const seq = wholeRecordSeq(last.bytes);
     if (seq !== null) return { lastSourceSeq: seq, tornTail: null };
-    const previous = await lastLineBefore(handle, last.start, chunkBytes);
-    const previousSeq =
-      previous === null ? 0 : (JSON.parse(previous.bytes.toString("utf8")) as JournalRecord<unknown>).source_seq;
-    return { lastSourceSeq: previousSeq, tornTail: { text: lastLine, byteOffset: last.start } };
+    const previous = await lastLineBefore(handle, last.start, chunkBytes, budget);
+    const previousSeq = previous === null ? 0 : requireJournalSequence(JSON.parse(decodePersistenceUtf8(previous.bytes)));
+    return { lastSourceSeq: previousSeq, tornTail: { text: last.bytes.toString("utf8"), byteOffset: last.start } };
   } finally {
     await handle.close();
   }
@@ -340,6 +368,7 @@ export class Journal<T = unknown> {
       if (tail.tornTail !== null) throw new TornJournalTailError(this.path, tail.tornTail);
       this.nextSeq = tail.lastSourceSeq + 1;
     }
+    if (!isPositiveSafeSequence(this.nextSeq)) throw new RangeError("journal source_seq exhausted");
     return this.nextSeq;
   }
 

@@ -9,17 +9,17 @@ import type { SourceSite } from "./source-sites.ts";
 export const SHARD_SITES = {
   // Persistence decoders.
   T02: [
-    "core/src/persistence/attempt-lock.ts :: readLockHolder :: JSON.parse(text)",
-    "core/src/persistence/closure-tail.ts :: landingJournalTail.accept :: JSON.parse(line.toString(\"utf8\"))",
-    "core/src/persistence/journal.ts :: readJournalTail :: JSON.parse(lastLine)",
-    "core/src/persistence/journal.ts :: readJournalTail :: JSON.parse(previous.bytes.toString(\"utf8\"))",
-    "core/src/persistence/journal.ts :: wholeRecordSeq :: JSON.parse(line)",
-    "core/src/persistence/project-closure-journal.ts :: projectClosureJournalRecords :: JSON.parse(line)",
-    "core/src/persistence/project-closure-journal.ts :: streamProjectClosureJournalRecords :: JSON.parse(line)",
-    "core/src/persistence/replay.ts :: recoverAttempt :: JSON.parse(recordedText)",
-    "core/src/persistence/replay.ts :: scanJournalText :: JSON.parse(line)",
-    "core/src/persistence/status-store.ts :: readJson :: JSON.parse(await readFile(path, \"utf8\"))",
-    "core/src/persistence/status-store.ts :: tryReadJson :: JSON.parse(text)",
+    "core/src/persistence/attempt-lock.ts :: decodeLockHolder :: JSON.parse(decodePersistenceUtf8(bytes))",
+    "core/src/persistence/closure-tail.ts :: landingJournalTail.accept :: JSON.parse(decodePersistenceUtf8(line))",
+    "core/src/persistence/journal.ts :: readJournalTail :: JSON.parse(decodePersistenceUtf8(last.bytes))",
+    "core/src/persistence/journal.ts :: readJournalTail :: JSON.parse(decodePersistenceUtf8(previous.bytes))",
+    "core/src/persistence/journal.ts :: wholeRecordSeq :: JSON.parse(decodePersistenceUtf8(bytes))",
+    "core/src/persistence/project-closure-journal.ts :: projectClosureJournalRecords :: JSON.parse(decodePersistenceUtf8(bytes.subarray(start, end)))",
+    "core/src/persistence/project-closure-journal.ts :: streamProjectClosureJournalRecords :: JSON.parse(decodePersistenceUtf8(Buffer.from(line, \"latin1\")))",
+    "core/src/persistence/replay.ts :: decodeRecordedStatus :: JSON.parse(decodePersistenceUtf8(bytes))",
+    "core/src/persistence/replay.ts :: scanJournalText :: JSON.parse(typeof line === \"string\" ? line : decodePersistenceUtf8(line))",
+    "core/src/persistence/status-store.ts :: decodeStatus :: JSON.parse(decodePersistenceUtf8(bytes))",
+    "core/src/persistence/status-store.ts :: decodeOptionalStatus :: JSON.parse(text)",
   ],
   // Run-control decoders.
   T03: [

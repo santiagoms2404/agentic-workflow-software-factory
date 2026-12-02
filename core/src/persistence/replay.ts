@@ -19,6 +19,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import type { JournalRecord } from "./journal.ts";
+import { assertStoredStatus, decodePersistenceUtf8, isPersistenceObject, isPositiveSafeSequence } from "./record-bytes.ts";
 import { readLockHolder, type LockHolder } from "./attempt-lock.ts";
 import { journalFilePath, lockFilePath, statusFilePath } from "./platform-paths.ts";
 import { TASK_STATES } from "../state/task-machine.ts";
@@ -58,11 +59,9 @@ function refuse(
 /**
  * A trailing line the crash caught mid-append.
  *
- * `Journal` fsyncs every line before its `append()` resolves, so an
- * unterminated final line is a write the journal never acknowledged to
- * anybody: no status, no projection, and no caller ever saw it succeed.
- * Discarding it is exact reconstruction, not a repair — the byte prefix
- * before it is the whole of what was ever promised. It stays in the file.
+ * `Journal` fsyncs the full line before acknowledging an append. If the
+ * bytes after the last newline cannot be decoded as a complete record, the
+ * reader recovers only the durable prefix. The torn bytes stay in the file.
  */
 export interface TornTail {
   /** The unterminated bytes, as found. */
@@ -87,19 +86,13 @@ function isRecordShaped(value: unknown): value is Record<string, unknown> {
  * the missing record's event is gone, so every derivation downstream of it
  * would be a reconstruction of something nobody recorded.
  */
-export function scanJournalText<Event>(text: string, file: string): JournalScan<Event> | RecoveryRefusal {
+export function scanJournalText<Event>(text: string | Buffer, file: string): JournalScan<Event> | RecoveryRefusal {
   const records: JournalRecord<Event>[] = [];
-  let tornTail: TornTail | null = null;
-
-  const lines = text.split("\n");
-  const lastLine = lines[lines.length - 1] ?? "";
-  if (lastLine.length > 0) {
-    tornTail = { text: lastLine, byteOffset: Buffer.byteLength(text, "utf8") - Buffer.byteLength(lastLine, "utf8") };
-  }
-  const complete = lines.slice(0, -1);
-
-  for (const [index, line] of complete.entries()) {
-    const lineNumber = index + 1;
+  let start = 0;
+  while (start < text.length) {
+    const newline = text.indexOf("\n", start);
+    const line = text.slice(start, newline < 0 ? text.length : newline);
+    const lineNumber = records.length + 1;
     const locator = `line:${lineNumber}`;
     if (line.length === 0) {
       return refuse(file, locator, null, "record-corrupt", "a blank line interrupts the append-only sequence");
@@ -107,16 +100,21 @@ export function scanJournalText<Event>(text: string, file: string): JournalScan<
 
     let parsed: unknown;
     try {
-      parsed = JSON.parse(line);
+      parsed = JSON.parse(typeof line === "string" ? line : decodePersistenceUtf8(line));
     } catch (err) {
-      return refuse(file, locator, null, "record-corrupt", `line is not valid JSON: ${(err as Error).message}`);
+      if (!(err instanceof SyntaxError)) throw err;
+      if (newline < 0) {
+        const byteOffset = typeof text === "string" ? Buffer.byteLength(text.slice(0, start), "utf8") : start;
+        return { ok: true, records, tornTail: { text: line.toString(), byteOffset } };
+      }
+      return refuse(file, locator, null, "record-corrupt", `line is not valid JSON: ${err.message}`);
     }
-    if (!isRecordShaped(parsed)) {
-      return refuse(file, locator, null, "record-corrupt", "line is not a JSON object");
+    if (!isPersistenceObject(parsed)) {
+      return refuse(file, locator, null, "record-corrupt", "line is not a journal record object");
     }
 
     const sourceSeq = parsed.source_seq;
-    if (typeof sourceSeq !== "number" || !Number.isInteger(sourceSeq) || sourceSeq < 1) {
+    if (!isPositiveSafeSequence(sourceSeq)) {
       return refuse(file, locator, "source_seq", "record-corrupt", `source_seq is ${JSON.stringify(sourceSeq)}`);
     }
     if (sourceSeq !== lineNumber) {
@@ -132,7 +130,7 @@ export function scanJournalText<Event>(text: string, file: string): JournalScan<
     if (typeof parsed.recorded_at !== "string" || parsed.recorded_at.length === 0) {
       return refuse(file, locator, "recorded_at", "record-corrupt", "recorded_at is missing or empty");
     }
-    if (!("event" in parsed)) {
+    if (!Object.hasOwn(parsed, "event")) {
       return refuse(file, locator, "event", "record-corrupt", "the record carries no event");
     }
 
@@ -141,21 +139,23 @@ export function scanJournalText<Event>(text: string, file: string): JournalScan<
       recorded_at: parsed.recorded_at,
       event: parsed.event as Event,
     });
+    if (newline < 0) break; // The complete record survived; only its delimiter was lost.
+    start = newline + 1;
   }
 
-  return { ok: true, records, tornTail };
+  return { ok: true, records, tornTail: null };
 }
 
 /** `scanJournalText` over a file. A journal that does not exist scans as empty. */
 export async function scanJournal<Event>(path: string): Promise<JournalScan<Event> | RecoveryRefusal> {
-  let text: string;
+  let bytes: Buffer;
   try {
-    text = await readFile(path, "utf8");
+    bytes = await readFile(path);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return { ok: true, records: [], tornTail: null };
     throw err;
   }
-  return scanJournalText<Event>(text, path);
+  return scanJournalText<Event>(bytes, path);
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +241,12 @@ function disagreeingKeys(recorded: unknown, derived: unknown): string[] {
   return keys.filter((key) => canonical(recorded[key]) !== canonical(derived[key]));
 }
 
+export function decodeRecordedStatus(bytes: Uint8Array): Record<string, unknown> {
+  const recorded: unknown = JSON.parse(decodePersistenceUtf8(bytes));
+  assertStoredStatus(recorded);
+  return recorded;
+}
+
 /**
  * Reads one attempt directory back and reconstructs it, or blocks.
  *
@@ -285,9 +291,9 @@ export async function recoverAttempt<Event, Status>(
 
   const derived = derive(scan.records);
 
-  let recordedText: string | null = null;
+  let recordedBytes: Buffer | null = null;
   try {
-    recordedText = await readFile(statusPath, "utf8");
+    recordedBytes = await readFile(statusPath);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
     // An attempt with no journal records and no status was never written to:
@@ -301,24 +307,23 @@ export async function recoverAttempt<Event, Status>(
     }
   }
 
-  if (recordedText !== null) {
-    let recorded: unknown;
-    let readable = true;
+  if (recordedBytes !== null) {
+    let recorded: Record<string, unknown> | undefined;
     try {
-      recorded = JSON.parse(recordedText);
+      recorded = decodeRecordedStatus(recordedBytes);
     } catch (err) {
-      readable = false;
+      if (!(err instanceof SyntaxError)) throw err;
       retained.push(statusPath);
       reconstructions.push({
         kind: "status-unreadable",
-        detail: `${statusPath} is not valid JSON (${(err as Error).message}); rebuilt from the journal, file retained`,
+        detail: `${statusPath} is not a readable status record (${err.message}); rebuilt from the journal, file retained`,
       });
     }
 
-    if (readable) {
+    if (recorded !== undefined) {
       const status = recorded as Status;
       const stateReader = options.lifecycleStateOf;
-      if (stateReader !== undefined && recorded !== null) {
+      if (stateReader !== undefined) {
         const state = stateReader(status);
         if (state !== undefined && !(TASK_STATES as readonly unknown[]).includes(state)) {
           return {
@@ -356,7 +361,7 @@ export async function recoverAttempt<Event, Status>(
               key,
               null,
               "record-corrupt",
-              `status.json records ${canonical(isRecordShaped(recorded) ? recorded[key] : recorded)} ` +
+              `status.json records ${canonical(recorded[key])} ` +
                 `and the journal proves ${canonical(isRecordShaped(derived) ? derived[key] : derived)}; ` +
                 "no crash between two protocol steps produces this pair, so recovery will not choose between them",
             ),

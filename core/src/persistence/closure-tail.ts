@@ -1,6 +1,7 @@
 import { open } from "node:fs/promises";
 import { journalFilePath } from "./platform-paths.ts";
-import { readFully, TAIL_CHUNK_BYTES, type TailHandle, type JournalRecord } from "./journal.ts";
+import { isJournalRecord, readFully, TAIL_CHUNK_BYTES, type TailHandle, type JournalRecord } from "./journal.ts";
+import { decodePersistenceUtf8, isPersistenceObject } from "./record-bytes.ts";
 import type { AttemptEvent, AttemptStatus } from "../cli/commands/attempt.ts";
 
 export interface ClosureTailOptions {
@@ -23,15 +24,17 @@ export async function landingJournalTail(attemptDir: string, projection: Attempt
     let expected = projection.revision;
     const accept = (line: Buffer): boolean => {
       if (line.length === 0) return false;
-      const row = JSON.parse(line.toString("utf8")) as JournalRecord<AttemptEvent>;
+      const row: unknown = JSON.parse(decodePersistenceUtf8(line));
+      if (!isJournalRecord(row) || !isPersistenceObject(row.event) || !isPersistenceObject(row.event.next) ||
+        typeof row.event.kind !== "string" || row.source_seq !== expected || row.event.next.revision !== row.source_seq) {
+        throw new Error("closure refuses a non-contiguous attempt journal or stale projection revision");
+      }
       const next = row.event.next;
-      if (!Number.isSafeInteger(row.source_seq) || row.source_seq < 1 || row.source_seq !== expected ||
-        next.revision !== row.source_seq) throw new Error("closure refuses a non-contiguous attempt journal or stale projection revision");
       if (next.project !== projection.project || next.taskId !== projection.taskId || next.attempt !== projection.attempt ||
         (next.lifecycleState !== "LANDED" && next.lifecycleState !== "PUBLISHED")) {
         throw new Error("closure refuses a projection inconsistent with the landing tail");
       }
-      rows.push(row);
+      rows.push(row as JournalRecord<AttemptEvent>);
       expected--;
       return row.event.kind === "attempt.transitioned" && next.lifecycleState === "LANDED";
     };

@@ -9,6 +9,7 @@ import type { FileHandle } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { scrubCredentials } from "../policy/redaction.ts";
+import { assertStoredStatus, decodePersistenceUtf8 } from "./record-bytes.ts";
 
 type TempIdentity = { readonly dev: number; readonly ino: number; readonly mode: number };
 interface OwnedTemp {
@@ -99,15 +100,27 @@ async function writeAtomic(path: string, value: unknown, mode: number): Promise<
   }
 }
 
+export function decodeStatus<T>(bytes: Uint8Array): T {
+  const value: unknown = JSON.parse(decodePersistenceUtf8(bytes));
+  assertStoredStatus(value);
+  return value as T;
+}
+
+export function decodeOptionalStatus<T>(bytes: Uint8Array): T | null {
+  const text = decodePersistenceUtf8(bytes);
+  if (text.trim().length === 0) return null;
+  const value: unknown = JSON.parse(text);
+  assertStoredStatus(value);
+  return value as T;
+}
+
 async function readJson<T>(path: string): Promise<T> {
-  return JSON.parse(await readFile(path, "utf8")) as T;
+  return decodeStatus<T>(await readFile(path));
 }
 
 async function tryReadJson<T>(path: string): Promise<T | null> {
   try {
-    const text = await readFile(path, "utf8");
-    if (text.trim().length === 0) return null;
-    return JSON.parse(text) as T;
+    return decodeOptionalStatus<T>(await readFile(path));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;

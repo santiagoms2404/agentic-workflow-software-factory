@@ -8,6 +8,7 @@ import { link, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { readJournalTail, type Journal, type JournalRecord } from "./journal.ts";
 import { writeStatus } from "./status-store.ts";
+import { decodePersistenceUtf8, isPersistenceObject, isPositiveSafeSequence } from "./record-bytes.ts";
 
 /** Thrown when a write is attempted against an attempt already sealed by a terminal status. */
 export class SealedAttempt extends Error {
@@ -36,18 +37,24 @@ export interface LockHolder {
 
 /** The holder recorded in a lock file, or `null` when there is no lock (or it names nobody). */
 export async function readLockHolder(lockPath: string): Promise<LockHolder | null> {
-  let text: string;
+  let bytes: Buffer;
   try {
-    text = await readFile(lockPath, "utf8");
+    bytes = await readFile(lockPath);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;
   }
+  return decodeLockHolder(bytes);
+}
+
+export function decodeLockHolder(bytes: Uint8Array): LockHolder | null {
   try {
-    const parsed = JSON.parse(text) as Partial<LockHolder>;
-    if (typeof parsed.pid !== "number" || typeof parsed.acquiredAt !== "string") return null;
+    const parsed: unknown = JSON.parse(decodePersistenceUtf8(bytes));
+    if (!isPersistenceObject(parsed) || !isPositiveSafeSequence(parsed.pid) ||
+      typeof parsed.acquiredAt !== "string" || parsed.acquiredAt.length === 0) return null;
     return { pid: parsed.pid, acquiredAt: parsed.acquiredAt };
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     return null;
   }
 }
