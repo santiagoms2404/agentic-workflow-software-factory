@@ -65,7 +65,7 @@ interface PiMessage {
   /** Set only when the concrete model differs from the one asked for. */
   responseModel?: string;
   usage?: PiUsage;
-  stopReason?: string;
+  stopReason?: unknown;
   errorMessage?: string;
   /** Unix MILLISECONDS. Not seconds — see `epochMillisToIso`. */
   timestamp?: unknown;
@@ -122,6 +122,21 @@ export interface PiSessionRecord {
   costUsd: number | null;
 }
 
+type StopReason = "stop" | "length" | "toolUse" | "error" | "aborted" | "invalid";
+
+function classifyStopReason(value: unknown): StopReason {
+  switch (value) {
+    case "stop":
+    case "length":
+    case "toolUse":
+    case "error":
+    case "aborted":
+      return value;
+    default:
+      return "invalid";
+  }
+}
+
 export interface PiStreamDecoderOptions {
   adapter: string;
   /** The route the host launched. Compared against what the stream reports. */
@@ -144,7 +159,7 @@ export class PiStreamDecoder {
   readonly #images: ObservedToolImage[] | undefined;
   #started = false;
   /** The last stop reason any assistant turn reported. Decides the terminal. */
-  #stopReason: string | null = null;
+  #stopReason: StopReason | null = null;
   #errorMessage: string | null = null;
   /** Host clock at the moment the refusal was read — the reset's anchor. */
   #errorAt: string | null = null;
@@ -496,9 +511,7 @@ export class PiStreamDecoder {
 
   #noteStop(message: PiMessage | null | undefined): void {
     if (message === undefined || message === null || message.role !== "assistant") return;
-    if (typeof message.stopReason === "string" && message.stopReason.length > 0) {
-      this.#stopReason = message.stopReason;
-    }
+    if (message.stopReason !== undefined) this.#stopReason = classifyStopReason(message.stopReason);
     if (typeof message.errorMessage === "string" && message.errorMessage.trim().length > 0) {
       this.#errorMessage = message.errorMessage.trim();
       // Stamped HERE, when the refusal is read, and not at `agent_settled`.
@@ -520,8 +533,9 @@ export class PiStreamDecoder {
    * also produce `run.cancelled`, so the two agree instead of racing to
    * contradict each other over which terminal a killed run gets.
    *
-   * Anything that is not `error` or `aborted` completes. `exitCode` is `null`,
-   * not `0`: the process's real exit code lives on `transport.exit` and this
+   * A reported but unrecognized stop reason cannot complete the run. Some
+   * streams settle without a stop reason. `exitCode` is `null`, not `0`: the
+   * process's real exit code lives on `transport.exit` and this
    * decoder never sees it, so `0` would be a measurement it did not take —
    * `null ≠ 0` applies to exit codes for the same reason it applies to tokens.
    */
@@ -530,6 +544,9 @@ export class PiStreamDecoder {
       return sequencer.cancel(
         `the pi CLI reported the run aborted${this.#errorMessage === null ? "" : `: ${this.#errorMessage}`}`,
       );
+    }
+    if (this.#stopReason === "invalid") {
+      return sequencer.fail("E_BACKEND_FAILURE", "the pi CLI reported an unrecognized assistant stop reason");
     }
     if (this.#stopReason !== "error") return sequencer.complete(null);
 

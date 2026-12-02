@@ -337,10 +337,17 @@ interface PiSessionFileFacts {
   readonly assistantTurns: number;
 }
 
-function readPiSessionFile(path: string, expectedId: string): PiSessionFileFacts | null {
+interface PiContinuityStoreIO {
+  readonly list: (directory: string) => readonly string[];
+  readonly read: (path: string) => Uint8Array;
+}
+
+const piContinuityStoreIO: PiContinuityStoreIO = { list: readdirSync, read: readFileSync };
+
+function readPiSessionFile(path: string, expectedId: string, read: PiContinuityStoreIO["read"]): PiSessionFileFacts | null {
   let text: string;
   try {
-    text = readFileSync(path, "utf8");
+    text = new TextDecoder("utf-8", { fatal: true }).decode(read(path));
   } catch {
     return null;
   }
@@ -547,7 +554,7 @@ export class PiCodexAdapter implements ContinuityCapableAdapter {
    * has nothing to correct — it is a first turn that never answered, and
    * treating it as a resume would bill a cold start as a continuation.
    */
-  assertResumable(ref: ContinuityRef, context: { readonly cwd: string }): ContinuityEvidence {
+  assertResumable(ref: ContinuityRef, context: { readonly cwd: string }, io = piContinuityStoreIO): ContinuityEvidence {
     const refuse = (detail: string): never => {
       throw new AdapterError(
         this.id,
@@ -563,7 +570,7 @@ export class PiCodexAdapter implements ContinuityCapableAdapter {
     }
     let names: readonly string[];
     try {
-      names = readdirSync(ref.storeDir);
+      names = io.list(ref.storeDir);
     } catch {
       return refuse("the host-owned session directory does not exist");
     }
@@ -571,7 +578,7 @@ export class PiCodexAdapter implements ContinuityCapableAdapter {
     const found: PiSessionFileFacts[] = [];
     for (const name of names) {
       if (!name.endsWith(".jsonl")) continue;
-      const facts = readPiSessionFile(join(ref.storeDir, name), ref.providerSessionId);
+      const facts = readPiSessionFile(join(ref.storeDir, name), ref.providerSessionId, io.read);
       if (facts !== null) found.push(facts);
     }
     if (found.length === 0) {

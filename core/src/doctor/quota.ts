@@ -9,9 +9,12 @@ function object(value: unknown): Record<string, unknown> | null {
 }
 
 /** Whitelisted diagnostic fields only: no account, auth source, or raw output. */
-export function quotaDiagnostics(text: string): readonly string[] {
+export function quotaDiagnostics(input: string | Uint8Array): readonly string[] {
   let parsed: Record<string, unknown> | null;
-  try { parsed = object(JSON.parse(text)); } catch { return []; }
+  try {
+    const text = typeof input === "string" ? input : new TextDecoder("utf-8", { fatal: true }).decode(input);
+    parsed = object(JSON.parse(text));
+  } catch { return []; }
   const providers = parsed?.providers;
   if (!Array.isArray(providers)) return [];
   return providers.flatMap((raw: unknown) => {

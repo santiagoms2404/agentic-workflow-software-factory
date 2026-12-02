@@ -271,7 +271,7 @@ function parseProvider(
  * Unknown values stay null. Every malformed field encountered is reported, and
  * malformed input always returns an unavailable record instead of throwing.
  */
-export function parseQuotaReadout(rawText: string, now: string): ParsedQuotaReadout {
+export function parseQuotaReadout(input: string | Uint8Array, now: string): ParsedQuotaReadout {
   const faults: string[] = [];
   const parsedNow = Date.parse(now);
   const nowMs = Number.isFinite(parsedNow) ? parsedNow : null;
@@ -279,6 +279,7 @@ export function parseQuotaReadout(rawText: string, now: string): ParsedQuotaRead
 
   let raw: unknown;
   try {
+    const rawText = typeof input === "string" ? input : new TextDecoder("utf-8", { fatal: true }).decode(input);
     raw = JSON.parse(rawText) as unknown;
   } catch {
     faults.push("quota report was not JSON — recorded as unavailable");

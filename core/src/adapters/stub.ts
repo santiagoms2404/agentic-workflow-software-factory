@@ -111,8 +111,8 @@ export interface StubAdapterOptions {
 interface StubLine {
   type: string;
   script?: string;
-  model?: string;
-  text?: string;
+  model?: unknown;
+  text?: unknown;
   kind?: string;
   message?: string;
   pid?: number;
@@ -337,12 +337,12 @@ export class StubAdapter implements HarnessAdapter {
           // No fallback: a `model` line that names nothing is an identity the
           // harness cannot represent, and it fails closed rather than resolving
           // to a placeholder that would render as a confirmed answer.
-          resolvedModel: parsed.model ?? "",
+          resolvedModel: typeof parsed.model === "string" ? parsed.model : "",
           // The provider named it in its own stream. Nothing was inferred.
           provenance: "stream-authoritative",
         });
       case "text":
-        return sequencer.text("text.delta", parsed.text ?? "");
+        return typeof parsed.text === "string" ? sequencer.text("text.delta", parsed.text) : [];
       case "error":
         return sequencer.fail(
           "E_BACKEND_FAILURE",

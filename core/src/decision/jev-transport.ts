@@ -353,6 +353,23 @@ export interface JevAskOptions {
   readonly signal?: AbortSignal;
 }
 
+type SendJevRequest = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Verify the serialized snapshot: a toJSON method can change what is sent. */
+export function parseJevRequestBody(input: string | Uint8Array): JevQuestions {
+  let sent: unknown;
+  try {
+    const requestText = typeof input === "string" ? input : new TextDecoder("utf-8", { fatal: true }).decode(input);
+    sent = JSON.parse(requestText);
+  } catch (error) {
+    if (!(error instanceof SyntaxError || error instanceof TypeError)) throw error;
+    throw new QuestionValidationError("Invalid request JSON.");
+  }
+  if (!isObject(sent)) throw new QuestionValidationError("Invalid request envelope.");
+  validateJevRequest(sent.state, sent.questions, sent.model);
+  return sent.questions as JevQuestions;
+}
+
 export class JevTransport {
   readonly #projectSwitch: JevSwitch;
   readonly #key: string | undefined;
@@ -360,8 +377,10 @@ export class JevTransport {
   readonly #deadlineMs: number;
   readonly #retryBaseMs: number;
   readonly #rate: JevRate | null;
+  readonly #send: SendJevRequest;
 
-  constructor(options: JevTransportOptions) {
+  constructor(options: JevTransportOptions, send: SendJevRequest = (url, init) => fetch(url, init)) {
+    this.#send = send;
     if (options.projectSwitch !== "on" && options.projectSwitch !== "off") {
       throw new Error(`projectSwitch must be "on" or "off".`);
     }
@@ -418,10 +437,7 @@ export class JevTransport {
     } catch {
       throw new QuestionValidationError("Request must be JSON-serializable (no cycles or BigInt).");
     }
-    // Validate the wire snapshot too: a toJSON method can change what is sent.
-    const sent = JSON.parse(requestText) as { state: unknown; questions: unknown; model: unknown };
-    validateJevRequest(sent.state, sent.questions, sent.model);
-    const sentQuestions = sent.questions as JevQuestions;
+    const sentQuestions = parseJevRequestBody(requestText);
 
     if (this.#key === undefined) {
       return {
@@ -455,7 +471,7 @@ export class JevTransport {
       for (;;) {
         attempts += 1;
         signal.throwIfAborted();
-        const response = await fetch(JEV_ENDPOINT, {
+        const response = await this.#send(JEV_ENDPOINT, {
           method: "POST",
           headers: { Authorization: `Bearer ${this.#key}`, "Content-Type": "application/json" },
           body: requestText,
@@ -490,10 +506,12 @@ export class JevTransport {
             ...facts(),
           };
         }
-        const responseText = await response.text();
+        const responseBytes = await response.arrayBuffer();
         signal.throwIfAborted();
+        let responseText = "";
         let body: unknown;
         try {
+          responseText = new TextDecoder("utf-8", { fatal: true }).decode(responseBytes);
           body = JSON.parse(responseText);
         } catch {
           return { outcome: "contract-error", error: new ContractError("Invalid response JSON."), responseText, ...facts() };

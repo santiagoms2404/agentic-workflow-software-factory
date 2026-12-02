@@ -50,7 +50,7 @@ interface ClaudeLine {
   session_id?: string;
   model?: string;
   timestamp?: string;
-  is_error?: boolean;
+  is_error?: unknown;
   result?: unknown;
   error?: unknown;
   api_error_status?: unknown;
@@ -458,6 +458,9 @@ export class ClaudeStreamDecoder {
    */
   #result(line: ClaudeLine, sequencer: EventSequencer): readonly NormalizedEvent[] {
     const at = providerAt(line);
+    if (typeof line.is_error !== "boolean") {
+      return sequencer.notice("unknown-provider-event", "the Claude CLI emitted a result without a boolean is_error", null, at);
+    }
     // A terminal carrying NO usage block is a provider that did not report —
     // which is not the same as a provider whose report could not be read, and
     // must not be accused of the second. An error result normally carries none
@@ -479,7 +482,7 @@ export class ClaudeStreamDecoder {
     // awaiting the exit inside the read loop, which is a shape change to
     // `parse` rather than a patch; until then this says "not reported" instead
     // of asserting a number.
-    if (line.is_error !== true) return [...out, ...sequencer.complete(null, at)];
+    if (!line.is_error) return [...out, ...sequencer.complete(null, at)];
 
     const message = errorMessageOf(line);
     if (QUOTA_SHAPED.test(message)) {

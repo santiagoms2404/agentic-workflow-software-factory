@@ -45,7 +45,7 @@ export const SHARD_SITES = {
     "core/src/adapters/pi-codex-stream.ts :: PiStreamDecoder.decode :: JSON.parse(text)",
     "core/src/adapters/pi-codex.ts :: readPiSessionFile :: JSON.parse(line)",
     "core/src/adapters/stub.ts :: StubAdapter.<computed> :: JSON.parse(text)",
-    "core/src/decision/jev-transport.ts :: JevTransport.ask :: JSON.parse(requestText)",
+    "core/src/decision/jev-transport.ts :: parseJevRequestBody :: JSON.parse(requestText)",
     "core/src/decision/jev-transport.ts :: JevTransport.ask :: JSON.parse(responseText)",
     "core/src/doctor/quota.ts :: quotaDiagnostics :: JSON.parse(text)",
     "core/src/quota/parse.ts :: parseQuotaReadout :: JSON.parse(rawText)",
