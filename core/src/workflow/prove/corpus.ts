@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { assertProvingGroundItem, type ProvingGroundItem } from "../../contracts/proving-ground.ts";
 import { ProveItemInvalid } from "./compile.ts";
+import { decodePersistenceUtf8 } from "../../persistence/record-bytes.ts";
+import { assertLosslessControlJson } from "../control-json.ts";
 
 // The frozen corpus as a reader sees it (W18 task 13): which items a checkout
 // holds, and one item with the patch it names. `awsf prove` reads an item
@@ -28,13 +30,15 @@ export function provingGroundItemIds(repository: string): string[] {
 }
 
 /** One item, validated, or `null` when the corpus holds no item by that id. */
-export function readProvingGroundItem(repository: string, itemId: string): ProvingGroundItem | null {
+export function readProvingGroundItem(repository: string, itemId: string,
+  io = { exists: existsSync, read: (path: string) => readFileSync(path) }): ProvingGroundItem | null {
   if (!ITEM_ID.test(itemId)) return null;
   const path = join(repository, PROVING_GROUND_DIR, `${itemId}.json`);
-  if (!existsSync(path)) return null;
+  if (!io.exists(path)) return null;
   let item: ProvingGroundItem;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+    const parsed: unknown = JSON.parse(decodePersistenceUtf8(io.read(path)));
+    assertLosslessControlJson(parsed);
     assertProvingGroundItem(parsed);
     item = parsed;
   } catch (error) {

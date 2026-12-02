@@ -83,18 +83,27 @@ export function encodeLaunchPayload(payload: LaunchPayload): string {
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }
 
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+function wireObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) &&
+    !Object.hasOwn(value, "__proto__") && !Object.hasOwn(value, "constructor");
+}
+
+function wireString(value: unknown): value is string {
+  return typeof value === "string" && !/[\0\uD800-\uDFFF]/u.test(value);
+}
+
 export function decodeLaunchPayload(encoded: string): LaunchPayload {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    parsed = JSON.parse(utf8.decode(Buffer.from(encoded, "base64url")));
   } catch (cause) {
     throw new PayloadInvalid("not base64url-encoded JSON", { cause });
   }
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new PayloadInvalid("not an object");
-  }
-  const value = parsed as Partial<LaunchPayload>;
-  if (typeof value.executable !== "string" || value.executable.length === 0) {
+  if (!wireObject(parsed)) throw new PayloadInvalid("not an object with a launch descriptor");
+  const value = parsed;
+  if (!wireString(value.executable) || value.executable.length === 0) {
     throw new PayloadInvalid("executable must be a non-empty string");
   }
   // Absolute only. `execve` does no PATH search, and a relative executable
@@ -102,7 +111,7 @@ export function decodeLaunchPayload(encoded: string): LaunchPayload {
   if (!value.executable.startsWith("/")) {
     throw new PayloadInvalid(`executable ${JSON.stringify(value.executable)} is not an absolute path`);
   }
-  if (!Array.isArray(value.argv) || value.argv.some((arg) => typeof arg !== "string")) {
+  if (!Array.isArray(value.argv) || value.argv.some((arg) => !wireString(arg))) {
     throw new PayloadInvalid("argv must be an array of strings");
   }
   return { executable: value.executable, argv: [...value.argv] };
@@ -155,23 +164,21 @@ export function parseIdentityLine(line: string): ProcessIdentity {
   } catch (cause) {
     throw new HandshakeFailed(`${JSON.stringify(line.slice(0, 120))} is not JSON`, { cause });
   }
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new HandshakeFailed("the identity line is not an object");
-  }
-  const value = parsed as Partial<ProcessIdentity>;
-  const positiveInt = (n: unknown): boolean => Number.isInteger(n) && (n as number) > 0;
+  if (!wireObject(parsed)) throw new HandshakeFailed("the identity line must be a record object carrying pid/pgid");
+  const value = parsed;
+  const positiveInt = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
   if (!positiveInt(value.pid) || !positiveInt(value.pgid)) {
     throw new HandshakeFailed(`pid/pgid must be positive integers, got ${JSON.stringify([value.pid, value.pgid])}`);
   }
-  if (value.startIdentity !== null && typeof value.startIdentity !== "string") {
-    throw new HandshakeFailed("startIdentity must be a string or null");
+  if (value.startIdentity !== null && (!wireString(value.startIdentity) || value.startIdentity === "" || value.startIdentity.includes("\uFFFD"))) {
+    throw new HandshakeFailed("startIdentity must be a non-empty, lossless string or null");
   }
-  if (typeof value.startIdentitySource !== "string" || value.startIdentitySource.length === 0) {
+  if (!wireString(value.startIdentitySource) || value.startIdentitySource.length === 0 || value.startIdentitySource.includes("\uFFFD")) {
     throw new HandshakeFailed("startIdentitySource must name how the identity was obtained");
   }
   return {
-    pid: value.pid as number,
-    pgid: value.pgid as number,
+    pid: value.pid,
+    pgid: value.pgid,
     startIdentity: value.startIdentity,
     startIdentitySource: value.startIdentitySource,
   };

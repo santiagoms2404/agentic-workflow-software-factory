@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { assertProvingGroundItem, assertReplayRecord } from "../../contracts/proving-ground.ts";
 import { runGit, systemGitRunner } from "../../git/changes.ts";
+import { decodePersistenceUtf8 } from "../../persistence/record-bytes.ts";
+import { assertLosslessControlJson } from "../control-json.ts";
 import { compileProve, ProveItemInvalid, type ProveCompileConfig, type ProveRecipe } from "./compile.ts";
 import { PROVING_GROUND_DIR } from "./corpus.ts";
 
@@ -30,7 +32,8 @@ export interface ReplayAttempt {
 }
 
 /** Compiles the recipe an attempt's recorded replay names, or refuses when any byte moved. */
-export async function bindProveRecipe(attempt: ReplayAttempt, config: ProveCompileConfig): Promise<ProveRecipe> {
+export async function bindProveRecipe(attempt: ReplayAttempt, config: ProveCompileConfig,
+  io = { read: (path: string) => readFile(path), git: systemGitRunner }): Promise<ProveRecipe> {
   const replay = attempt.replay;
   try {
     assertReplayRecord(replay);
@@ -38,10 +41,11 @@ export async function bindProveRecipe(attempt: ReplayAttempt, config: ProveCompi
     throw new ReplayBindingRefused(error instanceof Error ? error.message : String(error));
   }
   const itemPath = `${PROVING_GROUND_DIR}/${replay.itemId}.json`;
-  const raw = await readFile(join(attempt.repository, itemPath), "utf8");
+  const raw = await io.read(join(attempt.repository, itemPath));
   let item: unknown;
   try {
-    item = JSON.parse(raw);
+    item = JSON.parse(decodePersistenceUtf8(raw));
+    assertLosslessControlJson(item);
   } catch (error) {
     // Refused with the item's path, as the corpus reader does for the same file (B6-27).
     throw new ProveItemInvalid(`${itemPath}: ${error instanceof Error ? error.message : String(error)}`);
@@ -52,7 +56,7 @@ export async function bindProveRecipe(attempt: ReplayAttempt, config: ProveCompi
     throw new ProveItemInvalid(error instanceof Error ? error.message : String(error));
   }
   const patchPath = item.kind === "review" ? item.seed.patch : null;
-  const patch = patchPath === null ? null : new Uint8Array(await readFile(join(attempt.repository, patchPath)));
+  const patch = patchPath === null ? null : new Uint8Array(await io.read(join(attempt.repository, patchPath)));
   const recipe = compileProve({ item, patch }, replay.arm, config);
 
   if (recipe.itemId !== replay.itemId) throw new ReplayBindingRefused(`${itemPath} holds item ${item.id}`);
@@ -72,7 +76,7 @@ export async function bindProveRecipe(attempt: ReplayAttempt, config: ProveCompi
   // The worktree starts at the pinned base. A base that already holds the item
   // or its patch hands the reviewer the answer key (T11 C1).
   const answerKey = [itemPath, ...(patchPath === null ? [] : [patchPath])];
-  const present = runGit(systemGitRunner(attempt.repository), ["ls-tree", "--name-only", replay.baseSha, "--", ...answerKey]).trim();
+  const present = runGit(io.git(attempt.repository), ["ls-tree", "--name-only", replay.baseSha, "--", ...answerKey]).trim();
   if (present.length > 0) {
     throw new ReplayBindingRefused(`base ${replay.baseSha} already contains ${present.split("\n").join(", ")}, so its worktree would hold the answer key`);
   }

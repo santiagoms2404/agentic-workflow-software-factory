@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { AttemptLock } from "../persistence/attempt-lock.ts";
+import { decodePersistenceUtf8, isPersistenceObject, isPositiveSafeSequence } from "../persistence/record-bytes.ts";
 import { createHostPort } from "./process-controller.ts";
 import { runSystemCommand } from "./transport-broker.ts";
 
@@ -29,15 +30,25 @@ async function writeLease(directory: string, lease: Holder): Promise<void> {
   }
 }
 
-async function holder(directory: string): Promise<Holder | null> {
-  try {
-    const path = pathFor(directory);
-    const info = await lstat(path);
-    if (!info.isFile() || info.isSymbolicLink() || (process.platform !== "win32" && (info.mode & 0o077) !== 0) || (process.platform !== "win32" && info.nlink !== 1) || (process.getuid !== undefined && info.uid !== process.getuid())) throw new Error("unsafe execution lease");
-    const value = JSON.parse(await readFile(path, "utf8")) as Holder;
-    if (!Number.isSafeInteger(value.pid) || value.pid < 1 || typeof value.id !== "string" || !value.id || typeof value.startIdentity !== "string" || !value.startIdentity) throw new Error("ambiguous execution lease");
-    return value;
-  } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
+async function readLease(path: string): Promise<Buffer> {
+  const info = await lstat(path);
+  if (!info.isFile() || info.isSymbolicLink() || (process.platform !== "win32" && (info.mode & 0o077) !== 0) || (process.platform !== "win32" && info.nlink !== 1) || (process.getuid !== undefined && info.uid !== process.getuid())) throw new Error("unsafe execution lease");
+  return readFile(path);
+}
+
+function isLeaseIdentity(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && !/[\0\r\n\uD800-\uDFFF]/u.test(value);
+}
+
+async function holder(directory: string, read: typeof readLease = readLease): Promise<Holder | null> {
+  let bytes: Buffer;
+  try { bytes = await read(pathFor(directory)); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
+  let value: unknown;
+  try { value = JSON.parse(decodePersistenceUtf8(bytes)); }
+  catch (cause) { throw new Error("ambiguous execution lease", { cause }); }
+  if (!isPersistenceObject(value) || !isPositiveSafeSequence(value.pid) || !isLeaseIdentity(value.id) || !isLeaseIdentity(value.startIdentity)) throw new Error("ambiguous execution lease");
+  return { id: value.id, pid: value.pid, startIdentity: value.startIdentity };
 }
 /**
  * THIS process holds the attempt's execution lease, right now.
@@ -81,10 +92,13 @@ export function assertControllerSettled(controller: { pid: number; startIdentity
   }
 }
 
-export async function assertNoExecutionController(directory: string): Promise<void> {
-  const old = await holder(directory);
+const controllerCensus = () => createHostPort({ command: runSystemCommand }).census();
+
+export async function assertNoExecutionController(directory: string,
+  io = { read: readLease, census: controllerCensus }): Promise<void> {
+  const old = await holder(directory, io.read);
   if (old === null) return;
-  const rows = createHostPort({ command: runSystemCommand }).census();
+  const rows = io.census();
   const live = rows.find(row => row.pid === old.pid && row.alive);
   if (live !== undefined && (live.startIdentity === null || live.startIdentity === old.startIdentity)) throw new Error("attempt already has a live or unknown execution controller");
 }

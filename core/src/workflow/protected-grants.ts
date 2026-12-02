@@ -10,10 +10,10 @@ import { assertProtectedGrant, assertProtectedConsumption, assertProtectedCandid
 import { protectedWriteContext, type ProtectedFilesCapability } from "../contracts/protected-capability.ts";
 import { assertProtectedLockWitness, type ProtectedLockWitness } from "../git/protected-lock.ts";
 import { runGit, assertClean } from "../git/changes.ts";
+import { isPersistenceObject } from "../persistence/record-bytes.ts";
 import { protectedTreeDelta, protectedContentDeltas } from "../git/protected-delta.ts";
-import { matchesPathGlob } from "../policy/path-policy.ts";
+import { matchesPathGlob, validatePathPolicy } from "../policy/path-policy.ts";
 import { captureProtectedBaselines, verifyProtectedFilesystem, treeFile, protectedReadOnlyGit, protectedBlobId, readProtectedContent } from "./protected-files.ts";
-import type { AwsfConfig } from "../config/schema.ts";
 import { resolveExecutable } from "../execution/transport-broker.ts";
 
 export interface ProtectedState {
@@ -121,21 +121,56 @@ export function prepareProtectedConsumption(attemptDir: string, subject: Protect
   if (recoveryDigest(captureProtectedBaselines(subject.worktree, subject.preWriteHeadSha, grant.files.map(file => file.path))) !== recoveryDigest(grant.files)) throw new Error("protected baseline changed before consumption");
   return { id: randomUUID(), grantId: grant.id, grantDigest: grant.digest, generationId: grant.generationId, operationId, reservationId, phaseKey: subject.phaseKey, phaseOrdinal: subject.phaseOrdinal };
 }
-export async function verifyConsumedProtectedGrant(input: { attemptDir: string; subject: ProtectedGrantSubject; operationId: string; reservationId: string }) {
-  const state = readProtectedState(input.attemptDir);
+function stringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(authorityString);
+}
+
+function authorityString(value: unknown): value is string {
+  // The journal caller already supplies text; a replacement character cannot prove the original spelling.
+  return typeof value === "string" && value.length > 0 && !/[\0\r\n\uD800-\uDFFF\uFFFD]/u.test(value);
+}
+
+/** Only these snapshot fields participate in protected tree comparisons. */
+export function requireProtectedPaths(value: unknown): string[] {
+  if (!isPersistenceObject(value) || !isPersistenceObject(value.policy) || !stringList(value.policy.protected_paths)) {
+    throw new Error("invalid protected configuration snapshot");
+  }
+  const paths = value.policy.protected_paths;
+  validatePathPolicy({ writes: [], protectedPaths: paths });
+  return paths;
+}
+
+function requireWritingRole(value: unknown, name: string) {
+  if (!isPersistenceObject(value) || !Array.isArray(value.agents)) throw new Error("invalid protected configuration snapshot");
+  const matches = value.agents.filter((role: unknown) => isPersistenceObject(role) && role.name === name);
+  const role: unknown = matches[0];
+  if (matches.length !== 1 || !isPersistenceObject(role) || !stringList(role.writes) || role.writes.length === 0 ||
+      !isPersistenceObject(role.tools) || !authorityString(role.tools.profile) || !stringList(role.tools.allow)) {
+    throw new Error("protected grant has no original writing role");
+  }
+  return { profile: role.tools.profile, tools: [...role.tools.allow], writes: [...role.writes] };
+}
+
+function verifyActivationBaseline(grant: ProtectedGrant): void {
+  verifyProtectedFilesystem(grant, false);
+  assertClean(grant.subject.worktree, "before", protectedReadOnlyGit(grant.subject.worktree));
+  if (recoveryDigest(captureProtectedBaselines(grant.subject.worktree, grant.subject.preWriteHeadSha, grant.files.map(file => file.path))) !== recoveryDigest(grant.files)) throw new Error("protected activation baseline changed");
+}
+
+export async function verifyConsumedProtectedGrant(input: { attemptDir: string; subject: ProtectedGrantSubject; operationId: string; reservationId: string },
+  io = { readState: readProtectedState, verifyBaseline: verifyActivationBaseline }) {
+  const state = io.readState(input.attemptDir);
   const grant = state.grants.find(value => value.subject.phaseKey === input.subject.phaseKey);
   const consumption = state.consumptions.find(value => value.grantId === grant?.id);
   if (grant === undefined || consumption === undefined || state.bindings.some(value => value.consumptionId === consumption.id) ||
       recoveryDigest(grant.subject) !== recoveryDigest(input.subject) || state.status.activeOperation !== input.operationId ||
       consumption.operationId !== input.operationId || consumption.reservationId !== input.reservationId || state.status.budget.callsReserved < 1) throw new Error("protected launch lacks its exact unused activation");
-  verifyProtectedFilesystem(grant, false);
-  assertClean(grant.subject.worktree, "before", protectedReadOnlyGit(grant.subject.worktree));
-  if (recoveryDigest(captureProtectedBaselines(grant.subject.worktree, grant.subject.preWriteHeadSha, grant.files.map(file => file.path))) !== recoveryDigest(grant.files)) throw new Error("protected activation baseline changed");
-  const config = JSON.parse(state.status.configSnapshotJson) as AwsfConfig;
-  const role = config.agents.find(agent => agent.name === grant.subject.phaseKey);
-  if (role === undefined || role.writes.length === 0) throw new Error("protected grant has no original writing role");
-  return freeze({ grant: structuredClone(grant), consumption: structuredClone(consumption),
-    policy: { profile: role.tools.profile, tools: [...role.tools.allow], writes: [...role.writes], protectedPaths: [...config.policy.protected_paths] } });
+  const config: unknown = JSON.parse(state.status.configSnapshotJson);
+  const protectedPaths = requireProtectedPaths(config);
+  const role = requireWritingRole(config, grant.subject.phaseKey);
+  validatePathPolicy({ writes: role.writes, protectedPaths });
+  io.verifyBaseline(grant);
+  return freeze({ grant: structuredClone(grant), consumption: structuredClone(consumption), policy: { ...role, protectedPaths } });
 }
 export function assertProtectedOutput(capability: ProtectedFilesCapability, worktree: string): void {
   const context = protectedWriteContext(capability);
@@ -170,12 +205,13 @@ export function assertProtectedExecutionProof(state: ProtectedState, consumption
       spent?.type !== "process" || spent.record.runId !== completion.record.runId || recoveryDigest(spent.record) !== recoveryDigest(completion.record)) throw new Error("protected candidate lacks its original spent OS-enforced execution proof");
 }
 
-export function inspectProtectedCandidate(attemptDir: string, candidateSha: string, pendingConsumptionId?: string) {
-  const state = readProtectedState(attemptDir);
+export function inspectProtectedCandidate(attemptDir: string, candidateSha: string, pendingConsumptionId?: string,
+  io = { readState: readProtectedState, git: protectedReadOnlyGit }) {
+  const state = io.readState(attemptDir);
   if (state.consumptions.some(consumption => consumption.id !== pendingConsumptionId && !state.bindings.some(binding => binding.consumptionId === consumption.id))) throw new Error("protected generation has an unfinished candidate binding");
   if (state.status.baseSha === null || state.status.worktree === null) throw new Error("protected candidate has no pinned base or worktree");
-  const git = protectedReadOnlyGit(state.status.worktree);
-  const config = JSON.parse(state.status.configSnapshotJson) as AwsfConfig;
+  const protectedPaths = requireProtectedPaths(JSON.parse(state.status.configSnapshotJson));
+  const git = io.git(state.status.worktree);
   const expected = new Map<string, ProtectedBlobDelta>();
   for (const binding of state.bindings) {
     const grant = state.grants.find(value => value.id === binding.grantId)!;
@@ -183,7 +219,7 @@ export function inspectProtectedCandidate(attemptDir: string, candidateSha: stri
     const parents = runGit(git, ["rev-list", "--parents", "-n", "1", binding.candidateSha]).trim().split(" ");
     if (parents.length !== 2 || parents[1] !== binding.parentSha || runGit(git, ["rev-parse", `${binding.candidateSha}^{tree}`]).trim() !== binding.treeSha ||
         git(["merge-base", "--is-ancestor", binding.candidateSha, candidateSha]).status !== 0) throw new Error("protected candidate ancestry, parent or tree changed");
-    const rows = protectedTreeDelta(git, binding.parentSha, binding.treeSha).filter(row => config.policy.protected_paths.some(glob => matchesPathGlob(row.path, glob, false)));
+    const rows = protectedTreeDelta(git, binding.parentSha, binding.treeSha).filter(row => protectedPaths.some(glob => matchesPathGlob(row.path, glob, false)));
     const actual = protectedContentDeltas(rows, grant.files);
     if (recoveryDigest(actual) !== recoveryDigest(binding.deltas)) throw new Error("protected bound blob delta changed");
     for (const delta of actual) {
@@ -192,7 +228,7 @@ export function inspectProtectedCandidate(attemptDir: string, candidateSha: stri
       expected.set(delta.path, { ...delta, beforeBlob: previous === undefined ? delta.beforeBlob : previous.beforeBlob, beforeMode: previous === undefined ? delta.beforeMode : previous.beforeMode });
     }
   }
-  const cumulative = protectedTreeDelta(git, state.status.baseSha, candidateSha).filter(row => config.policy.protected_paths.some(glob => matchesPathGlob(row.path, glob, false)));
+  const cumulative = protectedTreeDelta(git, state.status.baseSha, candidateSha).filter(row => protectedPaths.some(glob => matchesPathGlob(row.path, glob, false)));
   for (const row of cumulative) {
     const delta = expected.get(row.path);
     if (delta === undefined || row.beforeBlob !== (delta.beforeBlob ?? "0".repeat(40)) || row.beforeMode !== (delta.beforeMode ?? "000000") || row.afterBlob !== delta.afterBlob || row.afterMode !== delta.afterMode) throw new Error("cumulative candidate contains an unbound protected change");

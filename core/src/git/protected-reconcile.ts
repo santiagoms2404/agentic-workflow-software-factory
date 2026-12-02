@@ -3,12 +3,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { recoveryDigest } from "../contracts/phase-recovery.ts";
 import type { ProtectedCandidateBinding, ProtectedGrant, ProtectedGrantConsumption } from "../contracts/protected-grant.ts";
-import type { AwsfConfig } from "../config/schema.ts";
 import { runGit, systemGitRunner } from "./changes.ts";
 import { protectedContentDeltas, protectedTreeDelta } from "./protected-delta.ts";
 import { matchesPathGlob } from "../policy/path-policy.ts";
 import { protectedBlobId, protectedReadOnlyGit, readProtectedContent, verifyProtectedFilesystem } from "../workflow/protected-files.ts";
-import { assertProtectedExecutionProof, type ProtectedState } from "../workflow/protected-grants.ts";
+import { assertProtectedExecutionProof, requireProtectedPaths, type ProtectedState } from "../workflow/protected-grants.ts";
 import { assertControllerSettled, ownExecutionLease, type Holder } from "../execution/operation-lease.ts";
 import { assertOwnedRegular, assertPrivateDirectory, assertProtectedLockWitness, assertWitnessedLockAtMutationBoundary, captureLockWitness,
   descriptorDigest, lockIdentityDrift, lockIdentityOf, readOwnedRegularFile, type ProtectedLockWitness } from "./protected-lock.ts";
@@ -146,10 +145,14 @@ export function protectedEffectContext(state: ProtectedState, intent: ProtectedC
  * granted paths' own content. A state it cannot name exactly is refused, and a
  * refusal authorizes nothing.
  */
-export function inspectProtectedPublication(state: ProtectedState, intent: ProtectedCommitIntent): ProtectedPublication {
-  const context = protectedEffectContext(state, intent);
+export function inspectProtectedPublication(state: ProtectedState, intent: ProtectedCommitIntent,
+  io = { context: protectedEffectContext, git: protectedReadOnlyGit, readIndex: readOwnedRegularFile }): ProtectedPublication {
+  let protectedPaths: string[];
+  try { protectedPaths = requireProtectedPaths(JSON.parse(state.status.configSnapshotJson)); }
+  catch { return refuse("invalid protected configuration snapshot"); }
+  const context = io.context(state, intent);
   const { binding, grant, root } = context;
-  const git = protectedReadOnlyGit(root);
+  const git = io.git(root);
   if (git(["cat-file", "-e", `${binding.candidateSha}^{commit}`]).status !== 0) {
     return refuse("the recorded candidate is not a commit object in this repository");
   }
@@ -157,9 +160,8 @@ export function inspectProtectedPublication(state: ProtectedState, intent: Prote
   if (parents.length !== 1 || parents[0] !== binding.parentSha) return refuse("the recorded candidate does not have the granted pre-write HEAD as its only parent");
   if (runGit(git, ["rev-parse", `${binding.candidateSha}^{tree}`]).trim() !== binding.treeSha) return refuse("the recorded candidate carries a different tree than its intent");
 
-  const config = JSON.parse(state.status.configSnapshotJson) as AwsfConfig;
   const rows = protectedTreeDelta(git, binding.parentSha, binding.treeSha)
-    .filter(row => config.policy.protected_paths.some(glob => matchesPathGlob(row.path, glob, false)));
+    .filter(row => protectedPaths.some(glob => matchesPathGlob(row.path, glob, false)));
   if (recoveryDigest(protectedContentDeltas(rows, grant.files)) !== recoveryDigest(binding.deltas)) {
     return refuse("the recorded candidate's protected delta differs from its intent");
   }
@@ -175,7 +177,7 @@ export function inspectProtectedPublication(state: ProtectedState, intent: Prote
   }
 
   const head = runGit(git, ["rev-parse", "HEAD"]).trim();
-  const index = sha256(readOwnedRegularFile(context.indexPath, "the Git index", "inherited"));
+  const index = sha256(io.readIndex(context.indexPath, "the Git index", "inherited"));
   if (head === binding.parentSha && index === intent.beforeIndexDigest) return Object.freeze({ outcome: "unpublished" as const, candidateSha: binding.candidateSha });
   if (head === binding.candidateSha && index === intent.beforeIndexDigest) return Object.freeze({ outcome: "head-published" as const, candidateSha: binding.candidateSha });
   if (head === binding.candidateSha && index === intent.stagedIndexDigest) return Object.freeze({ outcome: "published" as const, candidateSha: binding.candidateSha });

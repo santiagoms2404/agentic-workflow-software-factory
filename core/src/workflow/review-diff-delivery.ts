@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmod, lstat, mkdir, readFile, realpath, readdir, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { isContainedRelativePath } from "../persistence/path-containment.ts";
+import { decodePersistenceUtf8, isPersistenceObject } from "../persistence/record-bytes.ts";
 import type { ReviewContext, ReviewDiffDelivery } from "../contracts/review-context.ts";
 import type { DiffFileSection } from "../gates/review-diff.ts";
 
@@ -67,38 +68,47 @@ async function immutableFile(path: string, text: string): Promise<void> {
   await chmod(path, 0o400);
 }
 
+const reviewDeliveryIO = {
+  directory: safeDirectory, read: (path: string) => readFile(path), write: immutableFile,
+  list: (path: string) => readdir(path), token: () => randomBytes(32).toString("hex"),
+};
+
 /** The order and bytes are Git's, not reconstructed headers or hunk text. */
 export async function deliverReviewDiff(location: ReviewDeliveryLocation, whole: string,
-  sections: readonly DiffFileSection[], omitted: readonly string[], partial: readonly string[]): Promise<ReviewDiffDelivery> {
+  sections: readonly DiffFileSection[], omitted: readonly string[], partial: readonly string[],
+  io = reviewDeliveryIO): Promise<ReviewDiffDelivery> {
   // JS path sorting need not be Git's byte sorting. Locate whole, exact sections,
   // then prove concatenation; any mismatch refuses before GO rather than losing bytes.
   const ordered = [...sections].sort((a, b) => whole.indexOf(a.text) - whole.indexOf(b.text));
   if (ordered.some(section => section.text.length === 0) || ordered.map(section => section.text).join("") !== whole) {
     throw new Error("per-path review diff does not reproduce the full diff");
   }
-  const directory = await safeDirectory(location);
+  const directory = await io.directory(location);
   const files = ordered.map((section, index) => ({ path: section.path,
     file: `${String(index + 1).padStart(6, "0")}.diff`, bytes: Buffer.byteLength(section.text, "utf8"),
     inlineOmitted: omitted.includes(section.path), inlineTruncated: partial.includes(section.path) && !omitted.includes(section.path) }));
-  const writes = await Promise.allSettled(ordered.map((section, index) => immutableFile(join(directory, files[index]!.file), section.text)));
+  const writes = await Promise.allSettled(ordered.map((section, index) => io.write(join(directory, files[index]!.file), section.text)));
   const failedWrite = writes.find((result) => result.status === "rejected");
   if (failedWrite?.status === "rejected") throw failedWrite.reason;
   const indexFile = "index.json";
-  let token = randomBytes(32).toString("hex");
+  const diffSha256 = digest(whole);
+  let token: string | undefined;
   try {
-    const retained = JSON.parse(await readFile(join(directory, indexFile), "utf8")) as { token?: unknown };
-    if (typeof retained?.token === "string" && /^[a-f0-9]{64}$/.test(retained.token)) {
+    const retained: unknown = JSON.parse(decodePersistenceUtf8(await io.read(join(directory, indexFile))));
+    if (isPersistenceObject(retained) && retained.schema === "awsf.review-diff-index/v1" && retained.diffSha256 === diffSha256 &&
+        JSON.stringify(retained.files) === JSON.stringify(files) && typeof retained.token === "string" && /^[a-f0-9]{64}$/u.test(retained.token)) {
       token = retained.token;
     }
   } catch {
     // Missing, truncated, or invalid index.json recovers with a fresh token.
   }
+  token ??= io.token();
   // The token lives ONLY in the delivered index. Neither prompt nor envelope
   // repeats it; indexSha256 binds the exact index without disclosing its token.
-  const indexText = `${JSON.stringify({ schema: "awsf.review-diff-index/v1", diffSha256: digest(whole), token, files }, null, 2)}\n`;
-  await immutableFile(join(directory, indexFile), indexText);
+  const indexText = `${JSON.stringify({ schema: "awsf.review-diff-index/v1", diffSha256, token, files }, null, 2)}\n`;
+  await io.write(join(directory, indexFile), indexText);
   const expected = new Set([indexFile, ...files.map(file => file.file)]);
-  if ((await readdir(directory)).some(name => !expected.has(name))) throw new Error("unexpected review delivery file");
+  if ((await io.list(directory)).some(name => !expected.has(name))) throw new Error("unexpected review delivery file");
   return { directory, indexFile, indexSha256: digest(indexText), files };
 }
 

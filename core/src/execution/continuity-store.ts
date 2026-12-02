@@ -33,7 +33,10 @@ import {
   type InterruptedTurnCheckpoint, type TurnCheckpointReference,
 } from "../contracts/interrupted-turn.ts";
 
-const { readFile } = fs;
+import { decodePersistenceUtf8, isPersistenceObject } from "../persistence/record-bytes.ts";
+
+const readBytes = (path: string): Promise<Buffer> => fs.readFile(path);
+const isLocator = (value: unknown): value is string => typeof value === "string" && value.length > 0 && !/[\0\uD800-\uDFFF]/u.test(value);
 
 export const CONTINUITY_SCHEMA = "awsf.continuity/v1";
 
@@ -107,6 +110,7 @@ export interface ContinuityStoreOptions {
    */
   readonly newSessionId?: () => string;
   readonly now?: () => string;
+  readonly readMirror?: (path: string) => Promise<Buffer>;
 }
 
 /**
@@ -120,6 +124,7 @@ export class ContinuityStore {
   readonly #path: string;
   readonly #newSessionId: () => string;
   readonly #now: () => string;
+  readonly #readMirror: (path: string) => Promise<Buffer>;
   readonly #records = new Map<string, ContinuityRecord>();
   #flushChain: Promise<unknown> = Promise.resolve();
 
@@ -127,43 +132,39 @@ export class ContinuityStore {
     this.#path = options.path;
     this.#newSessionId = options.newSessionId ?? randomUUID;
     this.#now = options.now ?? ((): string => new Date().toISOString());
+    this.#readMirror = options.readMirror ?? readBytes;
   }
 
   /** A missing file is a fresh store; an existing mirror that cannot be trusted must not be overwritten. */
   async load(): Promise<void> {
-    let text: string;
+    let bytes: Buffer;
     try {
-      text = await readFile(this.#path, "utf8");
+      bytes = await this.#readMirror(this.#path);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
       throw new ContinuityStoreUnavailable("the existing private mirror could not be read");
     }
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text);
+      parsed = JSON.parse(decodePersistenceUtf8(bytes));
     } catch {
       throw new ContinuityStoreUnavailable("the existing private mirror is not valid JSON");
     }
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      throw new ContinuityStoreUnavailable("the existing private mirror has an unsupported schema");
-    }
-    const file = parsed as Partial<ContinuityFile>;
-    if (file.schema !== CONTINUITY_SCHEMA || typeof file.records !== "object" || file.records === null || Array.isArray(file.records)) {
+    if (!isPersistenceObject(parsed) || parsed.schema !== CONTINUITY_SCHEMA || !isPersistenceObject(parsed.records)) {
       throw new ContinuityStoreUnavailable("the existing private mirror has an unsupported schema");
     }
     const loaded = new Map<string, ContinuityRecord>();
-    for (const [handle, value] of Object.entries(file.records)) {
-      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    for (const [handle, value] of Object.entries(parsed.records)) {
+      if (!isPersistenceObject(value)) {
         throw new ContinuityStoreUnavailable("the existing private mirror contains an invalid conversation");
       }
-      const record = value as ContinuityRecord;
-      if (typeof record.phaseId !== "string" || record.handle !== handle || record.handle !== continuityHandle(record.phaseId) ||
-          typeof record.adapter !== "string" || typeof record.provider !== "string" || typeof record.model !== "string" ||
-          typeof record.providerSessionId !== "string" || (record.storeDir !== null && typeof record.storeDir !== "string") ||
-          typeof record.openedAt !== "string" || !Number.isSafeInteger(record.turns) || record.turns < 0) {
+      const { phaseId, adapter, provider, model, providerSessionId, storeDir, openedAt, turns } = value;
+      if (!isLocator(phaseId) || value.handle !== handle || handle !== continuityHandle(phaseId) ||
+          !isLocator(adapter) || !isLocator(provider) || !isLocator(model) || !isLocator(providerSessionId) ||
+          (storeDir !== null && !isLocator(storeDir)) || !isLocator(openedAt) || typeof turns !== "number" || !Number.isSafeInteger(turns) || turns < 0) {
         throw new ContinuityStoreUnavailable("the existing private mirror contains an invalid conversation");
       }
-      loaded.set(handle, record);
+      loaded.set(handle, { handle, phaseId, adapter, provider, model, providerSessionId, storeDir, openedAt, turns });
     }
     for (const [handle, record] of loaded) this.#records.set(handle, record);
   }
@@ -354,13 +355,13 @@ async function privateDirectory(path: string, create: boolean): Promise<void> {
   if ((uid !== null && stat.uid !== uid) || (process.platform !== "win32" && (stat.mode & 0o777) !== CONTINUITY_DIR_MODE)) return privateFailure();
 }
 
-async function privateBytes(path: string): Promise<string> {
+async function privateBytes(path: string): Promise<Buffer> {
   const handle = await fs.open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const stat = await handle.stat();
     const uid = ownerUid();
     if (!stat.isFile() || (process.platform !== "win32" && stat.nlink !== 1) || (uid !== null && stat.uid !== uid) || (process.platform !== "win32" && (stat.mode & 0o777) !== CONTINUITY_FILE_MODE) || stat.size > MAX_CHECKPOINT_BYTES) return privateFailure();
-    return await handle.readFile("utf8");
+    return await handle.readFile();
   } finally { await handle.close(); }
 }
 
@@ -391,6 +392,12 @@ async function writePrivateAtomic(path: string, text: string): Promise<void> {
   await syncDirectory(directory);
 }
 
+async function readGeneration(root: string, directory: string, generation: number): Promise<Buffer> {
+  await privateDirectory(root, false);
+  await privateDirectory(directory, false);
+  return privateBytes(join(directory, `${generation}.json`));
+}
+
 function originalBinding(checkpoint: InterruptedTurnCheckpoint): string {
   const { effectiveInputDigest: _effective, ownerAmendmentDigest: _amendment, ...original } = checkpoint.binding;
   return continuityDigest(original);
@@ -404,9 +411,12 @@ function originalBinding(checkpoint: InterruptedTurnCheckpoint): string {
 export class InterruptedTurnStore {
   readonly #root: string;
 
-  constructor(root: string) {
+  readonly #readGeneration: typeof readGeneration;
+
+  constructor(root: string, readCheckpoint: typeof readGeneration = readGeneration) {
     if (!isAbsolute(root) || resolve(root) !== root) privateFailure();
     this.#root = root;
+    this.#readGeneration = readCheckpoint;
   }
 
   #directory(logicalTurnId: string): string {
@@ -418,12 +428,12 @@ export class InterruptedTurnStore {
       if (reference.schema !== "awsf.turn-checkpoint-ref/v1" || !Number.isSafeInteger(reference.generation) || reference.generation < 1 ||
           !/^[a-f0-9]{64}$/.test(reference.digest) || !/^[a-f0-9]{64}$/.test(reference.bindingDigest) || typeof reference.logicalTurnId !== "string") return privateFailure();
       const directory = this.#directory(reference.logicalTurnId);
-      await privateDirectory(this.#root, false);
-      await privateDirectory(directory, false);
-      const text = await privateBytes(join(directory, `${reference.generation}.json`));
+      const text = decodePersistenceUtf8(await this.#readGeneration(this.#root, directory, reference.generation));
       const checkpoint: unknown = JSON.parse(text);
       assertTurnCheckpoint(checkpoint);
-      if (sha256(text) !== reference.digest || continuityDigest(checkpoint.binding) !== reference.bindingDigest ||
+      if (!Number.isSafeInteger(checkpoint.output.nextSequence) || !Number.isSafeInteger(checkpoint.binding.phaseOrdinal) ||
+          !Number.isSafeInteger(checkpoint.binding.correctionRound) || !isLocator(checkpoint.binding.logicalTurnId) ||
+          sha256(text) !== reference.digest || continuityDigest(checkpoint.binding) !== reference.bindingDigest ||
           checkpoint.binding.logicalTurnId !== reference.logicalTurnId || checkpoint.generation !== reference.generation) return privateFailure();
       return checkpoint;
     } catch (error) {

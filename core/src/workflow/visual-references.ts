@@ -42,6 +42,7 @@ import {
 } from "../contracts/visual-references.ts";
 import { systemGitRunner, type GitRunner } from "../git/changes.ts";
 import { journalFilePath } from "../persistence/platform-paths.ts";
+import { decodePersistenceUtf8, isPersistenceObject } from "../persistence/record-bytes.ts";
 import { normalizeRepositoryPath } from "../policy/path-policy.ts";
 import { ImageDecodeFailure, inspectImage } from "./visual-image.ts";
 import { protectedBlobId } from "./protected-files.ts";
@@ -176,7 +177,9 @@ async function readContained(root: string, path: string, maxBytes: number, label
 
 function parseJson(bytes: Buffer, code: VisualRefusalCode, label: string): unknown {
   try {
-    return JSON.parse(bytes.toString("utf8"));
+    const value: unknown = JSON.parse(decodePersistenceUtf8(bytes));
+    if (!isPersistenceObject(value)) throw new Error("expected a record object");
+    return value;
   } catch (error) {
     return refuse(code, `${label} is not JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -207,6 +210,18 @@ export interface VerifyVisualReferencesOptions {
   /** Previously host-verified facts may be reused only when the exact image bytes still match. */
   readonly previousBound?: VisualReferencesBound;
   readonly git?: (root: string) => GitRunner;
+  readonly read?: typeof readContained;
+  readonly resolveRoot?: typeof resolveVisualRoot;
+}
+
+async function resolveVisualRoot(path: string): Promise<string> {
+  const root = await realpath(path);
+  if (!(await stat(root)).isDirectory()) refuse("root-invalid", "the reference root is not a directory");
+  return root;
+}
+
+function isVisualBound(value: unknown): value is VisualReferencesBound {
+  return Value.Check(VisualReferencesBoundSchema, value);
 }
 
 /**
@@ -224,14 +239,14 @@ export async function verifyVisualReferences(binding: VisualReferenceBinding,
   }
   let root: string;
   try {
-    root = await realpath(binding.root);
-    if (!(await stat(root)).isDirectory()) refuse("root-invalid", "the reference root is not a directory");
+    root = await (options.resolveRoot ?? resolveVisualRoot)(binding.root);
   } catch (error) {
     if (error instanceof VisualReferenceRefused) throw error;
     return refuse("root-invalid", `the reference root cannot be resolved: ${(error as Error).message}`);
   }
+  const read = options.read ?? readContained;
   const indexPath = relativePath(binding.index, "binding-invalid", "index");
-  const indexBytes = await readContained(root, indexPath, VISUAL_REFERENCE_LIMITS.maxIndexBytes, "index").catch((error: unknown) => {
+  const indexBytes = await read(root, indexPath, VISUAL_REFERENCE_LIMITS.maxIndexBytes, "index").catch((error: unknown) => {
     if (error instanceof VisualReferenceRefused && error.code === "image-missing") refuse("index-invalid", error.message);
     throw error;
   });
@@ -242,7 +257,7 @@ export async function verifyVisualReferences(binding: VisualReferenceBinding,
   const repeated = frameIds.filter((id, position) => frameIds.indexOf(id) !== position);
   if (repeated.length > 0) refuse("index-invalid", `the index repeats frame ids: ${[...new Set(repeated)].join(", ")}`);
 
-  const digestsBytes = await readContained(root, relativePath(binding.digests, "binding-invalid", "digests"),
+  const digestsBytes = await read(root, relativePath(binding.digests, "binding-invalid", "digests"),
     VISUAL_REFERENCE_LIMITS.maxDigestsBytes, "digests").catch((error: unknown) => {
     if (error instanceof VisualReferenceRefused && error.code === "image-missing") refuse("digests-invalid", error.message);
     throw error;
@@ -267,12 +282,13 @@ export async function verifyVisualReferences(binding: VisualReferenceBinding,
   const frames: BoundVisualFrame[] = [];
   const images = new Map<string, Buffer>();
   const previousBound = options.previousBound;
-  const reusableFrames = previousBound !== undefined && Value.Check(VisualReferencesBoundSchema, previousBound) &&
+  const reusableFrames = previousBound !== undefined && isVisualBound(previousBound) &&
     previousBound.bindingDigest === visualBindingDigest(binding) ? previousBound.frames : [];
   for (const id of selected) {
     const entry = index.frames.find((frame) => frame.id === id);
     if (entry === undefined) refuse("frame-unknown", `frame ${JSON.stringify(id)} is not in the index`);
-    const bytes = await readContained(root, relativePath(entry.image, "path-escape", `frame ${id} image`), VISUAL_REFERENCE_LIMITS.maxImageBytes, `frame ${id} image`);
+    if (/[\uD800-\uDFFF]/u.test(entry.image)) refuse("path-escape", `frame ${id} image path contains an unpaired surrogate`);
+    const bytes = await read(root, relativePath(entry.image, "path-escape", `frame ${id} image`), VISUAL_REFERENCE_LIMITS.maxImageBytes, `frame ${id} image`);
     const digest = sha256(bytes);
     const previous = reusableFrames.find((frame) => frame.id === id && frame.sha256 === digest && frame.bytes === bytes.length);
     let facts: Pick<BoundVisualFrame, "mediaType" | "width" | "height">;
@@ -289,7 +305,7 @@ export async function verifyVisualReferences(binding: VisualReferenceBinding,
     if (facts.width > VISUAL_REFERENCE_LIMITS.maxImageEdge || facts.height > VISUAL_REFERENCE_LIMITS.maxImageEdge) {
       refuse("image-too-large", `frame ${id} is ${String(facts.width)}x${String(facts.height)}; neither edge may exceed ${String(VISUAL_REFERENCE_LIMITS.maxImageEdge)} or a provider may resize it`);
     }
-    const expected = digests.images[id];
+    const expected = Object.hasOwn(digests.images, id) ? digests.images[id] : undefined;
     if (expected === undefined) refuse("digests-invalid", `the digests file has no entry for frame ${id}`);
     if (digest !== expected) refuse("image-digest-mismatch", `frame ${id} does not match its recorded digest; the image changed after capture`);
     frames.push({ id, sha256: digest, mediaType: facts.mediaType, bytes: bytes.length, width: facts.width, height: facts.height });
@@ -509,28 +525,37 @@ export async function revalidateDelivery(delivery: VisualDelivery): Promise<void
  * for a launch — the agent directory under the child's HOME (AWSF passes no
  * `PI_CODING_AGENT_DIR`) and the worktree's `.pi/` — and refuses first.
  */
-export async function assertRouteDeliversImages(adapterId: string, context: { readonly home: string | undefined; readonly cwd: string }): Promise<void> {
+const readSettings = (path: string) => readFile(path);
+
+export async function assertRouteDeliversImages(adapterId: string, context: { readonly home: string | undefined; readonly cwd: string },
+  read = readSettings): Promise<void> {
   if (adapterId !== "pi-codex") return;
   const files: [string, string][] = [
     ...(context.home === undefined ? [] : [["pi's agent settings", join(context.home, ".pi", "agent", "settings.json")] as [string, string]]),
     ["the worktree's .pi settings", join(context.cwd, ".pi", "settings.json")],
   ];
   for (const [label, file] of files) {
-    let text: string;
+    let bytes: Buffer;
     try {
-      text = await readFile(file, "utf8");
+      bytes = await read(file);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
       return refuse("route-images-blocked", `${label} cannot be read, so image delivery cannot be established`);
     }
     let doc: unknown;
     try {
-      doc = JSON.parse(text);
+      doc = JSON.parse(decodePersistenceUtf8(bytes));
     } catch {
       return refuse("route-images-blocked", `${label} is not JSON, so image delivery cannot be established`);
     }
-    const settings = (doc ?? {}) as { images?: { blockImages?: unknown }; "images.blockImages"?: unknown };
-    if (settings.images?.blockImages === true || settings["images.blockImages"] === true) {
+    if (!isPersistenceObject(doc)) refuse("route-images-blocked", `${label} is not a settings record`);
+    const nested = doc.images;
+    if (nested !== undefined && !isPersistenceObject(nested)) refuse("route-images-blocked", `${label} has invalid images settings`);
+    const values = [nested?.blockImages, doc["images.blockImages"]];
+    if (values.some(value => value !== undefined && typeof value !== "boolean")) {
+      refuse("route-images-blocked", `${label} has a non-boolean images.blockImages setting`);
+    }
+    if (values.includes(true)) {
       refuse("route-images-blocked", `${label} set images.blockImages, so pi strips every image before the model sees it; unset it or route the phase to Claude`);
     }
   }
@@ -569,6 +594,24 @@ export function deliveryDirectory(attemptDir: string, runId: string): string {
   return join(attemptDir, "private", "visual-references", runId.replace(/[^A-Za-z0-9._-]/g, "-"));
 }
 
+/** Decodes one candidate evidence record; malformed evidence is not an absent binding. */
+export function parseRecordedVisualBoundLine(line: string): VisualReferencesBound | null {
+  // The existing journal caller supplies decoded text; don't trust a replacement character as evidence.
+  if (line.includes("\uFFFD")) return refuse("binding-invalid", "the recorded visual evidence is not lossless UTF-8");
+  let record: unknown;
+  try { record = JSON.parse(line); }
+  catch { return refuse("binding-invalid", "the recorded visual evidence is not JSON"); }
+  if (!isPersistenceObject(record) || !isPersistenceObject(record.event)) {
+    return refuse("binding-invalid", "the recorded visual evidence is not a record");
+  }
+  const evidence = record.event.evidence;
+  if (evidence === undefined) return null;
+  if (!isPersistenceObject(evidence)) return refuse("binding-invalid", "the recorded visual evidence is not a record");
+  if (evidence.type !== "visual-references-bound") return null;
+  if (!isVisualBound(evidence.bound)) return refuse("binding-invalid", "the recorded visual binding has invalid facts");
+  return evidence.bound;
+}
+
 /** The start-time record, read straight from the journal so any command can ask. */
 export async function recordedVisualBound(attemptDir: string): Promise<VisualReferencesBound | null> {
   let text: string;
@@ -581,8 +624,7 @@ export async function recordedVisualBound(attemptDir: string): Promise<VisualRef
   let bound: VisualReferencesBound | null = null;
   for (const line of text.split("\n")) {
     if (!line.includes(`"visual-references-bound"`)) continue;
-    const evidence = (JSON.parse(line) as { event?: { evidence?: { type?: string; bound?: VisualReferencesBound } } }).event?.evidence;
-    if (evidence?.type === "visual-references-bound" && evidence.bound !== undefined) bound = evidence.bound;
+    bound = parseRecordedVisualBoundLine(line) ?? bound;
   }
   return bound;
 }

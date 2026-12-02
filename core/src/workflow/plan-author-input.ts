@@ -3,11 +3,13 @@ import { join, resolve } from "node:path";
 import { Value } from "@sinclair/typebox/value";
 import { PlanAuthorOutputSchema, PLAN_AUTHOR_DOCUMENT_MAX_BYTES, PLAN_AUTHOR_ENVELOPE_MAX_BYTES, PLAN_AUTHOR_TABLE_MAX_BYTES, type PlanAuthorOutput } from "../contracts/plan-author-output.ts";
 import { planAdmissionDocuments, PlanAdmissionRefused, type PlanAdmissionInput } from "../registry/plan-admission.ts";
+import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
+import { assertLosslessControlJson } from "./control-json.ts";
 
 function refuse(detail: string): never { throw new PlanAdmissionRefused(detail); }
 
 /** A fixed basename, no redirected ancestor, link, executable, or oversized input. */
-function privateFile(runtime: string, name: string, maximum: number): string {
+function privateFile(runtime: string, name: string, maximum: number): Buffer {
   const path = join(runtime, name);
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || (stat.mode & 0o111) !== 0 || stat.size === 0 || stat.size > maximum) refuse(`${name}: invalid private document or size`);
@@ -24,25 +26,35 @@ function privateFile(runtime: string, name: string, maximum: number): string {
       size += count;
     }
     if (size !== opened.size || size > maximum) refuse(`${name}: private document size changed`);
-    const bytes = buffer.subarray(0, size);
-    const text = bytes.toString("utf8");
-    if (!Buffer.from(text, "utf8").equals(bytes)) refuse(`${name}: invalid UTF-8`);
-    return text;
+    return buffer.subarray(0, size);
   } finally { closeSync(fd); }
 }
 
+function assertPrivateRoot(runtime: string): void {
+  if (realpathSync(runtime) !== runtime || !lstatSync(runtime).isDirectory()) refuse("private output root is redirected");
+}
+
+function privateText(read: typeof privateFile, runtime: string, name: string, maximum: number): string {
+  const bytes = read(runtime, name, maximum);
+  try { return decodePersistenceUtf8(bytes); }
+  catch { return refuse(`${name}: invalid UTF-8`); }
+}
+
 /** Only the host supplies runtime; no model path can redirect admission. Reads, never writes. */
-export function readPlanAuthorInput(runtimeDirectory: string, output: PlanAuthorOutput): PlanAdmissionInput {
+export function readPlanAuthorInput(runtimeDirectory: string, output: PlanAuthorOutput,
+  io = { assertRoot: assertPrivateRoot, read: privateFile }): PlanAdmissionInput {
   if (!Value.Check(PlanAuthorOutputSchema, output) || output.producerStatus !== "success" || output.artifacts.length !== 0 ||
       Buffer.byteLength(JSON.stringify(output), "utf8") > PLAN_AUTHOR_ENVELOPE_MAX_BYTES) refuse("invalid author envelope (64 KiB maximum, no repository artifacts)");
   const runtime = resolve(runtimeDirectory);
-  if (realpathSync(runtime) !== runtime || !lstatSync(runtime).isDirectory()) refuse("private output root is redirected");
-  const planHtml = privateFile(runtime, output.runtimeFiles.plan, PLAN_AUTHOR_DOCUMENT_MAX_BYTES);
-  const buildPrompts = privateFile(runtime, output.runtimeFiles.buildPrompts, PLAN_AUTHOR_DOCUMENT_MAX_BYTES);
+  io.assertRoot(runtime);
   let tickets: unknown;
-  try { tickets = JSON.parse(privateFile(runtime, output.runtimeFiles.tickets, PLAN_AUTHOR_TABLE_MAX_BYTES)); }
-  catch (error) { if (error instanceof PlanAdmissionRefused) throw error; refuse("tickets.json must be a frontmatter array"); }
+  try {
+    tickets = JSON.parse(privateText(io.read, runtime, output.runtimeFiles.tickets, PLAN_AUTHOR_TABLE_MAX_BYTES));
+    assertLosslessControlJson(tickets);
+  } catch (error) { if (error instanceof PlanAdmissionRefused) throw error; refuse("tickets.json must be a frontmatter array"); }
   if (!Array.isArray(tickets)) refuse("tickets.json must be a frontmatter array");
+  const planHtml = privateText(io.read, runtime, output.runtimeFiles.plan, PLAN_AUTHOR_DOCUMENT_MAX_BYTES);
+  const buildPrompts = privateText(io.read, runtime, output.runtimeFiles.buildPrompts, PLAN_AUTHOR_DOCUMENT_MAX_BYTES);
   const input: PlanAdmissionInput = { stem: output.stem, planHtml, buildPrompts, tickets };
   planAdmissionDocuments(input);
   return input;
