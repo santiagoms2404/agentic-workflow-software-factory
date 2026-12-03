@@ -47,12 +47,17 @@ export async function syncReplacementDirectory(directory: string, noFollow = fal
     handle = await open(directory, constants.O_RDONLY | (noFollow ? constants.O_NOFOLLOW : 0));
     await handle.sync();
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (!tolerateUnsupported || (code !== "EISDIR" && code !== "EPERM" && code !== "ENOTSUP" && code !== "EBADF")) throw error;
+    if (!tolerateUnsupported || !unsupportedDirectorySync(error)) throw error;
   } finally { await handle?.close(); }
 }
 
+function unsupportedDirectorySync(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return code === "EISDIR" || code === "EPERM" || code === "ENOTSUP" || code === "EBADF";
+}
+
 const disk = { open, lstat, rename, syncDirectory: syncReplacementDirectory };
+type ReplacementIO = typeof disk & { readonly platform?: NodeJS.Platform };
 
 function sameIdentity(stat: Stats, identity: FileIdentity): boolean {
   return stat.isFile() && stat.nlink === 1 && stat.dev === identity.dev && stat.ino === identity.ino && stat.mode === identity.mode;
@@ -89,22 +94,28 @@ export async function replacementTempMatches(owned: OwnedReplacementTemp): Promi
 }
 
 interface ReplacementOptions {
-  /** Final permission bits; staging always starts at 0600 or stricter. */
+  /** Final permission bits where supported; staging requests 0600. */
   readonly mode?: number;
-  /** Force the final mode even under a restrictive umask. */
+  /** Request the final mode without applying the umask. */
   readonly exactMode?: boolean;
   /** The private store already requires a directory sync before rename, without following a symlink. */
   readonly privateDirectory?: boolean;
 }
 
-/** Stage bytes beside the target, verify the owned inode, then atomically replace it. Never cleans up. */
+/**
+ * Stage bytes beside the target, verify the owned inode, then atomically replace it. Never cleans up.
+ * Outside the private-directory protocol, if a POSIX mount ignores 0600 at creation
+ * and reports group or other access bits, publish without promising a POSIX mode.
+ * The identity and byte checks still apply.
+ */
 export async function replaceDurableFile(
-  target: string, value: string, options: ReplacementOptions = {}, io = disk,
+  target: string, value: string, options: ReplacementOptions = {}, io: ReplacementIO = disk,
 ): Promise<void> {
   const directory = dirname(target);
   const temporary = join(directory, `.${randomBytes(16).toString("hex")}.tmp`);
   const bytes = Buffer.from(value, "utf8");
   const mode = (options.mode ?? 0o600) & (options.exactMode ? 0o777 : ~process.umask());
+  const posix = (io.platform ?? process.platform) !== "win32";
   let owned: OwnedReplacementTemp | undefined;
   let published = false;
   try {
@@ -112,7 +123,9 @@ export async function replaceDurableFile(
     let version: Stats | undefined;
     try {
       const created = await handle.stat();
-      if (!created.isFile() || created.nlink !== 1 || (created.mode & 0o7077) !== 0) {
+      const modeIgnored = posix && !options.privateDirectory && (created.mode & 0o077) !== 0;
+      if (!created.isFile() || created.nlink !== 1 ||
+          (posix && (created.mode & (modeIgnored ? 0o7000 : 0o7077)) !== 0)) {
         throw new Error("temporary is not a private exclusive regular file");
       }
       owned = { path: temporary, identity: created, bytes, length: 0 };
@@ -123,10 +136,12 @@ export async function replaceDurableFile(
         owned = { ...owned, length: offset + bytesWritten };
       }
       if (!sameIdentity(await handle.stat(), created)) throw new Error("temporary identity changed while writing");
-      await handle.chmod(mode);
-      const ready = await handle.stat();
-      if (process.platform !== "win32" && (ready.mode & 0o7777) !== mode) throw new Error("temporary mode changed");
-      owned = { ...owned, identity: { dev: created.dev, ino: created.ino, mode: ready.mode } };
+      if (!modeIgnored) {
+        await handle.chmod(mode);
+        const ready = await handle.stat();
+        if (posix && (ready.mode & 0o7777) !== mode) throw new Error("temporary mode changed");
+        owned = { ...owned, identity: { dev: created.dev, ino: created.ino, mode: ready.mode } };
+      }
       await handle.sync();
       if (options.privateDirectory) await io.syncDirectory(directory, true);
       version = await exactVersion(handle, owned);
@@ -142,7 +157,11 @@ export async function replaceDurableFile(
     // control the directory and serialize any protocol that requires one writer.
     await io.rename(temporary, target);
     published = true;
-    await io.syncDirectory(directory, options.privateDirectory);
+    try {
+      await io.syncDirectory(directory, options.privateDirectory);
+    } catch (cause) {
+      if (options.privateDirectory || !unsupportedDirectorySync(cause)) throw cause;
+    }
   } catch (cause) {
     throw new DurableReplacementError(target, temporary, published ? "uncertain" : "not-published", published ? undefined : owned, cause);
   }

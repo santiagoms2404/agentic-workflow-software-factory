@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Stats } from "node:fs";
 import { lstat, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -87,6 +88,58 @@ test("short writes are completed, verified with bounded reads, then published an
   assert.equal(await readFile(target, "utf8"), payload);
   assert.deepEqual(await readdir(directory), ["current"]);
 });
+
+function withMode(stat: Stats, mode: number): Stats {
+  stat.mode = (stat.mode & ~0o7777) | mode;
+  return stat;
+}
+
+for (const [platform, reportedMode] of [["win32", 0o666], ["linux", 0o777]] as const) {
+  test(`${platform} publishes despite temporary mode ${reportedMode.toString(8)} without leaving a temporary`, async t => {
+    const { directory, target } = await fixture(t);
+    await replaceDurableFile(target, value, {}, {
+      ...io, platform,
+      async open(path, flags, mode) {
+        assert.equal(flags, "wx+");
+        assert.equal(mode, 0o600);
+        const file = await open(path, flags, mode);
+        const stat = file.stat.bind(file);
+        file.stat = (async () => withMode(await stat(), reportedMode)) as typeof file.stat;
+        if (platform === "linux") file.chmod = () => assert.fail("chmod is unsupported on this mount");
+        return file;
+      },
+      lstat: (async path => withMode(await lstat(path), reportedMode)) as typeof lstat,
+    });
+    assert.equal(await readFile(target, "utf8"), value);
+    assert.deepEqual(await readdir(directory), ["current"]);
+  });
+}
+
+for (const check of ["regular file", "one link"]) {
+  test(`win32 still requires ${check} before writing`, async t => {
+    const { target } = await fixture(t);
+    await assert.rejects(replaceDurableFile(target, value, {}, {
+      ...io, platform: "win32",
+      async open(path, flags, mode) {
+        const file = await open(path, flags, mode);
+        const stat = file.stat.bind(file);
+        file.stat = (async () => {
+          const created = withMode(await stat(), 0o666);
+          if (check === "regular file") created.isFile = () => false;
+          else created.nlink = 2;
+          return created;
+        }) as typeof file.stat;
+        file.write = () => assert.fail("unsafe temporary must not be written");
+        return file;
+      },
+    }), refusal(error => {
+      assert.equal(error.publication, "not-published");
+      assert.equal(error.owned, undefined);
+      assert.match(error.message, /not a private exclusive regular file/u);
+    }));
+    assert.equal(await readFile(target, "utf8"), original);
+  });
+}
 
 test("zero progress refuses publication and keeps the exact written prefix in the named temporary", async t => {
   const { target } = await fixture(t);
@@ -196,6 +249,35 @@ test("file sync failure leaves the temporary and does not rename", async t => {
   assert.equal(await readFile(temporary, "utf8"), value);
   assert.equal(await readFile(target, "utf8"), original);
 });
+
+for (const code of ["EISDIR", "EPERM", "ENOTSUP", "EBADF", "EIO"]) {
+  test(`post-rename directory sync ${code} ${code === "EIO" ? "reports uncertainty" : "still reports publication"}`, async t => {
+    const { target, directory } = await fixture(t);
+    const fault = Object.assign(new Error("directory sync failed"), { code });
+    let attempts = 0;
+    const replacement = replaceDurableFile(target, value, {}, {
+      ...io,
+      async syncDirectory(path) {
+        attempts += 1;
+        assert.equal(path, directory);
+        assert.equal(await readFile(target, "utf8"), value);
+        throw fault;
+      },
+    });
+    if (code === "EIO") {
+      await assert.rejects(replacement, refusal(error => {
+        assert.equal(error.publication, "uncertain");
+        assert.equal(error.cause, fault);
+        assert.equal(error.owned, undefined);
+      }));
+    } else {
+      await replacement;
+    }
+    assert.equal(attempts, 1);
+    assert.equal(await readFile(target, "utf8"), value);
+    assert.deepEqual(await readdir(directory), ["current"]);
+  });
+}
 
 test("failed directory sync after rename reports uncertainty, never success or cleanup ownership", async t => {
   const { target, directory } = await fixture(t);

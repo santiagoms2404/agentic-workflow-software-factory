@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LineFramer, frameLines } from "../../../../src/adapters/stream/line-framer.ts";
+import { LineFramer, MAX_LINE_LENGTH, frameLines } from "../../../../src/adapters/stream/line-framer.ts";
 
 const encoder = new TextEncoder();
 
@@ -94,6 +94,14 @@ test("a dangling partial code point survives EOF as a visible replacement charac
   assert.ok(tail[0]?.includes("�"), "and the unreadable part is visible rather than dropped");
 });
 
+test("a pending byte tail can consist solely of a partial code point", () => {
+  const framer = new LineFramer();
+  assert.deepEqual(framer.push(encoder.encode("🙂").subarray(0, 2)), []);
+  assert.equal(framer.hasPending, true);
+  assert.deepEqual(framer.flush(), ["\uFFFD\u0000"]);
+  assert.equal(framer.hasPending, false);
+});
+
 test("empty lines are preserved, not collapsed", () => {
   // A provider writing a blank line said something; the decoder above decides
   // what to do about it, and it cannot decide about a line it never saw.
@@ -148,13 +156,12 @@ test("B11-20: an unterminated line stops growing at the ceiling, and the line be
   assert.equal(lines[1], "terminal", "the line after an overlong one is read whole");
 });
 
-test("B11-20: an overlong line that ends at EOF is released bounded too", () => {
+test("B11-20: an overlong line is pending until EOF releases the framing-limit notice", () => {
   const framer = new LineFramer();
-  const pushed = framer.push("y".repeat(40_000_000));
-  assert.deepEqual(pushed, []);
-  const released = framer.flush();
-  assert.equal(released.length, 1);
-  assert.ok((released[0]?.length ?? 40_000_000) < 40_000_000, "the tail is bounded at EOF as well");
+  assert.deepEqual(framer.push("y".repeat(MAX_LINE_LENGTH + 1)), []);
+  assert.equal(framer.hasPending, true);
+  assert.deepEqual(framer.flush(), ["[provider line exceeded the framing limit]\u0000"]);
+  assert.equal(framer.hasPending, false);
 });
 
 test("B11-20: triangulation: many short lines each frame whole across chunk boundaries", () => {

@@ -62,6 +62,7 @@ export const MAX_LINE_LENGTH = 32 * 1024 * 1024;
 export class LineFramer {
   #decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   #pending = "";
+  #byteTail = false;
   #invalid = false;
   #oversize = false;
   #bytes = 0;
@@ -81,7 +82,7 @@ export class LineFramer {
 
   /** Whether an unterminated tail is currently held — i.e. whether `flush` has anything to release. */
   get hasPending(): boolean {
-    return this.#invalid || this.#pending.length > 0;
+    return this.#oversize || this.#invalid || this.#pending.length > 0 || this.#byteTail;
   }
 
   /** Bytes may split a code point; text is taken as already decoded. */
@@ -130,6 +131,8 @@ export class LineFramer {
   }
 
   #holdBytes(bytes: Uint8Array | undefined, stream: boolean): void {
+    // A nonempty streaming byte tail can be held entirely inside the decoder.
+    if (stream) this.#byteTail = true;
     if (this.#oversize) {
       // Reset the streaming decoder at the end of the dropped line.
       if (!stream) this.#decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -153,6 +156,7 @@ export class LineFramer {
       ? scrubAndClip(this.#pending, MAX_LINE_LENGTH - UNREADABLE_SUFFIX.length) + UNREADABLE_SUFFIX
       : this.#pending;
     this.#pending = "";
+    this.#byteTail = false;
     this.#invalid = false;
     this.#oversize = false;
     return line;
