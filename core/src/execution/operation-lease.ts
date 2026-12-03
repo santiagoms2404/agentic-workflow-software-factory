@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
+import { lstat, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { AttemptLock } from "../persistence/attempt-lock.ts";
+import { replaceDurableFile } from "../persistence/durable-replacement.ts";
 import { decodePersistenceUtf8, isPersistenceObject, isPositiveSafeSequence } from "../persistence/record-bytes.ts";
 import { createHostPort } from "./process-controller.ts";
 import { runSystemCommand } from "./transport-broker.ts";
@@ -11,23 +12,7 @@ const pathFor = (directory: string) => join(directory, "execution-lease.json");
 
 /** Publish a complete, fsynced lease atomically; an interrupted stage is never authoritative. */
 async function writeLease(directory: string, lease: Holder): Promise<void> {
-  const target = pathFor(directory);
-  const temporary = join(directory, `.execution-lease-${lease.id}.tmp`);
-  const file = await open(temporary, "wx", 0o600);
-  try {
-    await file.writeFile(JSON.stringify(lease));
-    await file.sync();
-  } finally { await file.close(); }
-  // A crash before this rename leaves only a unique staging file. Readers use
-  // the canonical path exclusively, so the next claim can safely publish anew.
-  await rename(temporary, target);
-  try {
-    const parent = await open(directory, "r");
-    try { await parent.sync(); } finally { await parent.close(); }
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code !== "EISDIR" && code !== "EPERM" && code !== "ENOTSUP" && code !== "EBADF") throw err;
-  }
+  await replaceDurableFile(pathFor(directory), JSON.stringify(lease));
 }
 
 async function readLease(path: string): Promise<Buffer> {

@@ -40,27 +40,33 @@ test("a failed lease write leaves no authoritative partial file, so the next cla
   const directory = await mkdtemp(join(tmpdir(), "awsf-controller-write-failure-"));
   const path = join(directory, "execution-lease.json");
   const probe = await open(join(directory, "file-handle-probe"), "wx", 0o600);
-  const prototype = Object.getPrototypeOf(probe) as { writeFile: (...args: unknown[]) => Promise<void> };
+  const prototype = Object.getPrototypeOf(probe) as { write: (...args: unknown[]) => Promise<unknown> };
   await probe.close();
-  const original = prototype.writeFile;
+  const original = prototype.write;
+  const fault = Object.assign(new Error("simulated full disk during lease write"), { code: "ENOSPC" });
   let failLeaseWrite = true;
-  prototype.writeFile = async function (this: object, ...args: unknown[]): Promise<void> {
+  prototype.write = async function (this: object, ...args: unknown[]): Promise<unknown> {
     let value: unknown;
     try { value = JSON.parse(String(args[0])); } catch { value = null; }
     if (failLeaseWrite && typeof value === "object" && value !== null && Object.hasOwn(value, "startIdentity")) {
-      throw Object.assign(new Error("simulated full disk during lease write"), { code: "ENOSPC" });
+      throw fault;
     }
-    await (Reflect.apply(original, this, args) as Promise<void>);
+    return Reflect.apply(original, this, args) as Promise<unknown>;
   };
   try {
-    await assert.rejects(withExecutionLease(directory, async () => {}, async () => assert.fail("must not execute after a failed lease write")), { code: "ENOSPC" });
+    await assert.rejects(withExecutionLease(directory, async () => {}, async () => assert.fail("must not execute after a failed lease write")), (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.name, "DurableReplacementError");
+      assert.equal(error.cause, fault);
+      return true;
+    });
     await assert.rejects(readFile(path), { code: "ENOENT" }, "an incomplete lease must not become authoritative");
     failLeaseWrite = false;
     await withExecutionLease(directory, async () => {}, async id => {
       assert.equal(JSON.parse(await readFile(path, "utf8")).id, id);
     });
   } finally {
-    prototype.writeFile = original;
+    prototype.write = original;
     await rm(directory, { recursive: true, force: true });
   }
 });

@@ -1,9 +1,10 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Value } from "@sinclair/typebox/value";
 import { parseDocument, stringify } from "yaml";
 import { TicketSchema, type Ticket } from "../contracts/ticket.ts";
 import { lightTicketCycle } from "./light-ticket-cycle.ts";
+import { replaceDurableFile } from "./durable-replacement.ts";
 import { decodePersistenceUtf8 } from "./record-bytes.ts";
 
 export interface TicketViolation {
@@ -93,9 +94,7 @@ export class TicketStore {
     if (violations.length > 0) throw new TicketValidationError(violations);
     await mkdir(this.directory, { recursive: true });
     const path = join(this.directory, `${ticket.id}.md`);
-    const temporary = `${path}.tmp`;
-    await writeFile(temporary, `---\n${stringify(ticket)}---\n${body}`);
-    await rename(temporary, path);
+    await replaceDurableFile(path, `---\n${stringify(ticket)}---\n${body}`, { mode: 0o666 });
   }
 
   private async readPath(path: string): Promise<StoredTicket> {

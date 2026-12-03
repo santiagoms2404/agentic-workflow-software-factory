@@ -33,6 +33,7 @@ import {
   type InterruptedTurnCheckpoint, type TurnCheckpointReference,
 } from "../contracts/interrupted-turn.ts";
 
+import { DurableReplacementError, replaceDurableFile, syncReplacementDirectory } from "../persistence/durable-replacement.ts";
 import { decodePersistenceUtf8, isPersistenceObject } from "../persistence/record-bytes.ts";
 
 const readBytes = (path: string): Promise<Buffer> => fs.readFile(path);
@@ -317,20 +318,6 @@ function ownerUid(): number | null {
   return process.getuid();
 }
 
-async function syncDirectory(path: string): Promise<void> {
-  let handle: fs.FileHandle | null = null;
-  try {
-    handle = await fs.open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
-    await handle.sync();
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === "EISDIR" || code === "EPERM" || code === "ENOTSUP" || code === "EBADF") return;
-    throw err;
-  } finally {
-    if (handle !== null) await handle.close();
-  }
-}
-
 /** Reject aliases before creating any missing private directory. */
 async function privateDirectory(path: string, create: boolean): Promise<void> {
   if (!isAbsolute(path) || resolve(path) !== path) return privateFailure();
@@ -347,7 +334,7 @@ async function privateDirectory(path: string, create: boolean): Promise<void> {
       try { await fs.mkdir(current, { mode: CONTINUITY_DIR_MODE }); }
       catch (creation) { if ((creation as NodeJS.ErrnoException).code !== "EEXIST") return privateFailure(); }
       stat = await fs.lstat(current);
-      await syncDirectory(parent);
+      await syncReplacementDirectory(parent, true, true);
     }
     if (!stat.isDirectory() || stat.isSymbolicLink()) return privateFailure();
   }
@@ -373,7 +360,7 @@ async function writePrivateExclusive(path: string, text: string): Promise<void> 
     await handle.writeFile(text, "utf8");
     await handle.sync();
   } finally { await handle.close(); }
-  await syncDirectory(dirname(path));
+  await syncReplacementDirectory(dirname(path), true, true);
 }
 
 async function writePrivateAtomic(path: string, text: string): Promise<void> {
@@ -386,10 +373,8 @@ async function writePrivateAtomic(path: string, text: string): Promise<void> {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  const temporary = join(directory, `.continuity-${randomUUID()}.tmp`);
-  await writePrivateExclusive(temporary, text);
-  await fs.rename(temporary, path);
-  await syncDirectory(directory);
+  if (Buffer.byteLength(text, "utf8") > MAX_CHECKPOINT_BYTES) return privateFailure();
+  await replaceDurableFile(path, text, { mode: CONTINUITY_FILE_MODE, exactMode: true, privateDirectory: true });
 }
 
 async function readGeneration(root: string, directory: string, generation: number): Promise<Buffer> {
@@ -505,7 +490,7 @@ export class InterruptedTurnStore {
           }
           await fs.rename(temporary, path);
         }
-        await syncDirectory(directory);
+        await syncReplacementDirectory(directory, true, true);
       } catch (error) {
         await fs.unlink(temporary).catch(() => undefined);
         throw error;
@@ -514,6 +499,9 @@ export class InterruptedTurnStore {
       return reference;
     } catch (error) {
       if (error instanceof InterruptedTurnRefused) throw error;
+      if (error instanceof DurableReplacementError && error.publication === "uncertain") {
+        throw new InterruptedTurnRefused("checkpoint-invalid", "the private checkpoint mirror was renamed but its durability is uncertain");
+      }
       return privateFailure();
     }
   }

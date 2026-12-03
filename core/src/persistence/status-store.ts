@@ -4,39 +4,16 @@
 // atomic syscall, so a concurrent reader either sees the old complete file
 // or the new complete file and nothing in between.
 
-import { mkdir, open, readFile, rename, lstat, unlink } from "node:fs/promises";
-import type { FileHandle } from "node:fs/promises";
-import { randomBytes } from "node:crypto";
-import { dirname, join } from "node:path";
+import { mkdir, readFile, unlink } from "node:fs/promises";
+import { dirname } from "node:path";
 import { scrubCredentials } from "../policy/redaction.ts";
 import { assertStoredStatus, decodePersistenceUtf8 } from "./record-bytes.ts";
 
-type TempIdentity = { readonly dev: number; readonly ino: number; readonly mode: number };
-interface OwnedTemp {
-  readonly path: string;
-  readonly identity: TempIdentity;
-  expected: Buffer;
-}
-
-function sameTemp(stat: { readonly dev: number; readonly ino: number; readonly mode: number; readonly nlink: number; isFile(): boolean; isSymbolicLink(): boolean }, owned: OwnedTemp, links = 1): boolean {
-  return stat.isFile() && !stat.isSymbolicLink() && stat.nlink === links &&
-    stat.dev === owned.identity.dev && stat.ino === owned.identity.ino &&
-    (stat.mode & 0o777) === owned.identity.mode;
-}
-
-async function tempMatches(owned: OwnedTemp): Promise<boolean> {
-  try {
-    const before = await lstat(owned.path);
-    if (!sameTemp(before, owned)) return false;
-    const bytes = await readFile(owned.path);
-    const after = await lstat(owned.path);
-    return sameTemp(after, owned) && bytes.equals(owned.expected);
-  } catch { return false; }
-}
+import { DurableReplacementError, replaceDurableFile, replacementTempMatches, type OwnedReplacementTemp } from "./durable-replacement.ts";
 
 /** Removes only the exclusive-created inode while it still contains our exact written prefix. */
-async function removeOwnedTemp(owned: OwnedTemp): Promise<void> {
-  if (!await tempMatches(owned)) return;
+async function removeOwnedTemp(owned: OwnedReplacementTemp): Promise<void> {
+  if (!await replacementTempMatches(owned)) return;
   try { await unlink(owned.path); } catch { /* preserve uncertain or no-longer-present paths */ }
 }
 
@@ -45,58 +22,12 @@ async function writeAtomic(path: string, value: unknown, mode: number): Promise<
   // not be mistaken for a temporary-file failure or trigger cleanup by name.
   const json = JSON.stringify(value);
   if (typeof json !== "string") throw new TypeError("status value is not JSON serializable");
-  const bytes = Buffer.from(json, "utf8");
-  const dir = dirname(path);
-  await mkdir(dir, { recursive: true });
-  const tmp = join(dir, `.${randomBytes(16).toString("hex")}.tmp`);
-  let handle: FileHandle | undefined;
-  let owned: OwnedTemp | undefined;
-  let failed = false;
-  let failure: unknown;
+  await mkdir(dirname(path), { recursive: true });
   try {
-    handle = await open(tmp, "wx", mode);
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.nlink !== 1) throw new Error("status temporary is not an exclusive regular file");
-    owned = { path: tmp, identity: { dev: stat.dev, ino: stat.ino, mode: stat.mode & 0o777 }, expected: Buffer.alloc(0) };
-    let offset = 0;
-    while (offset < bytes.length) {
-      const result = await handle.write(bytes, offset, bytes.length - offset, null);
-      if (result.bytesWritten === 0) throw new Error("status temporary write made no progress");
-      offset += result.bytesWritten;
-      owned.expected = Buffer.from(bytes.subarray(0, offset));
-    }
-    await handle.sync();
+    await replaceDurableFile(path, json, { mode });
   } catch (error) {
-    failed = true;
-    failure = error;
-  }
-  if (handle !== undefined) {
-    try { await handle.close(); }
-    catch (error) { if (!failed) { failed = true; failure = error; } }
-  }
-  if (failed) {
-    if (owned !== undefined) await removeOwnedTemp(owned);
-    throw failure;
-  }
-  if (owned === undefined || !await tempMatches(owned)) {
-    if (owned !== undefined) await removeOwnedTemp(owned);
-    throw new Error("status temporary changed before publication");
-  }
-  try {
-    await rename(tmp, path);
-  } catch (error) {
-    await removeOwnedTemp(owned);
+    if (error instanceof DurableReplacementError && error.owned !== undefined) await removeOwnedTemp(error.owned);
     throw error;
-  }
-  try {
-    const dirHandle = await open(dir, "r");
-    try {
-      await dirHandle.sync();
-    } finally {
-      await dirHandle.close();
-    }
-  } catch {
-    // Ignore platforms where directory fsync is unsupported
   }
 }
 

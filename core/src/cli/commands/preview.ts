@@ -14,11 +14,10 @@
 // No clock is read here (W17 INV-1): the build time is the caller's `now`. The
 // build runs through the transport broker's command boundary, exactly as a gate
 // command does, and nothing here adds a route, a push, or a skill.
-import { randomUUID } from "node:crypto";
 import { scrubCredentialString } from "../../policy/redaction.ts";
 import { ownValue } from "../../contracts/own-value.ts";
 import { createServer, type Server } from "node:http";
-import { lstat, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { lstat, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Value } from "@sinclair/typebox/value";
 import { SECURITY_HEADERS, validateAuthority } from "../../api/security.ts";
@@ -31,6 +30,7 @@ import type { CommandResult } from "../../execution/process-controller.ts";
 import { isWorktreeClean, runGit, systemGitRunner } from "../../git/changes.ts";
 import { loadCatalog } from "../../registry/catalog.ts";
 import { AttemptLock } from "../../persistence/attempt-lock.ts";
+import { replaceDurableFile } from "../../persistence/durable-replacement.ts";
 import { decodePersistenceUtf8 } from "../../persistence/record-bytes.ts";
 import { readoutAtom, readoutCount, readoutObject, readoutText } from "../../observability/readout-values.ts";
 import { readAttempt, type AttemptStatus } from "./attempt.ts";
@@ -137,10 +137,7 @@ export function decodePreviewLease(bytes: Uint8Array): ServerLease {
 }
 
 async function writeLease(stateRoot: string, lease: ServerLease): Promise<void> {
-  const target = join(stateRoot, PREVIEW_SERVER_FILE);
-  const temporary = join(stateRoot, `.preview-server-${randomUUID()}.tmp`);
-  await writeFile(temporary, `${JSON.stringify(lease, null, 2)}\n`, { flag: "wx", mode: 0o600 });
-  await rename(temporary, target);
+  await replaceDurableFile(join(stateRoot, PREVIEW_SERVER_FILE), `${JSON.stringify(lease, null, 2)}\n`);
 }
 
 /** The live preview server, if one is: a released lease or a different process identity is not one. */

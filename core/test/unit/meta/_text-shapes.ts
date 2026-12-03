@@ -40,7 +40,10 @@ export function shapeSites(path: string, text: string, shape: Shape): string[] {
     binding(node) {
       if (!candidates.has(node.text)) return undefined;
       checker ??= fileOnlyChecker(file);
-      const declaration = checker.getSymbolAtLocation(node)?.declarations?.[0];
+      const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
+        ? checker.getShorthandAssignmentValueSymbol(node.parent)
+        : checker.getSymbolAtLocation(node);
+      const declaration = symbol?.declarations?.[0];
       return declaration !== undefined && (ts.isVariableDeclaration(declaration) || ts.isBindingElement(declaration) ||
         ts.isImportSpecifier(declaration) || ts.isNamespaceImport(declaration)) ? declaration : undefined;
     },

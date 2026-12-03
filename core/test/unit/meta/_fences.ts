@@ -75,6 +75,8 @@ export const REGISTRY: Readonly<Record<string, Registration>> = {
   "driving-routes.test.ts": fence("Declared driving routes resolve within the driving tree", [], [markdown("docs/driving/")],
     "the route matcher bites, and reads routes outside a table too", "a route resolves against its own file's directory, and the resolver bites"),
   "driving-tree.test.ts": notFence("Non-vacuity companion for the driving-document fences; it does not check document policy."),
+  "durable-replacement.test.ts": fence("Raw durable-write spellings belong to the shared helper or an exact classified protocol", ["core", "dashboard", "shared", "driving"], [],
+    "durable replacement fence refuses raw flags, moves and sync spellings and empty roots"),
   "execution-isolation.test.ts": fence("No Claude discovery root, and pi's clean-room flag order is pinned", ["tests"], ["core/test/unit/adapters/pi-codex.test.ts"],
     "execution isolation refuses planted discovery and descriptor drift"),
   "hostile-coverage.test.ts": fence("Executable parser and runtime check sites are assigned exactly once", ["core", "dashboard", "shared", "driving"], [],

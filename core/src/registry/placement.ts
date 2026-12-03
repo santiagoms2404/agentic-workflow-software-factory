@@ -1,8 +1,9 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { Value } from "@sinclair/typebox/value";
 import { parse as parseYaml, stringify } from "yaml";
 import { isAbsoluteMachinePath } from "../config/machine-path.ts";
+import { replaceDurableFile } from "../persistence/durable-replacement.ts";
 import { placementFilePath } from "../persistence/platform-paths.ts";
 import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
 import {
@@ -84,7 +85,5 @@ export async function writePlacement(stateRoot: string, slug: string, doc: Place
   const placement = assertPlacement(doc);
   const path = placementFilePath(stateRoot, slug);
   await mkdir(dirname(path), { recursive: true });
-  const temporary = `${path}.tmp`;
-  await writeFile(temporary, stringify(placement));
-  await rename(temporary, path);
+  await replaceDurableFile(path, stringify(placement), { mode: 0o666 });
 }

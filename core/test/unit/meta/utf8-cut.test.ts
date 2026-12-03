@@ -22,7 +22,6 @@ const EXCEPTIONS = [
   'core/src/planning/store.ts :: bytes = bounded.subarray(0, bytesRead); :: 1',
   'core/src/workflow/plan-author-input.ts :: return buffer.subarray(0, size); :: 1',
   'core/src/workflow/protected-files.ts :: return bytes.subarray(0, count); :: 1',
-  'core/src/persistence/status-store.ts :: owned.expected = Buffer.from(bytes.subarray(0, offset)); :: 1',
   'core/src/cli/commands/metrics-export.ts :: owned.expected = Buffer.from(bytes.subarray(0, offset)); :: 1',
   'core/src/registry/plan-admission.ts :: owned.expected = Buffer.from(bytes.subarray(0, offset)); :: 1',
   'core/src/git/protected-lock.ts :: hash.update(buffer.subarray(0, read)); :: 1',
