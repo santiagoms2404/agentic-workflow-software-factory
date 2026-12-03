@@ -24,6 +24,7 @@
 import type { NormalizedEvent } from "../contracts/normalized-events.ts";
 import type { ObservedToolImage } from "./interface.ts";
 import type { EventSequencer } from "./stream/event-sequencer.ts";
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import { summarize } from "./stream/snippet.ts";
 import { summarizeToolResult, toolResultImages } from "./stream/tool-images.ts";
 
@@ -143,7 +144,7 @@ export class ClaudeStreamDecoder {
         ...sequencer.notice(
           "non-json-output",
           "the Claude CLI emitted a line that is not JSON",
-          text.slice(0, 200),
+          scrubAndClip(text, 200),
         ),
       ];
     }
@@ -153,7 +154,7 @@ export class ClaudeStreamDecoder {
         ...sequencer.notice(
           "non-json-output",
           "the Claude CLI emitted a bare JSON value",
-          text.slice(0, 200),
+          scrubAndClip(text, 200),
         ),
       ];
     }
@@ -180,7 +181,7 @@ export class ClaudeStreamDecoder {
           ...sequencer.notice(
             "unknown-provider-event",
             `the Claude CLI emitted an unrecognized line type ${JSON.stringify(parsed.type)}`,
-            text.slice(0, 200),
+            scrubAndClip(text, 200),
           ),
         ];
     }
@@ -264,7 +265,7 @@ export class ClaudeStreamDecoder {
       return sequencer.notice(
         "unknown-provider-event",
         `the Claude CLI emitted an unrecognized system subtype ${JSON.stringify(line.subtype ?? null)}`,
-        text.slice(0, 200),
+        scrubAndClip(text, 200),
       );
     }
     const model = typeof line.model === "string" ? line.model : "";

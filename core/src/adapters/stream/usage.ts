@@ -16,6 +16,7 @@ import {
   UNREPORTED_TOKEN_USAGE,
   type TokenUsage,
 } from "../../contracts/normalized-events.ts";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 
 const USAGE_COUNTS = Object.keys(UNREPORTED_TOKEN_USAGE).filter(
   (field): field is Exclude<keyof TokenUsage, "reasoningRelation"> => field !== "reasoningRelation",
@@ -46,14 +47,11 @@ function formatFaultValue(value: unknown, maxLen = 200): string {
   } catch {
     return "[unserializable]";
   }
-  if (str.length > maxLen) {
-    return `${str.slice(0, maxLen)}…`;
-  }
-  return str;
+  return scrubAndClip(str, maxLen, "…");
 }
 
 function formatFaultKey(key: string, maxLen = 200): string {
-  return key.length > maxLen ? `${key.slice(0, maxLen)}…` : key;
+  return scrubAndClip(key, maxLen, "…");
 }
 
 export function normalizeUsage(raw: unknown): NormalizedUsage {

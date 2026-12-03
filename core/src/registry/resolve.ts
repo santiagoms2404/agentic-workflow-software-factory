@@ -130,21 +130,21 @@ export function resolveProject(catalog: ProjectCatalog, placement: Placement, st
   const catalogIds = Object.keys(catalog.repositories);
   const placementIds = Object.keys(placement.repositories);
   for (const repositoryId of catalogIds) {
-    if (placement.repositories[repositoryId] === undefined) throw new UnplacedRepositoryError(repositoryId);
+    if (!Object.hasOwn(placement.repositories, repositoryId)) throw new UnplacedRepositoryError(repositoryId);
   }
   for (const repositoryId of placementIds) {
-    if (catalog.repositories[repositoryId] === undefined) throw new OrphanPlacementError(repositoryId);
+    if (!Object.hasOwn(catalog.repositories, repositoryId)) throw new OrphanPlacementError(repositoryId);
   }
 
   const fallbackWorktreeRoot = defaultWorktreeRoot(stateRoot);
-  const repositories: Record<string, ResolvedRepository> = {};
+  const repositoryMap = new Map<string, ResolvedRepository>();
   for (const repositoryId of catalogIds) {
     const declared = catalog.repositories[repositoryId]!;
     const located = placement.repositories[repositoryId]!;
     if (declared.identity !== undefined) {
       verifyIdentity(repositoryId, located.path, declared.identity.root_commit);
     }
-    repositories[repositoryId] = Object.freeze({
+    repositoryMap.set(repositoryId, Object.freeze({
       id: repositoryId,
       path: located.path,
       worktreeRoot: located.worktree_root ?? placement.worktree_root ?? fallbackWorktreeRoot,
@@ -153,9 +153,9 @@ export function resolveProject(catalog: ProjectCatalog, placement: Placement, st
       identity: declared.identity,
       delivery: declared.delivery,
       gates: configuredCommands(declared),
-    });
+    }));
   }
-  Object.freeze(repositories);
+  const repositories = Object.freeze(Object.fromEntries(repositoryMap));
 
   return Object.freeze({
     slug,
@@ -163,7 +163,7 @@ export function resolveProject(catalog: ProjectCatalog, placement: Placement, st
     plans: catalog.plans,
     contracts: Object.freeze([...(catalog.contracts ?? [])]),
     gatesFor(repositoryId: string): readonly ResolvedConfiguredCommand[] {
-      const repository = repositories[repositoryId];
+      const repository = repositoryMap.get(repositoryId);
       if (repository === undefined) throw new RangeError(`unknown resolved repository: ${repositoryId}`);
       return repository.gates;
     },

@@ -1,4 +1,5 @@
 import type { CostAuthority, LifecycleState, ModelProvenance, UsageTotals } from "../shared/types.ts";
+import { clipText } from "../shared/text-safety.ts";
 
 export function formatCost(authority: CostAuthority, usd: number | null): string {
   if (authority === "unavailable") return "— subscription";
@@ -23,7 +24,7 @@ export function formatUsage(usage: UsageTotals): string {
 }
 
 export function shortSessionId(sessionId: string): string {
-  return sessionId.slice(0, 8);
+  return clipText(sessionId, 8);
 }
 
 export function formatCalls(spent: number, ceiling: number): string {

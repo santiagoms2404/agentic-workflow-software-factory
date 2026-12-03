@@ -38,6 +38,7 @@ import {
   type AttemptStatus,
   type CeilingGrant,
 } from "./attempt.ts";
+import { clipText } from "../../../../dashboard/shared/text-safety.ts";
 import { renderSealedAdvice } from "../../lifecycle/renderer.ts";
 import { REDACTED_VALUE, scrubCredentialString } from "../../policy/redaction.ts";
 import { MAX_CALL_CEILING, assertCeiling, ceilingFor } from "../../state/tiers.ts";
@@ -182,9 +183,7 @@ export function assertGrantReason(reason: string): string {
     throw new CeilingRaiseCredentialRejected("owner raise reason");
   }
   if (normalized.length <= MAX_REASON) return normalized;
-  const last = normalized.charCodeAt(MAX_REASON - 1);
-  const end = last >= 0xd800 && last <= 0xdbff ? MAX_REASON - 1 : MAX_REASON;
-  return normalized.slice(0, end);
+  return clipText(normalized, MAX_REASON);
 }
 
 /** This task's effective ceiling: what it records, or its tier's documented default. */

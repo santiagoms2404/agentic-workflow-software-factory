@@ -1,6 +1,8 @@
 import { readClosure, type ClosureReadout } from "../../closure/readout.ts";
 import { renderStatusAdvice, renderWatchAdvice } from "../../lifecycle/renderer.ts";
 import { join } from "node:path";
+import { clipText } from "../../../../dashboard/shared/text-safety.ts";
+import { scrubCredentials } from "../../policy/redaction.ts";
 import { ceilingFor } from "../../state/tiers.ts";
 import type { AttemptEvidence } from "../../observability/attempt-evidence.ts";
 import type { RouteSelectionProvenance } from "../../contracts/route-selection.ts";
@@ -145,8 +147,8 @@ export function formatRouteProvenance(evidence: readonly AttemptEvidence[]): rea
 }
 
 function boundedJson(value: unknown, maximum = 12_000): string {
-  const rendered = JSON.stringify(value, null, 2);
-  return rendered.length <= maximum ? rendered : `${rendered.slice(0, maximum)}\n… ${String(rendered.length - maximum)} character(s) omitted`;
+  const rendered = JSON.stringify(scrubCredentials(value), null, 2);
+  return rendered.length <= maximum ? rendered : `${clipText(rendered, maximum)}\n… ${String(rendered.length - maximum)} character(s) omitted`;
 }
 
 /** The blocker plus the three retained records needed to diagnose it. */

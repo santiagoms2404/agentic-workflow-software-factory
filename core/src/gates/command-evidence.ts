@@ -23,6 +23,7 @@
 // unwindowed output is retained separately and privately; this is only what may
 // be shown to a model and written into an envelope.
 
+import { clipText } from "../../../dashboard/shared/text-safety.ts";
 import { TEST_OUTPUT_TAIL_MAX_CHARS } from "../contracts/test-output.ts";
 import { scrubCredentialString } from "../policy/redaction.ts";
 
@@ -85,26 +86,6 @@ function firstFailureLine(lines: readonly string[]): number | null {
 }
 
 /**
- * A cut between the two halves of a surrogate pair leaves a lone half at the
- * edge, which every UTF-8 consumer renders as a replacement character (B7-27).
- * The orphaned half is dropped, so a window stays well formed and within budget.
- */
-function wellFormedEnd(text: string): string {
-  const last = text.charCodeAt(text.length - 1);
-  return last >= 0xd800 && last <= 0xdbff ? text.slice(0, -1) : text;
-}
-
-function wellFormedStart(text: string): string {
-  const first = text.charCodeAt(0);
-  return first >= 0xdc00 && first <= 0xdfff ? text.slice(1) : text;
-}
-
-function clip(value: string, maximum: number, from: "start" | "end"): string {
-  if (value.length <= maximum) return value;
-  return from === "start" ? wellFormedEnd(value.slice(0, maximum)) : wellFormedStart(value.slice(value.length - maximum));
-}
-
-/**
  * The failure window, grown OUTWARD from the marker line rather than clipped
  * from the start of a fixed slice.
  *
@@ -124,7 +105,7 @@ function failureWindow(
   contextLines: number,
   budget: number,
 ): { readonly text: string; readonly start: number; readonly end: number } {
-  const marker = clip(lines[markerIndex] ?? "", budget, "start");
+  const marker = clipText(lines[markerIndex] ?? "", budget);
   if (marker.length < (lines[markerIndex]?.length ?? 0)) {
     const start = lineStarts[markerIndex]!;
     return {
@@ -199,8 +180,8 @@ export function boundCommandOutput(
   // a marker recognizes still shows how it started and how it stopped.
   if (markerIndex === null) {
     const half = Math.floor(budget / 2);
-    const head = clip(output, half, "start");
-    const tail = clip(output, budget - half, "end");
+    const head = clipText(output, half);
+    const tail = clipText(output, budget - half, "end");
     const kept = head.length + tail.length;
     return Object.freeze({
       head,
@@ -242,13 +223,13 @@ export function boundCommandOutput(
       const tailShare = remaining - headShare;
       if (textBefore.length < headShare) {
         head = textBefore;
-        tail = clip(textAfter, remaining - head.length, "end");
+        tail = clipText(textAfter, remaining - head.length, "end");
       } else if (textAfter.length < tailShare) {
         tail = textAfter;
-        head = clip(textBefore, remaining - tail.length, "start");
+        head = clipText(textBefore, remaining - tail.length);
       } else {
-        head = clip(textBefore, headShare, "start");
-        tail = clip(textAfter, remaining - head.length, "end");
+        head = clipText(textBefore, headShare);
+        tail = clipText(textAfter, remaining - head.length, "end");
       }
     }
   }
@@ -305,7 +286,7 @@ export function renderCommandEvidence(evidence: BoundedCommandEvidence): string 
 export function renderBoundedEvidence(output: string, ceiling = DEFAULT_EVIDENCE_BUDGET): string {
   const rendered = renderCommandEvidence(boundCommandOutput(output, { budget: ceiling }));
   if (rendered.length <= ceiling) return rendered;
-  return wellFormedEnd(
-    renderCommandEvidence(boundCommandOutput(output, { budget: Math.max(0, ceiling - (rendered.length - ceiling) - 128) })).slice(0, ceiling),
+  return clipText(
+    renderCommandEvidence(boundCommandOutput(output, { budget: Math.max(0, ceiling - (rendered.length - ceiling) - 128) })), ceiling,
   );
 }

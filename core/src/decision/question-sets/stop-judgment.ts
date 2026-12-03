@@ -45,12 +45,12 @@ const RISK_LEVELS = [
 ] as const;
 
 function stopJudgmentQuestions(params: StopJudgmentParams): JevQuestions {
-  const criteria: Record<string, string | null> = {};
+  const criteria = new Map<string, string | null>();
   for (const act of params.allowedActs) {
-    if (act !== WAIT_FOR_OWNER && act !== OTHER) criteria[act] = null;
+    if (act !== WAIT_FOR_OWNER && act !== OTHER) criteria.set(act, null);
   }
-  criteria[WAIT_FOR_OWNER] = "Leave the stop for the owner to decide.";
-  criteria[OTHER] = "None of the offered acts fits this stop.";
+  criteria.set(WAIT_FOR_OWNER, "Leave the stop for the owner to decide.");
+  criteria.set(OTHER, "None of the offered acts fits this stop.");
   return {
     progressing: {
       type: "noul",
@@ -63,7 +63,7 @@ function stopJudgmentQuestions(params: StopJudgmentParams): JevQuestions {
     next_act: {
       type: "choice",
       instructions: "Given this stop and the run's state, which act fits best now?",
-      criteria,
+      criteria: Object.fromEntries(criteria),
     },
     risk: { type: "score", instructions: "How risky is taking the chosen act now?", criteria: [...RISK_LEVELS] },
   };

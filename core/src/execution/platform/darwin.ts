@@ -13,6 +13,7 @@
 // in exactly one module. The runner is therefore injected, and a port handed no
 // runner cannot enumerate and says so, rather than returning `[]`.
 
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 import { EnumerationUnavailable } from "../launcher-barrier.ts";
 import type { CommandRunner, PlatformPort, ProcessRow } from "../process-controller.ts";
 import { sendGroupSignal } from "./posix.ts";
@@ -109,7 +110,7 @@ export function createDarwinPort(options: DarwinPortOptions = {}): PlatformPort 
       const result = run(DARWIN_CENSUS.executable, DARWIN_CENSUS.argv, timeoutMs);
       if (result.error !== null) unavailable(`ps could not be run: ${result.error}`);
       if (result.status !== 0) {
-        unavailable(`ps exited ${String(result.status)}: ${result.stderr.trim().slice(0, 200)}`);
+        unavailable(`ps exited ${String(result.status)}: ${scrubAndClip(result.stderr.trim(), 200)}`);
       }
       const lines = result.stdout.split("\n").filter((line) => line.trim().length > 0);
       // `ps -A` always lists at least itself, so an empty table is not a machine

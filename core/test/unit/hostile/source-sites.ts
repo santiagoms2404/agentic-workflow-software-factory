@@ -23,7 +23,7 @@ export interface SourceSite {
   readonly kind: "json" | "yaml" | "typebox";
 }
 
-function fileOnlyChecker(file: ts.SourceFile): ts.TypeChecker {
+export function fileOnlyChecker(file: ts.SourceFile): ts.TypeChecker {
   // Resolve local bindings, including shadowing, without reading dependency
   // source, the project config or any TS libraries. The host contains one file.
   const host: ts.CompilerHost = {
@@ -139,7 +139,7 @@ function scopeOf(node: ts.Node): string {
   return names.reverse().join(".") || "<module>";
 }
 
-function vueScripts(text: string): string {
+export function vueScripts(text: string): string {
   const gaps = (part: string) => part.replace(/[^\r\n\u2028\u2029]/g, " ");
   const parts: string[] = [];
   let after = 0;
@@ -198,7 +198,7 @@ function* shippedFiles(root: string, prefix: string): Generator<string> {
   } finally { dir.closeSync(); }
 }
 
-function scanFile(root: string, path: string, budget: { bytes: number }): SourceSite[] {
+function scanFile<T>(root: string, path: string, budget: { bytes: number }, inspect: (path: string, text: string) => T[]): T[] {
   const descriptor = openSync(join(root, path), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(descriptor);
@@ -214,16 +214,20 @@ function scanFile(root: string, path: string, budget: { bytes: number }): Source
       offset += count;
     }
     assert.equal(fstatSync(descriptor).size, stat.size, `source inventory incomplete: file changed during scan: ${path}`);
-    return scanText(path, bytes.toString("utf8"));
+    return inspect(path, bytes.toString("utf8"));
   } finally { closeSync(descriptor); }
 }
 
 /** Budget S: bound file count and bytes before reading; retain only site metadata. */
 export function scanSources(root: string, prefixes: readonly string[] = SOURCE_ROOTS): SourceSite[] {
+  return scanShipped(root, scanText, prefixes);
+}
+
+export function scanShipped<T>(root: string, inspect: (path: string, text: string) => T[], prefixes: readonly string[] = SOURCE_ROOTS): T[] {
   assert.ok(prefixes.length > 0, "source inventory incomplete: no scan roots");
   const budget = { bytes: 0 };
   let files = 0;
-  const sites: SourceSite[] = [];
+  const sites: T[] = [];
   for (const prefix of prefixes) {
     assert.ok(lstatSync(join(root, prefix), { throwIfNoEntry: false })?.isDirectory(),
       `source inventory incomplete: missing or non-directory scan root: ${prefix}`);
@@ -231,7 +235,7 @@ export function scanSources(root: string, prefixes: readonly string[] = SOURCE_R
     for (const path of shippedFiles(root, prefix)) {
       files += 1;
       assert.ok(files <= MAX_FILES, `source inventory incomplete: scan exceeds budget S (4096 files): ${path}`);
-      for (const site of scanFile(root, path, budget)) sites.push(site);
+      for (const site of scanFile(root, path, budget, inspect)) sites.push(site);
     }
     assert.ok(files > before, `source inventory incomplete: empty scan root: ${prefix}`);
   }

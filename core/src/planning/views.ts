@@ -1,6 +1,7 @@
 import { affectedSuccessors, applyChanges, currentUnit, currentUnits, type Group, type Proposal, type Reference } from "./model.ts";
 import { canonical, hash, proposalHash, verifyReference } from "./store.ts";
 import type { Checklist } from "./evidence.ts";
+import { clipText } from "../../../dashboard/shared/text-safety.ts";
 
 export function changedUnits(proposal: Proposal): string[] {
   return [...new Set(proposal.changes.flatMap((change) => {
@@ -277,11 +278,7 @@ function treeChange(change: Change): TreeChange {
 function firstLine(text: string): string {
   const line = text.split("\n").map((value) => value.trim()).find((value) => value.length > 0) ?? "";
   if (line.length <= TITLE_BUDGET) return line;
-  // Cut before a surrogate pair rather than through it, so no lone high surrogate precedes the ellipsis.
-  let end = TITLE_BUDGET - 1;
-  const kept = line.charCodeAt(end - 1);
-  if (kept >= 0xd800 && kept <= 0xdbff) end -= 1;
-  return `${line.slice(0, end)}…`;
+  return `${clipText(line, TITLE_BUDGET - 1)}…`;
 }
 
 /** The owner input in force at a stage: the most recent one at or before it. */

@@ -42,6 +42,7 @@ import { renderHeadroomAdvice, renderOwnerAlternatives, type AdviceSelector } fr
 import { registeredAdapter } from "../../adapters/registry.ts";
 import { writeSystemPromptFile } from "../../adapters/system-prompt-file.ts";
 import type { AwsfConfig } from "../../config/schema.ts";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 import { CallBudget } from "../../execution/call-budget.ts";
 import type { BarrierRecord, TerminationReport } from "../../execution/launcher-barrier.ts";
 import { ProcessTransportBroker } from "../../execution/transport-broker.ts";
@@ -240,7 +241,7 @@ const DEFAULT_INFRASTRUCTURE: ReviewInfrastructure = {
 // ---------------------------------------------------------------------------
 
 function bounded(value: string, maximum = MAX_REASON): string {
-  return value.length <= maximum ? value : value.slice(0, maximum);
+  return scrubAndClip(value, maximum);
 }
 
 function credentialSafeText(value: string, source: string, rejectPriorRedaction = false): string {

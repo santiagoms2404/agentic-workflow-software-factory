@@ -21,6 +21,7 @@
 //      reports the survivor and `terminated` is false. That is the design
 //      working: the report is what the ladder measured, never what it intended.
 
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 import { EnumerationUnavailable, SignalUnavailable } from "../launcher-barrier.ts";
 import type { CommandRunner, PlatformPort, ProcessRow } from "../process-controller.ts";
 
@@ -107,7 +108,7 @@ export function createWin32Port(options: Win32PortOptions = {}): PlatformPort {
       if (result.error !== null) unavailable(`the census command could not be run: ${result.error}`);
       if (result.status !== 0) {
         unavailable(
-          `the census command exited ${String(result.status)}: ${result.stderr.trim().slice(0, 200)}`,
+          `the census command exited ${String(result.status)}: ${scrubAndClip(result.stderr.trim(), 200)}`,
         );
       }
       const rows: ProcessRow[] = [];
@@ -154,7 +155,7 @@ export function createWin32Port(options: Win32PortOptions = {}): PlatformPort {
       if (result.status === TASKKILL_NOT_FOUND) return false;
       throw new SignalUnavailable(
         platform,
-        `taskkill exited ${String(result.status)}: ${result.stderr.trim().slice(0, 200)}`,
+        `taskkill exited ${String(result.status)}: ${scrubAndClip(result.stderr.trim(), 200)}`,
       );
     },
   };

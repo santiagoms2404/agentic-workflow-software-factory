@@ -26,6 +26,10 @@
 // (`core/adapters.ts:305-339`) in shape, rewritten against AWSF's own vocabulary.
 // ---------------------------------------------------------------------------
 
+import { utf8Prefix } from "../../contracts/utf8-prefix.ts";
+
+export { utf8Prefix as truncateToCodePoint } from "../../contracts/utf8-prefix.ts";
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -42,23 +46,6 @@ export const DEFAULT_MAX_EVENT_COUNT = 100_000;
  * past it rather than emitting a run that never settles, and says so.
  */
 export const MIN_WELL_FORMED_EVENTS = 2;
-
-/**
- * The longest prefix of `bytes` no longer than `limit` that ends on a UTF-8 code
- * point boundary.
- *
- * The decision is made on the bytes, never on the decoded text. Deciding on the
- * text would mean asking whether the result ends in U+FFFD, which cannot
- * distinguish a code point this cut split from a replacement character the
- * provider itself sent, so the guarantee would silently lapse on any stream
- * carrying one.
- */
-export function truncateToCodePoint(bytes: Uint8Array, limit: number): Uint8Array {
-  let end = Math.min(Math.max(limit, 0), bytes.length);
-  // A continuation byte is 0b10xxxxxx; a cut immediately before one splits a code point.
-  while (end > 0 && ((bytes[end] ?? 0) & 0b1100_0000) === 0b1000_0000) end -= 1;
-  return bytes.subarray(0, end);
-}
 
 export interface OutputBudgetOptions {
   maxOutputBytes?: number;
@@ -217,7 +204,7 @@ export class OutputBudget {
     }
     const encoded = encoder.encode(value);
     if (encoded.length <= remaining) return { text: value, bytes: encoded.length, cut: false };
-    const fitted = truncateToCodePoint(encoded, remaining);
+    const fitted = utf8Prefix(encoded, remaining);
     this.#markTruncated();
     return { text: decoder.decode(fitted), bytes: fitted.length, cut: true };
   }

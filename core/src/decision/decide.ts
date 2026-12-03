@@ -8,6 +8,8 @@
 // outcome is ever a BLOCKED reason (INV-2).
 
 import { randomUUID } from "node:crypto";
+import { ownValue } from "../contracts/own-value.ts";
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import {
   assertDecisionRecord,
   decisionBodies,
@@ -99,9 +101,9 @@ export async function decide<Params, Result, T extends Thresholds>(
  */
 function declaredOnly(questions: JevQuestions, result: JevOutcome): JevOutcome {
   if (result.outcome !== "answered") return result;
-  const answers: Record<string, JevAnswer> = {};
+  const answers = new Map<string, JevAnswer>();
   for (const [id, question] of Object.entries(questions)) {
-    const answer: unknown = Object.hasOwn(result.answers, id) ? result.answers[id] : undefined;
+    const answer: unknown = ownValue(result.answers, id);
     if (answer === null || typeof answer !== "object" || (answer as { type?: unknown }).type !== question.type) {
       return {
         outcome: "contract-error",
@@ -114,9 +116,9 @@ function declaredOnly(questions: JevQuestions, result: JevOutcome): JevOutcome {
         requestText: result.requestText,
       };
     }
-    answers[id] = answer as JevAnswer;
+    answers.set(id, answer as JevAnswer);
   }
-  return { ...result, answers };
+  return { ...result, answers: Object.fromEntries(answers) };
 }
 
 /**
@@ -126,19 +128,19 @@ function declaredOnly(questions: JevQuestions, result: JevOutcome): JevOutcome {
  * scrubbed response body keeps it, under Q18).
  */
 function recordedAnswers(answers: Answers): NonNullable<DecisionRecord["answers"]> {
-  const out: NonNullable<DecisionRecord["answers"]> = {};
+  const out = new Map<string, NonNullable<DecisionRecord["answers"]>[string]>();
   for (const [key, answer] of Object.entries(answers)) {
-    if (answer.type === "noul") out[key] = { type: "noul", noul: answer.noul };
+    if (answer.type === "noul") out.set(key, { type: "noul", noul: answer.noul });
     else if (answer.type === "choice") {
-      out[key] = { type: "choice", choice: answer.choice, probabilities: { ...answer.probabilities }, confidence: answer.confidence };
+      out.set(key, { type: "choice", choice: answer.choice, probabilities: { ...answer.probabilities }, confidence: answer.confidence });
     } else {
-      out[key] = {
+      out.set(key, {
         type: "score", score: answer.score, legend: { ...answer.legend },
         probabilities: { ...answer.probabilities }, confidence: answer.confidence,
-      };
+      });
     }
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 function toRecord<Params>(
@@ -195,7 +197,7 @@ function toRecord<Params>(
         ...base,
         requestedModel: result.requestedModel,
         outcome: "contract-error",
-        detail: scrubCredentialString(result.error.message).slice(0, 2_000),
+        detail: scrubAndClip(result.error.message, 2_000),
         answers: null,
         usage: null,
         cost: unknownCost,

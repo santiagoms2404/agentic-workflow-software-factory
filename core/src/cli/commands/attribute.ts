@@ -24,6 +24,7 @@
 // on file.
 
 import { access } from "node:fs/promises";
+import { clipText } from "../../../../dashboard/shared/text-safety.ts";
 import { join } from "node:path";
 import { readAttempt, taskRoot, type AttemptStatus } from "./attempt.ts";
 import {
@@ -116,9 +117,7 @@ export function assertAttributeReason(reason: string): string {
     throw new AttributeCredentialRejected("owner attribution reason");
   }
   if (normalized.length <= MAX_REASON) return normalized;
-  const last = normalized.charCodeAt(MAX_REASON - 1);
-  const end = last >= 0xd800 && last <= 0xdbff ? MAX_REASON - 1 : MAX_REASON;
-  return normalized.slice(0, end);
+  return clipText(normalized, MAX_REASON);
 }
 
 /** W02-Q3: only owner may omit the link; a missing catalogue id is deliberately admissible. */

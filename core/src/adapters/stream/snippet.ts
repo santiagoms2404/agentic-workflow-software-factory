@@ -12,30 +12,25 @@
 // to it. A provider that returns a whole file from `read` would otherwise put
 // that file in the journal under the word "summary".
 
+import { scrubCredentials } from "../../policy/redaction.ts";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
+
 const SNIPPET_LIMIT = 400;
 
 /** A bounded, printable stand-in for a tool input or result of any shape. */
 export function summarize(value: unknown): string {
   if (value === undefined || value === null) return "";
-  const text = typeof value === "string" ? value : safeJson(value);
-  return boundText(text, SNIPPET_LIMIT);
+  if (typeof value === "string") return boundText(value, SNIPPET_LIMIT);
+  try {
+    return boundText(safeJson(scrubCredentials(value)), SNIPPET_LIMIT);
+  } catch {
+    return "[unserializable]";
+  }
 }
 
-/**
- * `text`, cut to at most `limit` code units and marked with an ellipsis when it
- * was cut.
- *
- * The cut never leaves half of a surrogate pair behind. A lone high surrogate
- * at the end is not well-formed text, and any UTF-8 encoding of it replaces the
- * half with U+FFFD, so the trace would show a corrupted character it never held
- * (B11-21).
- */
+/** Scrub the whole field and keep at most `limit` code units, plus an omission marker. */
 export function boundText(text: string, limit: number): string {
-  if (text.length <= limit) return text;
-  let cut = limit;
-  const before = text.charCodeAt(cut - 1);
-  if (before >= 0xd800 && before <= 0xdbff) cut -= 1;
-  return `${text.slice(0, cut)}…`;
+  return scrubAndClip(text, limit, "…");
 }
 
 /** `JSON.stringify` that cannot throw — a cyclic result is still a result. */

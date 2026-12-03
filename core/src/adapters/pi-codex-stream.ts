@@ -44,6 +44,7 @@
 import type { NormalizedEvent } from "../contracts/normalized-events.ts";
 import type { ObservedToolImage } from "./interface.ts";
 import type { EventSequencer } from "./stream/event-sequencer.ts";
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import { summarize } from "./stream/snippet.ts";
 import { summarizeToolResult, toolResultImages } from "./stream/tool-images.ts";
 
@@ -257,7 +258,7 @@ export class PiStreamDecoder {
           ...sequencer.notice(
             "unknown-provider-event",
             `the pi CLI emitted an unrecognized line type ${JSON.stringify(parsed.type)}`,
-            text.slice(0, 200),
+            scrubAndClip(text, 200),
           ),
         ];
     }
@@ -283,7 +284,7 @@ export class PiStreamDecoder {
     what: string,
     text: string,
   ): readonly NormalizedEvent[] {
-    return sequencer.notice("non-json-output", `the pi CLI emitted ${what}`, text.slice(0, 200));
+    return sequencer.notice("non-json-output", `the pi CLI emitted ${what}`, scrubAndClip(text, 200));
   }
 
   /**

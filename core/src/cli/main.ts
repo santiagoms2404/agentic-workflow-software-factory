@@ -98,7 +98,7 @@ interface ParsedArgs {
 
 export function parseArgs(args: readonly string[]): ParsedArgs {
   const positionals: string[] = [];
-  const flags: Record<string, string> = {};
+  const flags = new Map<string, string>();
   const repositories: string[] = [];
   const files: string[] = [];
   const routes: string[] = [];
@@ -112,7 +112,7 @@ export function parseArgs(args: readonly string[]): ParsedArgs {
     else if (key === "milestone") milestones.push(value);
     else if (key === "ticket") tickets.push(value);
     else if (Object.hasOwn(lists, key)) lists[key as keyof typeof lists].push(value);
-    else flags[key] = value;
+    else flags.set(key, value);
   };
   let noTrap: ParsedArgs["noTrap"];
   for (let index = 0; index < args.length; index += 1) {
@@ -133,7 +133,7 @@ export function parseArgs(args: readonly string[]): ParsedArgs {
       noTrap = { because, reason };
       continue;
     }
-    if (linkKey === "trap" && flags.trap !== undefined) throw new Error("--trap may be given only once");
+    if (linkKey === "trap" && flags.has("trap")) throw new Error("--trap may be given only once");
     if (equals > 2) {
       const key = arg.slice(2, equals);
       const value = arg.slice(equals + 1);
@@ -151,7 +151,7 @@ export function parseArgs(args: readonly string[]): ParsedArgs {
       // a positional. A task literally named `true` or `false` is spelled
       // `--evidence=true TASK`.
       const spelled = value === "true" || value === "false";
-      flags[key] = spelled ? value : "true";
+      flags.set(key, spelled ? value : "true");
       if (spelled) index += 1;
       continue;
     }
@@ -159,7 +159,7 @@ export function parseArgs(args: readonly string[]): ParsedArgs {
     assign(key, value);
     index += 1;
   }
-  return { positionals, flags, repositories, routes, files, milestones, tickets, ...lists,
+  return { positionals, flags: Object.fromEntries(flags), repositories, routes, files, milestones, tickets, ...lists,
     ...(noTrap === undefined ? {} : { noTrap }) };
 }
 

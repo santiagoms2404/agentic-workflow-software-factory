@@ -78,7 +78,7 @@ export function classifyFailure(code: string | null, message: string | null = nu
   if (QUOTA_TOKEN.test(`${code ?? ""} ${message ?? ""}`)) return "quota";
   // An own-property check, so a code named like an Object.prototype member stays unclassified (B13-27).
   if (code === null || !Object.hasOwn(CLASSIFIED, code)) return "unclassified";
-  return CLASSIFIED[code] ?? "unclassified";
+  return Object.hasOwn(CLASSIFIED, code) ? CLASSIFIED[code]! : "unclassified";
 }
 
 export interface RunFailure {

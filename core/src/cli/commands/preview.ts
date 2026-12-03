@@ -15,6 +15,8 @@
 // build runs through the transport broker's command boundary, exactly as a gate
 // command does, and nothing here adds a route, a push, or a skill.
 import { randomUUID } from "node:crypto";
+import { scrubCredentialString } from "../../policy/redaction.ts";
+import { ownValue } from "../../contracts/own-value.ts";
 import { createServer, type Server } from "node:http";
 import { lstat, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -279,7 +281,7 @@ async function serveBundle(root: string, fresh: ReadonlySet<string>, port: numbe
       if (!fresh.has(path)) throw new Error("not built by this preview");
       const bytes = await readFile(join(root, path));
       const extension = path.slice(path.lastIndexOf(".") + 1);
-      response.writeHead(200, { ...SECURITY_HEADERS, "content-type": CONTENT_TYPES[extension] ?? "application/octet-stream" });
+      response.writeHead(200, { ...SECURITY_HEADERS, "content-type": ownValue(CONTENT_TYPES, extension) ?? "application/octet-stream" });
       response.end(bytes);
     } catch {
       response.writeHead(404, SECURITY_HEADERS);
@@ -328,7 +330,7 @@ async function build(
     cwd: status.worktree,
   });
   if (result.error !== null || result.status !== 0) {
-    const tail = `${result.stderr}${result.stdout}`.trim().split("\n").slice(-5).join(" | ");
+    const tail = scrubCredentialString(`${result.stderr}${result.stdout}`).trim().split("\n").slice(-5).join(" | ");
     throw new PreviewRefused(`the build exited ${String(result.status)}${result.error === null ? "" : ` (${result.error})`}: ${tail}`);
   }
   const after = await bundleFiles(root);

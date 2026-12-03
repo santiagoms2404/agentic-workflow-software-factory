@@ -12,6 +12,7 @@
 // depends on which command is asking.
 
 import { createHash } from "node:crypto";
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import { deliverReviewDiff, type ReviewDeliveryLocation } from "./review-diff-delivery.ts";
 import { parseEnvelope } from "../contracts/parse-envelope.ts";
 import { utf8ByteLength } from "../contracts/typebox.ts";
@@ -62,7 +63,7 @@ export function sha256(value: string): string {
 }
 
 function tail(value: string, maximum: number): string {
-  return value.length <= maximum ? value : value.slice(value.length - maximum);
+  return scrubAndClip(value, maximum, "", "end");
 }
 
 /**

@@ -1,4 +1,7 @@
 import { Value } from "@sinclair/typebox/value";
+import { scrubCredentialString } from "../../../dashboard/shared/credential-patterns.ts";
+import { clipText } from "../../../dashboard/shared/text-safety.ts";
+import { execBounded } from "./bounded-pattern.ts";
 import type { EnvelopeBase } from "./envelope-base.ts";
 import { isEnvelopeSchemaId, schemaForId, type EnvelopeSchemaId, type EnvelopeTypeById } from "./registry.ts";
 import { VIOLATION_VALUE_MAX_CHARS, type EnvelopeExtraction, type ValidationViolation } from "./stored-envelope.ts";
@@ -45,14 +48,10 @@ function bound(value: unknown): string | null {
   } catch {
     rendered = String(value);
   }
-  if (rendered.length <= VIOLATION_VALUE_MAX_CHARS) return rendered;
-  // The cut is in UTF-16 code units. Backing off one unit when it would strand a
-  // high surrogate keeps the retained text whole, so a character is never split
-  // into a lone half that does not survive UTF-8 (B3-11).
-  let cut = VIOLATION_VALUE_MAX_CHARS - 1;
-  const kept = rendered.charCodeAt(cut - 1);
-  if (kept >= 0xd800 && kept <= 0xdbff) cut -= 1;
-  return `${rendered.slice(0, cut)}…`;
+  const safe = scrubCredentialString(rendered);
+  return safe.length <= VIOLATION_VALUE_MAX_CHARS
+    ? clipText(safe, VIOLATION_VALUE_MAX_CHARS)
+    : `${clipText(safe, VIOLATION_VALUE_MAX_CHARS - 1)}…`;
 }
 
 function tryParseObject(text: string): { ok: true; value: unknown } | { ok: false; why: string } {
@@ -120,7 +119,7 @@ function extract(raw: string): { extraction: EnvelopeExtraction; value: unknown 
   const exact = tryParseObject(trimmed);
   if (exact.ok) return { extraction: "exact", value: exact.value };
 
-  const fenced = FENCED_BLOCK_RE.exec(trimmed);
+  const fenced = execBounded(FENCED_BLOCK_RE, trimmed, MAX_ENVELOPE_BYTES);
   if (fenced?.[1] !== undefined) {
     const inner = fenced[1].trim();
     const parsed = tryParseObject(inner);

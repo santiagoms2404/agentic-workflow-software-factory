@@ -1,5 +1,6 @@
 import { existsSync, promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 import { canonicalJson, composeOwnerAmendment, createOwnerAmendment, ownerText, sha256, type ReworkOwnerAmendment, type OwnerAmendmentDelivery } from "../../contracts/owner-amendment.ts";
 import { argvDigest, gateConfigDigest, gatesConfigDigest, COMMAND_LEDGER_PROTOCOL_VERSION } from "../../contracts/command-ledger.ts";
 import { ledgerGovernanceFailure, planCommandRecovery } from "../../workflow/command-ledger.ts";
@@ -343,11 +344,11 @@ function observedProcessOutcome(event: NormalizedEvent, endedAt: string): Observ
 }
 
 function bounded(value: string, maximum = MAX_EVIDENCE): string {
-  return value.length <= maximum ? value : value.slice(0, maximum);
+  return scrubAndClip(value, maximum);
 }
 
 function safeTail(value: string, maximum = TEST_OUTPUT_TAIL_MAX_CHARS): string {
-  return value.length <= maximum ? value : value.slice(value.length - maximum);
+  return scrubAndClip(value, maximum, "", "end");
 }
 
 function credentialSafeText(value: string, source: string, rejectPriorRedaction = false): string {

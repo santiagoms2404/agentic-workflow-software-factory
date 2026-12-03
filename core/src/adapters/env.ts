@@ -42,11 +42,11 @@ export function gateEnv(
   source: Readonly<Record<string, string | undefined>>,
   declared: Readonly<Record<string, string>> = {},
 ): Readonly<Record<string, string>> {
-  const env: Record<string, string> = { ...filterEnv(GATE_ENV_LABEL, source) };
+  const env = new Map(Object.entries(filterEnv(GATE_ENV_LABEL, source)));
   for (const key of GATE_ENV_PASSTHROUGH) {
-    const value = source[key];
-    if (value !== undefined) env[key] = admitEnvironmentEntry(GATE_ENV_LABEL, key, value);
+    const value = Object.hasOwn(source, key) ? source[key] : undefined;
+    if (value !== undefined) env.set(key, admitEnvironmentEntry(GATE_ENV_LABEL, key, value));
   }
-  for (const [key, value] of Object.entries(declared)) env[key] = admitEnvironmentEntry(GATE_ENV_LABEL, key, value);
-  return Object.freeze(env);
+  for (const [key, value] of Object.entries(declared)) env.set(key, admitEnvironmentEntry(GATE_ENV_LABEL, key, value));
+  return Object.freeze(Object.fromEntries(env));
 }

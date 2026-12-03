@@ -1,4 +1,5 @@
 import type { EnvelopeBase } from "../contracts/envelope-base.ts";
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import { parseEnvelope, type ParseEnvelopeResult } from "../contracts/parse-envelope.ts";
 import { wrapEnvelope, type StoredEnvelope } from "../contracts/stored-envelope.ts";
 import type { CallBudget } from "../execution/call-budget.ts";
@@ -236,7 +237,7 @@ function failedCheckSummary(reports: readonly GateReport[]): string {
       : failed.map((check) => `${report.gateId}/${check.item}: ${check.note}`);
   });
   const rendered = details.join("; ") || "none recorded";
-  return rendered.length <= 4_000 ? rendered : `${rendered.slice(0, 4_000)}…`;
+  return scrubAndClip(rendered, 4_000, "…");
 }
 
 export class EnvelopeValidationFailure extends Error {

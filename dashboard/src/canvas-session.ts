@@ -1,4 +1,5 @@
 import type { GroupTree, TreeProposal } from "../shared/types.ts";
+import { clipText } from "../shared/text-safety.ts";
 
 /**
  * A driving session, told one decision at a time.
@@ -36,7 +37,7 @@ export function askLine(text: string | null, budget = 150): string | null {
   if (text === null) return null;
   const first = text.split("\n").map((line) => line.trim()).find((line) => line.length > 0) ?? "";
   if (first.length === 0) return null;
-  return first.length <= budget ? first : `${first.slice(0, budget - 1)}…`;
+  return first.length <= budget ? first : `${clipText(first, budget - 1)}…`;
 }
 
 /**

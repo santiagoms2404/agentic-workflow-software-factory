@@ -64,13 +64,13 @@ export function layoutTimeline(
     for (let index = 0; index < gaps.length; index += 1) gaps[index] = gaps[index]! * gapScale;
   }
 
-  const result: Record<string, TimelineGeometry> = {};
+  const result = new Map<string, TimelineGeometry>();
   let cursor = zone;
   for (let index = 0; index < ordered.length; index += 1) {
     cursor += gaps[index] ?? 0;
     const width = Math.max(0, widths[index] ?? minimum);
-    result[ordered[index]!.id] = { left: cursor, width };
+    result.set(ordered[index]!.id, { left: cursor, width });
     cursor += width;
   }
-  return result;
+  return Object.fromEntries(result);
 }

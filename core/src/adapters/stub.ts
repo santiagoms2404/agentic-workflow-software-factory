@@ -31,6 +31,7 @@ import {
 } from "./interface.ts";
 import { isTerminalKind, type NormalizedEvent } from "../contracts/normalized-events.ts";
 import type { UnionOf } from "../contracts/typebox.ts";
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import { LineFramer } from "./stream/line-framer.ts";
 import { EventSequencer } from "./stream/event-sequencer.ts";
 import { OutputBudget, type OutputBudgetOptions } from "./stream/output-budget.ts";
@@ -312,7 +313,7 @@ export class StubAdapter implements HarnessAdapter {
       return sequencer.notice(
         "non-json-output",
         "the stub emitted a line that is not JSON",
-        text.slice(0, 200),
+        scrubAndClip(text, 200),
       );
     }
     // A bare JSON value (`null`, a number) is not a line this vocabulary can read,
@@ -321,7 +322,7 @@ export class StubAdapter implements HarnessAdapter {
       return sequencer.notice(
         "non-json-output",
         "the stub emitted a bare JSON value",
-        text.slice(0, 200),
+        scrubAndClip(text, 200),
       );
     }
     const requested = (): string => context.requestedModel ?? `${STUB_MODEL_PREFIX}unknown`;
@@ -356,7 +357,7 @@ export class StubAdapter implements HarnessAdapter {
         return sequencer.notice(
           "unknown-provider-event",
           `the stub emitted an unrecognized line type ${JSON.stringify(parsed.type)}`,
-          text.slice(0, 200),
+          scrubAndClip(text, 200),
         );
     }
   }

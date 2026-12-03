@@ -102,12 +102,12 @@ export function journalPhases(records: readonly JournalRecord<AttemptEvent>[]): 
     }
   }
   const ordered = [...phases.entries()].sort(([, left], [, right]) => left.ordinal - right.ordinal);
-  const roles: Record<string, string> = {};
+  const roles = new Map<string, string>();
   const list: StopFactsPhase[] = ordered.map(([id, phase]) => {
-    if (phase.kind === "agent") roles[id] = phase.owner;
+    if (phase.kind === "agent") roles.set(id, phase.owner);
     return { id, ticket: null, route: phase.kind === "agent" ? routes.get(id) ?? (id.includes(":") ? routes.get(id.slice(id.indexOf(":") + 1)) : undefined) ?? UNRECORDED_ROUTE : null };
   });
-  return { config: { phases: list }, roles };
+  return { config: { phases: list }, roles: Object.fromEntries(roles) };
 }
 
 /** What a replay asks at one stop. Numbers-only returns `{ outcome: "numbers-only" }` without a call. */

@@ -141,13 +141,13 @@ export function parseRouteFlag(value: string): ParsedRouteFlag {
 
 /** Every `--route` on one command line, refused whole if any pair is unusable. */
 export function parseRouteFlags(values: readonly string[]): PhaseRouteOverrides {
-  const overrides: Record<string, PhaseRouteSelection> = {};
+  const overrides = new Map<string, PhaseRouteSelection>();
   for (const value of values) {
     const parsed = parseRouteFlag(value);
-    if (Object.hasOwn(overrides, parsed.phaseId)) throw new RouteFlagDuplicated(parsed.phaseId);
-    overrides[parsed.phaseId] = parsed.selection;
+    if (overrides.has(parsed.phaseId)) throw new RouteFlagDuplicated(parsed.phaseId);
+    overrides.set(parsed.phaseId, parsed.selection);
   }
-  return Object.freeze(overrides);
+  return Object.freeze(Object.fromEntries(overrides));
 }
 
 /**

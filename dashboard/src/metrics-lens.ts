@@ -428,13 +428,13 @@ export function modelLabel(model: FacetValue, rateCard: readonly RateCardRow[]):
  */
 export function readRoleColors(settings: unknown): Record<string, string> {
   if (typeof settings !== "object" || settings === null || !("agents" in settings) || !Array.isArray(settings.agents)) return {};
-  const colors: Record<string, string> = {};
+  const colors = new Map<string, string>();
   for (const agent of settings.agents as unknown[]) {
     if (typeof agent !== "object" || agent === null) continue;
     const { name, color } = agent as { name?: unknown; color?: unknown };
-    if (typeof name === "string" && typeof color === "string" && /^#[0-9A-Fa-f]{6}$/.test(color)) colors[name] = color;
+    if (typeof name === "string" && typeof color === "string" && /^#[0-9A-Fa-f]{6}$/.test(color)) colors.set(name, color);
   }
-  return colors;
+  return Object.fromEntries(colors);
 }
 
 export interface RailOption extends SessionFilterEntry {
@@ -478,7 +478,7 @@ export function facetOptions(
   return tokens.map((token): RailOption => {
     const value = fromToken(token);
     const count = counts.get(token) ?? 0;
-    if (id === "role") return { value: token, count, dot: (value !== null ? context.roleColors[value] : undefined) ?? "var(--faint)" };
+    if (id === "role") return { value: token, count, dot: (value !== null && Object.hasOwn(context.roleColors, value) ? context.roleColors[value] : undefined) ?? "var(--faint)" };
     if (id === "model") return { value: token, count, label: modelLabel(value, context.rateCard), provider: modelProvider(value, context.rateCard, rows) };
     if (id === "state") return { value: token, count, label: value === null ? "unknown" : STATE_LABEL[value as StateGroup] ?? value, dot: STATE_TONE[value as StateGroup] ?? "var(--faint)" };
     return { value: token, count, ...(value === null ? { label: "unknown" } : {}) };

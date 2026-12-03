@@ -1,5 +1,7 @@
 import { GateReport } from "./interface.ts";
 
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
+
 const EVIDENCE_MAX_CHARS = 4_000;
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 
@@ -16,7 +18,7 @@ export interface CandidateHygieneObservation {
 }
 
 function bounded(value: string): string {
-  return value.length <= EVIDENCE_MAX_CHARS ? value : value.slice(0, EVIDENCE_MAX_CHARS);
+  return scrubAndClip(value, EVIDENCE_MAX_CHARS);
 }
 
 /** Immutable host structural gate over exactly base..candidate. */

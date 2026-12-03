@@ -28,6 +28,7 @@
 // correcting one is a separate explicit act that does not exist yet.
 
 import { join } from "node:path";
+import { clipText } from "../../../../dashboard/shared/text-safety.ts";
 import { renderNewAdvice } from "../../lifecycle/renderer.ts";
 import { latestAttemptNumber, locateAttempt, readAttempt, taskRoot } from "./attempt.ts";
 import { AttemptLock } from "../../persistence/attempt-lock.ts";
@@ -130,9 +131,7 @@ export function assertRelateReason(reason: string): string {
     throw new RelateCredentialRejected("relate reason");
   }
   if (normalized.length <= MAX_REASON) return normalized;
-  const last = normalized.charCodeAt(MAX_REASON - 1);
-  const end = last >= 0xd800 && last <= 0xdbff ? MAX_REASON - 1 : MAX_REASON;
-  return normalized.slice(0, end);
+  return clipText(normalized, MAX_REASON);
 }
 
 /**

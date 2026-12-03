@@ -28,6 +28,7 @@
 import { nextSteps } from "../../lifecycle/next-steps.ts";
 import { renderProveActions } from "../../lifecycle/renderer.ts";
 import { randomInt } from "node:crypto";
+import { clipText } from "../../../../dashboard/shared/text-safety.ts";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { toConfigSnapshotJson } from "../../config/effective-config.ts";
@@ -179,9 +180,7 @@ export function assertProveReason(reason: string): string {
     throw new ProveCredentialRejected("owner prove reason");
   }
   if (normalized.length <= MAX_REASON) return normalized;
-  const last = normalized.charCodeAt(MAX_REASON - 1);
-  const end = last >= 0xd800 && last <= 0xdbff ? MAX_REASON - 1 : MAX_REASON;
-  return normalized.slice(0, end);
+  return clipText(normalized, MAX_REASON);
 }
 
 function assertPlace(flag: "--rep" | "--order", value: number): void {

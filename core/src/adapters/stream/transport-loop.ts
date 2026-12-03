@@ -28,6 +28,7 @@
 // way to lose the run, on memory rather than on a blocked write.
 
 import type { ProcessExit, ProcessTransport } from "../interface.ts";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 
 const STDERR_CAPTURE_LIMIT = 8 * 1024;
 
@@ -62,7 +63,7 @@ export interface StderrDrain {
  */
 export function drainStderr(transport: ProcessTransport): StderrDrain {
   let captured = "";
-  let truncated = false;
+  let overLimit = false;
   // Streaming, like `LineFramer`'s: a multi-byte character split across two
   // chunks is not a replacement character here either.
   const decoder = new TextDecoder("utf-8");
@@ -71,21 +72,29 @@ export function drainStderr(transport: ProcessTransport): StderrDrain {
       for await (const chunk of transport.stderr) {
         // The chunk is still consumed when the cap is reached — draining is the
         // obligation; capturing is the bonus.
-        const text = decoder.decode(chunk, { stream: true });
-        if (captured.length >= STDERR_CAPTURE_LIMIT) {
-          truncated = true;
+        if (overLimit) continue;
+        const room = STDERR_CAPTURE_LIMIT - captured.length;
+        // Refuse before decoding a chunk that cannot fit, allowing for the
+        // decoder to hold back up to three bytes of a trailing scalar.
+        const text = chunk.length > room * 4 + 3 ? null : decoder.decode(chunk, { stream: true });
+        if (text === null || text.length > room) {
+          overLimit = true;
+          captured = "";
           continue;
         }
         captured += text;
       }
+      if (!overLimit) captured += decoder.decode();
     } catch {
       // Draining is the point; capturing is the bonus.
     }
   })();
   return {
     text: (): string => {
-      const text = captured.slice(0, STDERR_CAPTURE_LIMIT).trim();
-      return truncated || captured.length > STDERR_CAPTURE_LIMIT ? `${text}…` : text;
+      // An overflow would leave a fragment at the cut, so show no raw
+      // prefix. Otherwise pass the entire observed snapshot to the scrubber.
+      if (overLimit || captured.length > STDERR_CAPTURE_LIMIT) return "[stderr exceeded the capture limit]";
+      return scrubAndClip(captured, STDERR_CAPTURE_LIMIT).trim();
     },
     done,
   };

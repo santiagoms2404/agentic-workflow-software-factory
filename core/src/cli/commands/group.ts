@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { ownValue } from "../../contracts/own-value.ts";
 import { apply, capture, hash, proposalHash, readInput, reference, replay, safe, type Location, type WriteOptions } from "../../planning/store.ts";
 import { propose } from "../../planning/store.ts";
 import { narrativeValue, proposalValue, referenceValue, NarrativeSchema, ProposalSchema } from "../../planning/schema.ts";
@@ -38,9 +39,9 @@ const OPTIONS: Record<string, string[]> = {
 };
 function argsOf(args: readonly string[]): { operation: string; flags: Record<string, string> } {
   const operation = args[0] ?? "help";
-  const allowed = OPTIONS[operation];
+  const allowed = ownValue(OPTIONS, operation);
   if (!allowed) throw new Error("unknown group operation: use awsf group help");
-  const flags: Record<string, string> = {};
+  const flags: Record<string, string> = Object.create(null);
   for (let index = 1; index < args.length; index++) {
     const argument = args[index]!;
     if (!argument.startsWith("--")) throw new Error("unexpected positional group argument");

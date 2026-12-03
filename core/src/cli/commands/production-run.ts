@@ -350,11 +350,11 @@ export async function stopFactsPhases(
   const recipe = await attemptRecipe(options, status);
   if (recipe === undefined) return { phases: [], roles: {} };
   const agents = new Map(options.config.agents.map((agent) => [agent.name, agent]));
-  const roles: Record<string, string> = {};
+  const roles = new Map<string, string>();
   const phases = recipe.phases.map((phase) => {
     let route: string | null = null;
     if (phase.kind === "agent") {
-      roles[phase.id] = phase.owner;
+      roles.set(phase.id, phase.owner);
       const role = agents.get(phase.owner);
       try {
         route = role === undefined ? null : requestedPhaseRoute(options.config, phase.id, role, status.routeOverrides).agent.harness.adapter;
@@ -364,7 +364,7 @@ export async function stopFactsPhases(
     }
     return { id: phase.id, ticket: shiftTicketOf(recipe.phases, phase.id), route };
   });
-  return { phases, roles };
+  return { phases, roles: Object.fromEntries(roles) };
 }
 
 const READ_ONLY_RESULT_SCHEMA_BY_WORKFLOW: ReadonlyMap<string, typeof SCOUT_OUTPUT_SCHEMA_ID | typeof PLAN_OUTPUT_SCHEMA_ID> = new Map([

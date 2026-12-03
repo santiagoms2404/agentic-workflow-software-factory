@@ -22,6 +22,7 @@
 // imports nothing at runtime: the fewer moving parts between spawn and block,
 // the fewer ways the barrier can fail open.
 
+import { scrubAndClip } from "../contracts/scrubbed-text.ts";
 import type { Reservation } from "./call-budget.ts";
 import type { EdgeId } from "../state/task-machine.ts";
 
@@ -162,7 +163,7 @@ export function parseIdentityLine(line: string): ProcessIdentity {
   try {
     parsed = JSON.parse(line);
   } catch (cause) {
-    throw new HandshakeFailed(`${JSON.stringify(line.slice(0, 120))} is not JSON`, { cause });
+    throw new HandshakeFailed(`${JSON.stringify(scrubAndClip(line, 120))} is not JSON`, { cause });
   }
   if (!wireObject(parsed)) throw new HandshakeFailed("the identity line must be a record object carrying pid/pgid");
   const value = parsed;

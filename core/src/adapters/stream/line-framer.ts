@@ -17,11 +17,13 @@
 // ---------------------------------------------------------------------------
 
 import { utf8ByteLength } from "../../contracts/typebox.ts";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 
 const NO_LINES: readonly string[] = Object.freeze([]);
 // Keep the readable prefix and show the bad byte, but also force a JSON
 // refusal: replacement alone inside a quoted field could leave valid JSON.
 const UNREADABLE_SUFFIX = "\uFFFD\u0000";
+const OVERSIZE_LINE = "[provider line exceeded the framing limit]\u0000";
 
 /**
  * The most one unterminated line may hold, in UTF-16 code units.
@@ -29,8 +31,8 @@ const UNREADABLE_SUFFIX = "\uFFFD\u0000";
  * A provider line is `JSON.parse`d whole, and the framer used to hold it without
  * limit. A line grown past V8's string ceiling made `push` throw a RangeError,
  * which surfaced as a backend fault for a stream that was only oversized. Past
- * this ceiling the line is kept to its head instead. The head is not valid JSON,
- * so the decoder reports it as an unreadable line and the run goes on. The
+ * this ceiling the line is replaced with a marker, not a clipped fragment that
+ * could expose a partial credential or accidentally parse. The
  * ceiling sits far above any real event (a large file read is the usual case)
  * and far below V8's own limit (B11-20).
  */
@@ -61,6 +63,7 @@ export class LineFramer {
   #decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   #pending = "";
   #invalid = false;
+  #oversize = false;
   #bytes = 0;
 
   /**
@@ -127,6 +130,11 @@ export class LineFramer {
   }
 
   #holdBytes(bytes: Uint8Array | undefined, stream: boolean): void {
+    if (this.#oversize) {
+      // Reset the streaming decoder at the end of the dropped line.
+      if (!stream) this.#decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+      return;
+    }
     if (this.#invalid) return;
     let text: string;
     try {
@@ -141,17 +149,23 @@ export class LineFramer {
   }
 
   #takeLine(): string {
-    const line = this.#invalid ? this.#pending.slice(0, MAX_LINE_LENGTH - UNREADABLE_SUFFIX.length) + UNREADABLE_SUFFIX : this.#pending;
+    const line = this.#oversize ? OVERSIZE_LINE : this.#invalid
+      ? scrubAndClip(this.#pending, MAX_LINE_LENGTH - UNREADABLE_SUFFIX.length) + UNREADABLE_SUFFIX
+      : this.#pending;
     this.#pending = "";
     this.#invalid = false;
+    this.#oversize = false;
     return line;
   }
 
-  /** Appends a segment of the held line, cut at the ceiling. Everything past it is dropped. */
   #hold(segment: string): void {
-    if (this.#invalid) return;
-    const room = MAX_LINE_LENGTH - this.#pending.length;
-    this.#pending += segment.length <= room ? segment : segment.slice(0, Math.max(room, 0));
+    if (this.#invalid || this.#oversize) return;
+    if (segment.length > MAX_LINE_LENGTH - this.#pending.length) {
+      this.#pending = "";
+      this.#oversize = true;
+    } else {
+      this.#pending += segment;
+    }
   }
 }
 

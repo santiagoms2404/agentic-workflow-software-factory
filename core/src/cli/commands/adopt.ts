@@ -14,6 +14,8 @@
 // beside that integration pair, and gates and review measure the merge's diff.
 
 import { randomUUID } from "node:crypto";
+import { clipText } from "../../../../dashboard/shared/text-safety.ts";
+import { scrubAndClip } from "../../contracts/scrubbed-text.ts";
 import { isDeepStrictEqual } from "node:util";
 import { argvDigest, gateConfigDigest, gatesConfigDigest, COMMAND_LEDGER_PROTOCOL_VERSION } from "../../contracts/command-ledger.ts";
 import { ledgerGovernanceFailure, planCommandRecovery } from "../../workflow/command-ledger.ts";
@@ -288,13 +290,13 @@ function repeatAdoptionArgv(options: AdoptCommandOptions, source: AttemptStatus)
 }
 
 function bounded(value: string, maximum = 2_000): string {
-  if (value.length <= maximum) return value;
   if (maximum <= 0) return "";
-  return `${value.slice(0, maximum - 1)}…`;
+  const safe = scrubCredentialString(value);
+  return safe.length <= maximum ? clipText(safe, maximum) : `${clipText(safe, maximum - 1)}…`;
 }
 
 function safeTail(value: string, maximum = TEST_OUTPUT_TAIL_MAX_CHARS): string {
-  return value.length <= maximum ? value : value.slice(value.length - maximum);
+  return scrubAndClip(value, maximum, "", "end");
 }
 
 function credentialSafeGateOutput(value: string): string {
