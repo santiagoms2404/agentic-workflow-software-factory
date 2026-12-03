@@ -509,7 +509,7 @@ flowchart LR
 
     <!-- ================= M1 ================= -->
     <section class="phase">
-      <h3><code class="status">[wip]</code> Milestone M1: Safe ground before any transcript reader <span class="wtag">managed</span> <span class="wtag raise">G04-1 after</span></h3>
+      <h3><code class="status">[x]</code> Milestone M1: Safe ground before any transcript reader <span class="wtag">managed</span> <span class="wtag raise">G04-1 after</span></h3>
       <p>Q131 and C1. Earns safe decoding, safe text and map operations, and one durable replacement helper. Each shard covers one area (WD2). No transcript is read. Owner-side: the WD1 check and the two scrub fixes at G04-1.</p>
 
       <h4>1. The hostile-input table and the boundary inventory</h4>
@@ -566,69 +566,69 @@ flowchart LR
       <h4>6. Structured-document decoders face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: <code>core/src/config/effective-config.ts</code>; <code>core/src/contracts/</code> (interrupted-turn, parse-envelope); <code>core/src/gates/</code> (artifacts, review); the JSON site in <code>core/src/planning/evidence.ts</code>; the plan HTML parser in <code>core/src/registry/plan-source.ts</code>; the non-YAML ticket body parsing in <code>core/src/persistence/plan-ticket-body.ts</code>; and the protected scrubber through its public functions only.</li>
-        <li><code class="status">[]</code> An embedded newline creates no second record; an own <code>__proto__</code> key neither sets a prototype nor drops a field. The scrubber's own-key defect (<code>redaction.ts:43</code>) is one exact pending entry, removed by the owner's fix at G04-1.</li>
-        <li><code class="status">[]</code> Cheapest check: unit test.</li>
-        <li><code class="status">[]</code> Reads: budget H, one synthetic document per case; never the registered plan corpus, so cost does not grow with plans.</li>
-        <li><code class="status">[]</code> Kept: the document adapters and the pending entry, read by the owner at G04-1.</li>
+        <li><code class="status">[x]</code> Area: <code>core/src/config/effective-config.ts</code>; <code>core/src/contracts/</code> (interrupted-turn, parse-envelope); <code>core/src/gates/</code> (artifacts, review); the JSON site in <code>core/src/planning/evidence.ts</code>; the plan HTML parser in <code>core/src/registry/plan-source.ts</code>; the non-YAML ticket body parsing in <code>core/src/persistence/plan-ticket-body.ts</code>; and the protected scrubber through its public functions only.</li>
+        <li><code class="status">[x]</code> An embedded newline creates no second record; an own <code>__proto__</code> key neither sets a prototype nor drops a field. The scrubber's own-key defect (<code>redaction.ts:43</code>) is one exact pending entry, removed by the owner's fix at G04-1.</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test.</li>
+        <li><code class="status">[x]</code> Reads: budget H, one synthetic document per case; never the registered plan corpus, so cost does not grow with plans.</li>
+        <li><code class="status">[x]</code> Kept: the document adapters and the pending entry, read by the owner at G04-1.</li>
       </ul>
 
       <h4>7. YAML parsers face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: the ten YAML calls in <code>core/src/closure/tree.ts</code>, <code>core/src/config/load.ts</code>, <code>core/src/persistence/</code> (plan-ticket-body, plan-tickets, ticket-store), <code>core/src/planning/evidence.ts</code>, <code>core/src/registry/</code> (catalog, contracts, placement) and <code>core/src/workflow/visual-references.ts</code>.</li>
-        <li><code class="status">[]</code> One minimal valid document per format plus the ten cases at nested fields. Duplicate keys, CRLF, quoting and ticket state literals keep today's meaning; ticket byte agreement holds.</li>
-        <li><code class="status">[]</code> Cheapest check: unit test.</li>
-        <li><code class="status">[]</code> Reads: budget H, one synthetic document ≤ 16 KiB per case; never the registered plans or tickets, so cost does not grow with them.</li>
-        <li><code class="status">[]</code> Kept: the YAML adapters, read by T14.</li>
+        <li><code class="status">[x]</code> Area: the ten YAML calls in <code>core/src/closure/tree.ts</code>, <code>core/src/config/load.ts</code>, <code>core/src/persistence/</code> (plan-ticket-body, plan-tickets, ticket-store), <code>core/src/planning/evidence.ts</code>, <code>core/src/registry/</code> (catalog, contracts, placement) and <code>core/src/workflow/visual-references.ts</code>.</li>
+        <li><code class="status">[x]</code> One minimal valid document per format plus the ten cases at nested fields. Duplicate keys, CRLF, quoting and ticket state literals keep today's meaning; ticket byte agreement holds.</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test.</li>
+        <li><code class="status">[x]</code> Reads: budget H, one synthetic document ≤ 16 KiB per case; never the registered plans or tickets, so cost does not grow with them.</li>
+        <li><code class="status">[x]</code> Kept: the YAML adapters, read by T14.</li>
       </ul>
 
       <h4>8. Phase envelopes face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: the 17 <code>ENVELOPE_SCHEMAS</code> members. Fixtures keyed by <code>EnvelopeSchemaId</code>, each a minimal good envelope plus the ten cases at the root and at meaningful nested fields, dispatched to the intended schema only.</li>
-        <li><code class="status">[]</code> Cheapest check: compiler (a missing member of the keyed fixture map is a type error), then unit test for runtime acceptance.</li>
-        <li><code class="status">[]</code> Reads: budget H, 17 members today, growing one fixture per new envelope; no provider output.</li>
-        <li><code class="status">[]</code> Kept: the envelope builders, read by T13 to prove wire shapes unchanged.</li>
+        <li><code class="status">[x]</code> Area: the 17 <code>ENVELOPE_SCHEMAS</code> members. Fixtures keyed by <code>EnvelopeSchemaId</code>, each a minimal good envelope plus the ten cases at the root and at meaningful nested fields, dispatched to the intended schema only.</li>
+        <li><code class="status">[x]</code> Cheapest check: compiler (a missing member of the keyed fixture map is a type error), then unit test for runtime acceptance.</li>
+        <li><code class="status">[x]</code> Reads: budget H, 17 members today, growing one fixture per new envelope; no provider output.</li>
+        <li><code class="status">[x]</code> Kept: the envelope builders, read by T13 to prove wire shapes unchanged.</li>
       </ul>
 
       <h4>9. Host records face the table</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: the 16 <code>RECORD_SCHEMAS</code> members and the unregistered host schemas in <code>core/src/contracts/</code>, with refinements after the schema check executed, not only schema emission.</li>
-        <li><code class="status">[]</code> Cheapest check: compiler for registered keys, unit test for acceptance.</li>
-        <li><code class="status">[]</code> Reads: budget H, 16 members today, growing one fixture per new record; no journal copied.</li>
-        <li><code class="status">[]</code> Kept: the host-record builders, read by T13 and T15.</li>
+        <li><code class="status">[x]</code> Area: the 16 <code>RECORD_SCHEMAS</code> members and the unregistered host schemas in <code>core/src/contracts/</code>, with refinements after the schema check executed, not only schema emission.</li>
+        <li><code class="status">[x]</code> Cheapest check: compiler for registered keys, unit test for acceptance.</li>
+        <li><code class="status">[x]</code> Reads: budget H, 16 members today, growing one fixture per new record; no journal copied.</li>
+        <li><code class="status">[x]</code> Kept: the host-record builders, read by T13 and T15.</li>
       </ul>
 
       <h4>10. Application contracts face the table, and coverage closes</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> Area: contract checks in <code>core/src/planning/schema.ts</code>, <code>core/src/config/</code> (load, init-template), <code>core/src/registry/</code> (catalog, contracts, placement, plan-admission, plan-agreement), <code>core/src/workflow/shift/compile.ts</code>, <code>core/src/metrics/task-class.ts</code>, the check sites in <code>core/src/cli/commands/</code>, and the eight TypeBox checks no other shard names: <code>observability/run-report.ts</code> (2), <code>workflow/candidate-seed.ts</code> (1), <code>workflow/visual-references.ts</code> (4) and <code>workflow/plan-author-input.ts</code> (1) (G-F7).</li>
-        <li><code class="status">[]</code> The global assertion switches on: zero unassigned and zero unwitnessed sites across all shards, except exact pending and internal entries; removing any earlier witness now fails.</li>
-        <li><code class="status">[]</code> Cheapest check: unit test for acceptance; T01's fence for coverage.</li>
-        <li><code class="status">[]</code> Reads: budgets H and S; no live configuration or registered plan, so cost grows only with shipped code.</li>
-        <li><code class="status">[]</code> Kept: the global coverage test, checked by the owner at G04-1.</li>
+        <li><code class="status">[x]</code> Area: contract checks in <code>core/src/planning/schema.ts</code>, <code>core/src/config/</code> (load, init-template), <code>core/src/registry/</code> (catalog, contracts, placement, plan-admission, plan-agreement), <code>core/src/workflow/shift/compile.ts</code>, <code>core/src/metrics/task-class.ts</code>, the check sites in <code>core/src/cli/commands/</code>, and the eight TypeBox checks no other shard names: <code>observability/run-report.ts</code> (2), <code>workflow/candidate-seed.ts</code> (1), <code>workflow/visual-references.ts</code> (4) and <code>workflow/plan-author-input.ts</code> (1) (G-F7).</li>
+        <li><code class="status">[x]</code> The global assertion switches on: zero unassigned and zero unwitnessed sites across all shards, except exact pending and internal entries; removing any earlier witness now fails.</li>
+        <li><code class="status">[x]</code> Cheapest check: unit test for acceptance; T01's fence for coverage.</li>
+        <li><code class="status">[x]</code> Reads: budgets H and S; no live configuration or registered plan, so cost grows only with shipped code.</li>
+        <li><code class="status">[x]</code> Kept: the global coverage test, checked by the owner at G04-1.</li>
       </ul>
 
       <h4>11. Five unsafe shapes get one helper and one fence each</h4>
       <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">INV-3</code> · <code class="serves">AC-2</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> The five LC4 shapes as W04-Q10 recommends: a text cut that can split a surrogate pair; a byte cut that can split a UTF-8 character; a plain object used as a map with untrusted keys; a pattern with two open repeats over the same text; text clipped before the credential scrub. C1's candidates are classified (43 cuts in 31 files, 19 maps in 19 files with five null-prototype, three patterns); unsafe unprotected sites migrate, and binary slices stay. Core helpers go in <code>core/src/contracts/</code>, an existing part below every core caller; the dashboard cannot import <code>core/src</code> (<code>dashboard/src/metrics-run.ts:247</code>), so a helper both sides need goes in <code>dashboard/shared/text-safety.ts</code> (G-F6). The DO block names the exact directories, never a bare <code>core/src/</code> (G-F1).</li>
-        <li><code class="status">[]</code> For the two protected defects, a replacement as test material: a Basic pattern with no open repeat inside a lookahead, matching today's on a generated oracle set; and a scrubber body that keeps an own <code>__proto__</code> key as data. Each stays an exact pending entry until G04-1.</li>
-        <li><code class="status">[]</code> Cheapest check: fence over source, one file per shape in <code>core/test/unit/meta/</code>, with plants per spelling and empty-root refusal; the shape-4 fence is what flags today's Basic pattern. Unit tests cover helper behaviour and a cost witness: the median time ratio at 64 KiB against 16 KiB near-misses stays under 8 (linear gives about 4, quadratic about 16), never a fixed millisecond limit (WD7).</li>
-        <li><code class="status">[]</code> Reads: budget S; generated inputs ≤ 64 KiB at run time; no credential-shaped literal in Git. Time: budget T.</li>
-        <li><code class="status">[]</code> Kept: helpers, fences, pending entries and both replacements, read by the owner at G04-1 and by T15 and T17.</li>
+        <li><code class="status">[x]</code> The five LC4 shapes as W04-Q10 recommends: a text cut that can split a surrogate pair; a byte cut that can split a UTF-8 character; a plain object used as a map with untrusted keys; a pattern with two open repeats over the same text; text clipped before the credential scrub. C1's candidates are classified (43 cuts in 31 files, 19 maps in 19 files with five null-prototype, three patterns); unsafe unprotected sites migrate, and binary slices stay. Core helpers go in <code>core/src/contracts/</code>, an existing part below every core caller; the dashboard cannot import <code>core/src</code> (<code>dashboard/src/metrics-run.ts:247</code>), so a helper both sides need goes in <code>dashboard/shared/text-safety.ts</code> (G-F6). The DO block names the exact directories, never a bare <code>core/src/</code> (G-F1).</li>
+        <li><code class="status">[x]</code> For the two protected defects, a replacement as test material: a Basic pattern with no open repeat inside a lookahead, matching today's on a generated oracle set; and a scrubber body that keeps an own <code>__proto__</code> key as data. Each stays an exact pending entry until G04-1.</li>
+        <li><code class="status">[x]</code> Cheapest check: fence over source, one file per shape in <code>core/test/unit/meta/</code>, with plants per spelling and empty-root refusal; the shape-4 fence is what flags today's Basic pattern. Unit tests cover helper behaviour and a cost witness: the median time ratio at 64 KiB against 16 KiB near-misses stays under 8 (linear gives about 4, quadratic about 16), never a fixed millisecond limit (WD7).</li>
+        <li><code class="status">[x]</code> Reads: budget S; generated inputs ≤ 64 KiB at run time; no credential-shaped literal in Git. Time: budget T.</li>
+        <li><code class="status">[x]</code> Kept: helpers, fences, pending entries and both replacements, read by the owner at G04-1 and by T15 and T17.</li>
       </ul>
 
       <h4>12. One durable replacement helper, with no new delete</h4>
       <p class="sub">Serves <code class="serves">INV-4</code> · <code class="serves">AC-2</code></p>
       <ul class="checklist">
-        <li><code class="status">[]</code> A helper in <code>core/src/persistence/</code> that creates a private temporary exclusively, writes it to completion, syncs it, checks it is still the file it created and still holds the exact bytes written (device, inode, mode, link count and bytes, as <code>tempMatches</code> in <code>status-store.ts</code> checks; FR-F7), renames it over the target and syncs the directory. It never deletes: a failed replacement leaves its temporary and names it in the error. A caller that has an allowed cleanup line today keeps that exact line in its own file. W04's records do not use this helper (WD1).</li>
-        <li><code class="status">[]</code> WD7: <code>core/src/cli/commands/durable-file.ts</code> and its callers adopt, production-run and rework stay as they are; B7-43 pins its order and callers. Candidate callers are the unprotected create-then-rename sites (<code>preview.ts</code>, <code>operation-lease.ts</code>, <code>ticket-store.ts</code>, <code>placement.ts</code>, <code>continuity-store.ts</code>); migrating <code>ticket-store.ts</code> moves its registry import too (on-touch rule, G-F9).</li>
-        <li><code class="status">[]</code> Cheapest check: fence over source in <code>core/test/unit/meta/</code> on raw spellings (exclusive-create flags, rename and link calls, directory sync), with today's lock, Git index-lock, no-overwrite and append protocols as exact classified exceptions (C1: 13 exclusive creates in 10 files, 16 renames or links in 12, three private directory-sync copies). Unit tests: short write, zero write, collision (never owned), replaced inode, same-inode same-size change, failed sync.</li>
-        <li><code class="status">[]</code> Reads: budget S; test values ≤ 4 KiB; verification reads at most the value's length plus one byte, in ≤ 16 KiB reads.</li>
-        <li><code class="status">[]</code> Kept: the helper, its fence and failure tests, read by the owner for the WD1 check at G04-1.</li>
+        <li><code class="status">[x]</code> A helper in <code>core/src/persistence/</code> that creates a private temporary exclusively, writes it to completion, syncs it, checks it is still the file it created and still holds the exact bytes written (device, inode, mode, link count and bytes, as <code>tempMatches</code> in <code>status-store.ts</code> checks; FR-F7), renames it over the target and syncs the directory. It never deletes: a failed replacement leaves its temporary and names it in the error. A caller that has an allowed cleanup line today keeps that exact line in its own file. W04's records do not use this helper (WD1).</li>
+        <li><code class="status">[x]</code> WD7: <code>core/src/cli/commands/durable-file.ts</code> and its callers adopt, production-run and rework stay as they are; B7-43 pins its order and callers. Candidate callers are the unprotected create-then-rename sites (<code>preview.ts</code>, <code>operation-lease.ts</code>, <code>ticket-store.ts</code>, <code>placement.ts</code>, <code>continuity-store.ts</code>); migrating <code>ticket-store.ts</code> moves its registry import too (on-touch rule, G-F9).</li>
+        <li><code class="status">[x]</code> Cheapest check: fence over source in <code>core/test/unit/meta/</code> on raw spellings (exclusive-create flags, rename and link calls, directory sync), with today's lock, Git index-lock, no-overwrite and append protocols as exact classified exceptions (C1: 13 exclusive creates in 10 files, 16 renames or links in 12, three private directory-sync copies). Unit tests: short write, zero write, collision (never owned), replaced inode, same-inode same-size change, failed sync.</li>
+        <li><code class="status">[x]</code> Reads: budget S; test values ≤ 4 KiB; verification reads at most the value's length plus one byte, in ≤ 16 KiB reads.</li>
+        <li><code class="status">[x]</code> Kept: the helper, its fence and failure tests, read by the owner for the WD1 check at G04-1.</li>
       </ul>
     </section>
 
