@@ -4,7 +4,7 @@ import { assertGrantRefusedRecord, boundedJoin, GRANT_REFUSED_SCHEMA_ID, K1_REAS
 import { grantOwedFor, writingPhases, type GrantOwed } from "../../preflight/grant-plan.ts";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { recoveryDigest, recoveryBudgetDigest, type AcceptedPhase, type BoundaryQuota, type PhaseRecovery } from "../../contracts/phase-recovery.ts";
+import { recoveryDigest, recoveryBudgetDigest, type AcceptedPhase, type BoundaryQuota, type PercentSample, type PercentWindowReading, type PhaseRecovery } from "../../contracts/phase-recovery.ts";
 import { inspectPhaseRecovery, verifyRecoveryWorktree, reconcileRecoveryStatus, reducePhaseContext } from "../../workflow/phase-recovery.ts";
 import { withExecutionLease, assertNoExecutionController, assertOwnExecutionLease } from "../../execution/operation-lease.ts";
 import { argvDigest, gateConfigDigest, gatesConfigDigest, COMMAND_LEDGER_PROTOCOL_VERSION } from "../../contracts/command-ledger.ts";
@@ -145,6 +145,7 @@ import {
   type ResolveQuotaExecutable,
 } from "../../quota/probe.ts";
 import { buildQuotaReadout } from "../../quota/readout.ts";
+import { measurePhasePercent, percentReading, percentWindowReading, projectPhasePercent } from "../../quota/projection.ts";
 import {
   configuredQuotaProbeRoutes,
   mapConfiguredQuotaRoutes,
@@ -2013,6 +2014,15 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
     prepareProtectedConsumption(options.attemptDir, await protectedGrantSubject(options, status, grant.subject.phaseKey), "preflight", "preflight");
   }
   if (preflightOnly) return status;
+  const quotaRoutesByAdapter = new Map(mapConfiguredQuotaRoutes(options.config).map(route => [route.adapterId, route]));
+  const quotaStopFor = (adapterId: string) => {
+    const configured = options.config.routing.quota_stop;
+    return configured?.by_adapter?.[adapterId] ?? configured?.default;
+  };
+  const percentFloorFor = (route: Route) => quotaRoutesByAdapter.get(route.adapterId)?.disposition === "measurable"
+    ? quotaStopFor(route.adapterId)?.percent : undefined;
+  const firstRoute = routes.values().next().value;
+  const deferFirstReservation = recovery === undefined && firstRoute !== undefined && percentFloorFor(firstRoute) !== undefined;
   // Route resolution is complete. Observe only those routes this recipe will
   // use, once, before the call ledger exists; never rank, replace or retry one.
   if (recovery === undefined) {
@@ -2053,15 +2063,18 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
       if (probe.availability === "known") {
         for (const route of measurable) for (const provider of probe.readout.providers) {
           if (provider.provider === null || !route.providers.some(name => name === provider.provider)) continue;
+          const threshold = quotaStopFor(route.adapterId);
+          // A measurable zero below an opted-in floor can park at the phase
+          // itself, including a later reviewer, instead of refusing the run.
+          const deferExhaustion = (threshold?.percent ?? 0) > 0 && percentWindowReading(probe, route.providers, observedAt) !== null;
           for (const scope of provider.scopes) {
             // trap-refusal-begin TR-14
-            if (scope.rejected || scope.effectivePercentRemaining === 0) {
+            if (!deferExhaustion && (scope.rejected || scope.effectivePercentRemaining === 0)) {
               throw new ProductionQuotaRefused(provider.provider, scope.windowId, scope.resetsAt,
                 scope.rejected ? "rejected" : "exhausted", scope.scope);
             }
             // trap-refusal-end TR-14
             if (scope.windowId === null || scope.resetsAt === null) continue;
-            const threshold = configuredStop?.by_adapter?.[route.adapterId] ?? configuredStop?.default;
             const figure = knownMinuteFigure(scope.minutesToReset);
             // trap-refusal-begin TR-15
             if (threshold !== undefined && figure !== null && isBelowQuotaStopThreshold(figure, threshold.minutes)) {
@@ -2170,13 +2183,20 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
 
   let firstReservation: Reservation | null = null;
   if (recovery === undefined) {
-  const l4 = budget.authorize({
+  const input = {
     from: "PREPARED", to: "RUNNING", actor: "host", reason: { source: "process" }, interactive: false,
     evidence: { workflowCompiled: true }, spawn: { cost: 1 },
-  });
-  firstReservation = l4.reservation!;
-  await persistTransition("PREPARED", "RUNNING", l4.result.edge, "process", null, "compiled workflow and held first call", true, {
-    activeOperation: operationId, budget: budget.snapshot(), blocker: null, lastActivity: "L4 durable; first provider call held",
+  } as const;
+  // L4 authorizes the launch site, but an opted-in first phase must pass its
+  // actual boundary (which can follow host phases) before holding a call.
+  const l4 = deferFirstReservation
+    ? { result: transition({ ...input, tier: status.tier, budget: budget.snapshot() }), reservation: null }
+    : budget.authorize(input);
+  firstReservation = l4.reservation;
+  const detail = deferFirstReservation ? "L4 durable; first call waits for its quota boundary" : "L4 durable; first provider call held";
+  await persistTransition("PREPARED", "RUNNING", l4.result.edge, "process", null,
+    deferFirstReservation ? detail : "compiled workflow and held first call", true, {
+    activeOperation: operationId, budget: budget.snapshot(), blocker: null, lastActivity: detail,
   });
   }
   // A seeded review runs no provider in RUNNING: the host seeds and gates the
@@ -3617,7 +3637,8 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
   if (recovery !== undefined) applyAcceptedContext();
 
   const checkpointAt = async (kind: PhaseRecovery["kind"], quota: BoundaryQuota | null, pending?: SavedPhaseResult): Promise<PhaseRecovery | null> => {
-    if ((prefix.length === 0 && pending === undefined) || status.process !== null || budget.outstanding().length > 0) return null;
+    if ((prefix.length === 0 && pending === undefined && !(quota !== null && "percent" in quota)) ||
+        status.process !== null || budget.outstanding().length > 0) return null;
     const git = systemGitRunner(status.worktree!);
     if (pending === undefined) assertClean(status.worktree!, "after", git);
     const nextPhase = recipe.phases[prefix.length];
@@ -3729,41 +3750,38 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
   const measurementRound = (phaseId: string): number => (recovery?.inspected.records ?? [])
     .filter((record) => record.event.evidence?.type === "ticket-block" && record.event.evidence.phaseKey === phaseId).length;
 
-  const quotaRoutesByAdapter = new Map(
-    mapConfiguredQuotaRoutes(options.config).map((route) => [route.adapterId, route]),
-  );
-  const quotaStopFor = (adapterId: string) => {
-    const configured = options.config.routing.quota_stop;
-    return configured === undefined
-      ? null
-      : configured.by_adapter?.[adapterId] ?? configured.default;
+  type Phase = (typeof compiled.phases)[number];
+  const phaseRoute = (phase: Phase | undefined) => phase?.kind === "agent" ? routes.get(phase.id) : undefined;
+  const phaseQuotaKey = (phase: Phase) => {
+    const agent = requestedPhaseRoute(options.config, phase.id, agents.get(phase.owner)!, status.routeOverrides).agent;
+    return JSON.stringify([phase.owner, agent.harness.adapter, agent.model, agent.thinking]);
   };
-  const phaseRoute = (phase: (typeof compiled.phases)[number]): Route | null =>
-    phase.kind === "agent" ? routes.get(phase.id) ?? null : null;
+  const percentSamples = new Map<string, PercentSample>();
+  for (const event of startupEvidence) {
+    if (event.type === "quota-snapshot" && event.percentSample !== undefined && acceptedEnvelopes.has(event.percentSample.phaseKey)) {
+      percentSamples.set(event.percentSample.phaseKey, event.percentSample);
+    }
+  }
+  const percentStarts = new Map<string, PercentWindowReading>();
+  const resumedQuota = recovery?.quotaReadings.at(-1);
+  if (resumedQuota !== undefined && "percent" in resumedQuota) {
+    percentStarts.set(compiled.phases[prefix.length]!.id, { ...resumedQuota.percent.reading, provider: resumedQuota.provider, scope: resumedQuota.scope });
+  }
 
-  /**
-   * Records one context reading between two completed/queued phases. The next
-   * agent route selects the account window that could stop its launch; when the
-   * next phase is host-only, the completed agent route still supplies useful
-   * context but can never trigger L26.
-   */
-  const takePhaseBoundarySnapshot = async (
-    completed: (typeof compiled.phases)[number],
-    next: (typeof compiled.phases)[number],
-  ): Promise<boolean> => {
-    const nextRoute = phaseRoute(next);
-    const contextRoute = nextRoute ?? phaseRoute(completed);
-    const quotaRoute = contextRoute === null
-      ? null
-      : quotaRoutesByAdapter.get(contextRoute.adapterId) ?? null;
+  // One read can close the completed phase's sample and open the next one's
+  // only when both use the same adapter. Host-only time is not a phase sample.
+  const recordQuotaBoundary = async (completed: Phase | undefined, next: Phase, contextRoute: Route | undefined, closingOnly = false) => {
+    const quotaRoute = contextRoute === undefined ? undefined : quotaRoutesByAdapter.get(contextRoute.adapterId);
     let effectivePercentRemaining: number | null = null;
     let minutesToReset: number | null = null;
     let reasonCode: string | null = quotaRoute?.reason ?? "boundary-has-no-quota-route";
     let resolvedVersion: string | null = null;
     let selectedQuota: BoundaryQuota | null = null;
     let probeFailure: QuotaProbeFailure | null = null;
+    let window: PercentWindowReading | null = null;
+    let sample: PercentSample | null = null;
 
-    if (quotaRoute !== null && quotaRoute.providers.length > 0) {
+    if (quotaRoute !== undefined && quotaRoute.providers.length > 0) {
       const threshold = quotaStopFor(quotaRoute.adapterId);
       const boundaryAt = infra.now();
       let reportedFailure: string | null = null;
@@ -3785,7 +3803,7 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
         journalFailure: (failure) => { reportedFailure = failure.reasonCode; probeFailure = failure; },
         retainFailureBytes: retainQuotaFailureInAttempt(
           options.attemptDir,
-          `${completed.id}-to-${next.id}`,
+          `${completed?.id ?? "start"}-to-${next.id}${closingOnly ? "-completed" : ""}`,
         ),
       });
       const row = buildQuotaReadout({
@@ -3800,9 +3818,18 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
       minutesToReset = row.minutesToReset;
       reasonCode = row.reasonCode ?? reportedFailure;
       resolvedVersion = probeResult.resolvedVersion;
-      if (row.provider !== null && row.scope !== null && row.minutesToReset !== null && threshold !== null && row.verdict === "below") {
+      if (probeResult.availability === "known" && row.provider !== null && row.scope !== null && row.minutesToReset !== null && threshold !== undefined && row.verdict === "below") {
         selectedQuota = { adapterId: row.adapterId, provider: row.provider, scope: row.scope,
           minutes: row.minutesToReset, threshold: threshold.minutes, observedAt: boundaryAt, readoutDigest: recoveryDigest(row) };
+      }
+      if (threshold?.percent !== undefined) {
+        window = percentWindowReading(probeResult, quotaRoute.providers, boundaryAt);
+        reasonCode = window === null ? reasonCode ?? "percent-window-unresolved" : null;
+        if (window !== null && completed !== undefined && phaseRoute(completed)?.adapterId === quotaRoute.adapterId) {
+          const before = percentStarts.get(completed.id);
+          if (before !== undefined) sample = measurePhasePercent(completed.id, before, window);
+          if (sample !== null) percentSamples.set(sample.phaseKey, sample);
+        }
       }
     }
 
@@ -3810,36 +3837,60 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
       type: "quota-snapshot",
       attribution: "none",
       scope: "account-window",
-      completedPhaseKey: completed.id,
+      completedPhaseKey: completed?.id ?? "start",
       nextPhaseKey: next.id,
       effectivePercentRemaining,
       minutesToReset,
       reasonCode,
       resolvedVersion,
       ...(probeFailure === null ? {} : { failure: probeFailure }),
+      ...(window === null ? {} : { percentReading: window }),
+      ...(sample === null ? {} : { percentSample: sample }),
     });
+    return { selectedQuota, window, minutesToReset };
+  };
 
-    // A host-only next phase consumes no provider quota. Its snapshot remains
-    // context, but there is no route threshold whose crossing could stop it.
-    if (nextRoute === null || quotaRoute === null || nextRoute.adapterId !== quotaRoute.adapterId) {
-      return false;
+  const takePhaseBoundarySnapshot = async (completed: Phase | undefined, next: Phase): Promise<boolean> => {
+    const nextRoute = phaseRoute(next);
+    const completedRoute = phaseRoute(completed);
+    if (completed !== undefined && completedRoute !== undefined && nextRoute !== undefined &&
+        completedRoute.adapterId !== nextRoute.adapterId && percentStarts.has(completed.id)) {
+      await recordQuotaBoundary(completed, next, completedRoute, true);
     }
+    const { selectedQuota, window, minutesToReset } = await recordQuotaBoundary(completed, next, nextRoute ?? completedRoute);
+    if (nextRoute === undefined) return false;
     const threshold = quotaStopFor(nextRoute.adapterId);
-    const figure = knownMinuteFigure(minutesToReset);
-    if (threshold === null || figure === null || !isBelowQuotaStopThreshold(figure, threshold.minutes)) {
-      return false;
-    }
+    if (threshold === undefined) return false;
 
-    const detail = `quota stop for route ${JSON.stringify(nextRoute.adapterId)}: configured threshold ${String(threshold.minutes)} minutes, observed ${String(figure.minutesToReset)} minutes to reset`;
-    if (!isReviewPhase(next) && agentOrdinal > 0 && selectedQuota !== null && prefix.length === compiled.phases.indexOf(next)) {
-      const checkpoint = await checkpointAt("quota-pause", selectedQuota);
+    const pause = async (quota: BoundaryQuota, detail: string): Promise<true> => {
+      const checkpoint = await checkpointAt("quota-pause", quota);
       if (checkpoint === null) throw new Error("quota boundary has unsettled execution; no pause or refund permitted");
       await verifyCheckpointWorktree(options.attemptDir, options.config, status, checkpoint);
       await persist("attempt.updated", { recovery: checkpoint, phase: null, process: null, budget: budget.snapshot(),
         lastActivity: detail, lastActivityAt: infra.now() },
         { type: "quota-pause", checkpoint });
       return true;
+    };
+    if (threshold.percent !== undefined && window !== null) {
+      const key = phaseQuotaKey(next);
+      const inputs = compiled.phases.slice(0, prefix.length).flatMap(phase => {
+        const sample = percentSamples.get(phase.id);
+        return sample !== undefined && phase.kind === "agent" && phaseQuotaKey(phase) === key ? [sample] : [];
+      });
+      const projection = projectPhasePercent(threshold.percent, inputs);
+      if (window.remaining < projection.required) {
+        const reading = percentReading(window);
+        return pause({ adapterId: nextRoute.adapterId, provider: window.provider, scope: window.scope,
+          minutes: minutesToReset, threshold: threshold.minutes, observedAt: window.observedAt, readoutDigest: recoveryDigest(window),
+          percent: { reading, projection } },
+        `quota stop before ${next.id} on ${nextRoute.adapterId}: ${reading.remaining}% remaining, needs ${projection.required}%; resets at ${reading.resetsAt}`);
+      }
+      percentStarts.set(next.id, window);
     }
+
+    if (selectedQuota === null || selectedQuota.minutes === null) return false;
+    const detail = `quota stop for route ${JSON.stringify(nextRoute.adapterId)}: configured threshold ${String(threshold.minutes)} minutes, observed ${String(selectedQuota.minutes)} minutes to reset`;
+    if (!isReviewPhase(next) && agentOrdinal > 0 && prefix.length === compiled.phases.indexOf(next)) return pause(selectedQuota, detail);
     options.assertAdvancement?.(status.sessionId, "AWAITING_OWNER");
     // L4 may have held the first call before an initial host-only phase. The
     // boundary stop prevents registration, so that never-launched call returns
@@ -3857,7 +3908,7 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
       evidence: {
         quotaStop: {
           route: nextRoute.adapterId,
-          minutesToReset: figure.minutesToReset,
+          minutesToReset: selectedQuota.minutes,
           thresholdMinutes: threshold.minutes,
         },
       },
@@ -3959,12 +4010,13 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
     for (const [index, phase] of compiled.phases.entries()) {
       if (isReviewPhase(phase)) reviewPhase = { phase: phase as CompiledAgentPhase, ordinal: index + 1 };
       if (index < restartIndex) continue;
-      if (index > 0 && !(recovery !== undefined && index === restartIndex && (recovery.inspected.checkpoint.kind === "quota-pause" || savedResult !== undefined))) {
-        const completed = compiled.phases[index - 1]!;
-        if (phaseRecords.get(completed.id)?.status === "SUCCEEDED") {
-          const stopped = await takePhaseBoundarySnapshot(completed, phase);
-          if (stopped) return status;
-        }
+      const route = phaseRoute(phase);
+      const percentEnabled = route !== undefined && percentFloorFor(route) !== undefined;
+      const checkedOnResume = recovery !== undefined && index === restartIndex && (savedResult !== undefined ||
+        (recovery.inspected.checkpoint.kind === "quota-pause" && (!percentEnabled || resumedQuota !== undefined && "percent" in resumedQuota)));
+      const completed = compiled.phases[index - 1];
+      if (!checkedOnResume && (completed === undefined ? percentEnabled : phaseRecords.get(completed.id)?.status === "SUCCEEDED")) {
+        if (await takePhaseBoundarySnapshot(completed, phase)) return status;
       }
       if (phase.kind === "engineer") {
         await persistPhase(phase.id, "RUNNING");
@@ -4002,9 +4054,10 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
         }
         if (agentOrdinal > 0 && savedResult?.phaseKey !== phase.id && await ceilingPauseBefore(phase, index)) return status;
         agentOrdinal += 1;
+        const deferredL4 = agentOrdinal === 1 && deferFirstReservation;
         const reservation = savedResult?.phaseKey === phase.id ? budget.restoreReservation(savedResult.reservation) : agentOrdinal === 1 && firstReservation !== null
           ? firstReservation
-          : budget.reserve({ cost: 1, subject: `${compiled.id}:${phase.id}` });
+          : budget.reserve({ cost: 1, subject: `${compiled.id}:${phase.id}`, ...(deferredL4 ? { edge: "L4" as const } : {}) });
         const protectedConsumption = !protectedState.grants.some(value => value.subject.phaseKey === phase.id) ? null
           : prepareProtectedConsumption(options.attemptDir, await protectedGrantSubject(options, status, phase.id), operationId, reservation.id);
         if (activationPending) {
@@ -4019,7 +4072,7 @@ async function executeProductionCommand(options: ProductionRunOptions, operation
               ...(protectedConsumption === null ? {} : { protectedConsumption }) });
           phaseRecords.set(phase.id, started);
           activationPending = false;
-        } else if (protectedConsumption !== null || (agentOrdinal > 1 && savedResult?.phaseKey !== phase.id)) {
+        } else if (protectedConsumption !== null || deferredL4 || (agentOrdinal > 1 && savedResult?.phaseKey !== phase.id)) {
           const started = { ...phaseRecords.get(phase.id)!, status: "RUNNING", startedAt: infra.now() };
           await persist("attempt.updated", { budget: budget.snapshot(), lastActivityAt: infra.now(), lastActivity: `held one call for ${phase.id}`,
             ...(protectedConsumption === null ? {} : { activeOperation: operationId, phase: { name: phase.id, state: "RUNNING", round: 0, maximumRounds: 0 } }) },
@@ -4491,7 +4544,14 @@ async function preflightRecovery(options: ProductionRunOptions): Promise<Recover
   }
   if (checkpoint.kind === "quota-pause" || checkpoint.kind === "ceiling-pause") {
     const next = recipe.phases[checkpoint.prefix.length];
-    if (status.lifecycleState !== "RUNNING" || next?.kind !== "agent" || isReviewPhase(next)) throw new Error(`${checkpoint.kind === "quota-pause" ? "quota" : "ceiling"} anchor does not name an unstarted ordinary agent phase`);
+    const percentPause = checkpoint.quota !== null && "percent" in checkpoint.quota;
+    const percentReview = next !== undefined && isReviewPhase(next) && percentPause;
+    // L7 may already be durable if advancement was held before L11. The
+    // reviewer is still queued and has not reserved a call in either state.
+    const atBoundary = status.lifecycleState === "RUNNING" || (percentReview && status.lifecycleState === "GATING");
+    if (!atBoundary || next?.kind !== "agent" || (isReviewPhase(next) && !percentReview)) {
+      throw new Error(`${checkpoint.kind === "quota-pause" ? "quota" : "ceiling"} anchor does not name an unstarted agent phase`);
+    }
   }
   if (checkpoint.kind === "ticket-block") {
     const next = recipe.phases[checkpoint.prefix.length];
@@ -4541,7 +4601,9 @@ async function readRecoveryQuota(options: ProductionRunOptions, inspected: Recov
   const role = options.config.agents.find(agent => agent.name === phase.owner)!;
   const agent = requestedPhaseRoute(options.config, phase.id, role, inspected.status.routeOverrides).agent;
   const threshold = options.config.routing.quota_stop?.by_adapter?.[agent.harness.adapter] ?? options.config.routing.quota_stop?.default;
-  if (threshold === undefined) return null;
+  const old = inspected.checkpoint.quota;
+  const percentAnchor = old !== null && "percent" in old ? old : null;
+  if (threshold === undefined || (old === null && threshold.percent !== undefined && threshold.minutes === 0)) return null;
   const route = mapConfiguredQuotaRoutes(options.config).find(route => route.adapterId === agent.harness.adapter);
   if (route === undefined) throw new Error("resume quota route is unavailable");
   const infra = { ...DEFAULT_INFRASTRUCTURE, ...options.infrastructure };
@@ -4556,9 +4618,9 @@ async function readRecoveryQuota(options: ProductionRunOptions, inspected: Recov
     retainFailureBytes: retainQuotaFailureInAttempt(options.attemptDir, "recovery-preflight") });
   const rows = buildQuotaReadout({ routes: [route], probeResult: probe, defaultThreshold: threshold }).rows;
   const row = rows[0];
-  if (rows.length !== 1 || row === undefined || row.verdict !== "above" || row.provider === null || row.scope === null || row.minutesToReset === null) {
-    // B2-08: journal and retain probe failure details when resume quota probe is unavailable
-    if (probeFailure !== null) {
+  const recordUnavailable = async (reasonCode: string) => {
+    // Keep the refusal (including retained probe faults) without activating the checkpoint.
+    if (inspected.disk.revision === inspected.status.revision) {
       await persistAttempt(options.attemptDir, inspected.status.revision, {
         kind: "attempt.updated",
         next: nextRevision(inspected.status, {}),
@@ -4570,15 +4632,40 @@ async function readRecoveryQuota(options: ProductionRunOptions, inspected: Recov
           nextPhaseKey: phase.id,
           effectivePercentRemaining: row?.effectivePercentRemaining ?? null,
           minutesToReset: row?.minutesToReset ?? null,
-          reasonCode: reportedFailure ?? row?.reasonCode ?? "unknown",
+          reasonCode,
           resolvedVersion: probe.resolvedVersion,
-          failure: probeFailure,
+          ...(probeFailure === null ? {} : { failure: probeFailure }),
         },
       }, options.projectRecord);
     }
+  };
+  if (percentAnchor !== null) {
+    const projection = percentAnchor.percent.projection;
+    const window = percentWindowReading(probe, route.providers, observedAt);
+    if (window === null) {
+      const reason = reportedFailure ?? row?.reasonCode ?? "percent-window-unresolved";
+      await recordUnavailable(reason);
+      throw new Error(`resume refused before ${phase.id}: quota percent remaining is unknown (${reason}); needs ${projection.required}%`);
+    }
+    if (percentAnchor.adapterId !== route.adapterId || percentAnchor.provider !== window.provider || percentAnchor.scope !== window.scope ||
+        threshold.percent !== projection.floor || threshold.minutes !== percentAnchor.threshold) {
+      throw new Error("resume quota route, scope or threshold changed");
+    }
+    const needed = projection.required;
+    if (window.remaining < needed) {
+      throw new Error(`resume refused before ${phase.id}: ${window.remaining}% quota remaining is below ${needed}% projected need; resets at ${window.resetsAt}`);
+    }
+    if (row?.verdict === "below") {
+      throw new Error(`resume refused before ${phase.id}: ${row.minutesToReset} minutes to reset is below ${threshold.minutes}; ${window.remaining}% quota remaining`);
+    }
+    return { adapterId: route.adapterId, provider: window.provider, scope: window.scope, minutes: row?.minutesToReset ?? null,
+      threshold: threshold.minutes, observedAt, readoutDigest: recoveryDigest(window),
+      percent: { reading: percentReading(window), projection } };
+  }
+  if (row === undefined || row.verdict !== "above" || row.provider === null || row.scope === null || row.minutesToReset === null) {
+    if (probeFailure !== null) await recordUnavailable(reportedFailure ?? row?.reasonCode ?? "unknown");
     throw new Error("resume refused: selected quota is unknown, stale, ambiguous or below its threshold");
   }
-  const old = inspected.checkpoint.quota;
   if (old !== null && (old.adapterId !== row.adapterId || old.provider !== row.provider || old.scope !== row.scope || old.threshold !== threshold.minutes)) {
     throw new Error("resume quota route, scope or threshold changed");
   }

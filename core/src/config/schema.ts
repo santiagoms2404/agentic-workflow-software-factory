@@ -114,6 +114,8 @@ const AdapterEntrySchema = Type.Object(
 export const QuotaStopEntrySchema = Type.Object(
   {
     minutes: Type.Integer({ minimum: 0 }),
+    // Minimum projected need in percent of the window. Use minutes: 0 for percent-only stopping.
+    percent: Type.Optional(Type.Number({ minimum: 0, maximum: 100 })),
     probe_timeout_ms: Type.Integer({ minimum: 1 }),
   },
   { additionalProperties: false },

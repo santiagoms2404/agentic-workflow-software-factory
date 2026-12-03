@@ -12,10 +12,31 @@ export const AcceptedPhaseSchema = Type.Object({
   envelopeDigest: hash, ownerAmendmentDigest: Type.Optional(hash), round: Type.Integer({ minimum: 0 }), candidateSha: Type.Union([sha, Type.Null()]),
 }, { additionalProperties: false });
 export type AcceptedPhase = Static<typeof AcceptedPhaseSchema>;
-export const BoundaryQuotaSchema = Type.Object({
-  adapterId: id, provider: id, scope: id, minutes: Type.Number({ minimum: 0 }),
-  threshold: Type.Number({ minimum: 0 }), observedAt: id, readoutDigest: hash,
+const percent = Type.Number({ minimum: 0, maximum: 100 });
+const minute = Type.Number({ minimum: 0 });
+const quotaIdentity = { adapterId: id, provider: id, scope: id, observedAt: id, readoutDigest: hash };
+const PercentReadingSchema = Type.Object({
+  remaining: percent, windowId: id, resetsAt: id, observedAt: id,
 }, { additionalProperties: false });
+export type PercentReading = Static<typeof PercentReadingSchema>;
+export interface PercentWindowReading extends PercentReading {
+  readonly provider: string;
+  readonly scope: string;
+}
+const PercentSampleSchema = Type.Object({
+  phaseKey: id, before: PercentReadingSchema, after: PercentReadingSchema, consumed: percent,
+}, { additionalProperties: false });
+export type PercentSample = Static<typeof PercentSampleSchema>;
+const PercentProjectionSchema = Type.Object({
+  floor: percent, median: Type.Union([percent, Type.Null()]), required: percent, inputs: Type.Array(PercentSampleSchema),
+}, { additionalProperties: false });
+export type PercentProjection = Static<typeof PercentProjectionSchema>;
+export const BoundaryQuotaSchema = Type.Union([
+  Type.Object({ ...quotaIdentity, minutes: minute, threshold: minute }, { additionalProperties: false }),
+  Type.Object({ ...quotaIdentity, minutes: Type.Union([minute, Type.Null()]), threshold: minute,
+    percent: Type.Object({ reading: PercentReadingSchema, projection: PercentProjectionSchema }, { additionalProperties: false }),
+  }, { additionalProperties: false }),
+]);
 export type BoundaryQuota = Static<typeof BoundaryQuotaSchema>;
 export const PhaseRecoverySchema = Type.Object({
   schema: Type.Literal("awsf.phase-recovery/v1"), id, sessionId: id,
@@ -46,7 +67,7 @@ export function assertPhaseRecovery(value: unknown): asserts value is PhaseRecov
   if (!Value.Check(PhaseRecoverySchema, value)) throw new Error("recovery checkpoint is invalid");
   const saved = value.kind === "result-ready" || value.kind === "validating";
   if (saved !== (value.pending !== undefined) || (value.kind === "validating") !== (value.validation !== undefined) ||
-      (value.prefix.length === 0 && value.pending === undefined) ||
+      (value.prefix.length === 0 && value.pending === undefined && !(value.quota !== null && "percent" in value.quota)) ||
       (value.pending !== undefined && value.pending.ordinal !== value.prefix.length + 1)) throw new Error("saved result frontier is inconsistent");
   const progress = value.validation;
   if (progress !== undefined) {

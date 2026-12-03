@@ -25,13 +25,14 @@ import { sealShiftManifest } from "../../src/contracts/shift-selection-record.ts
 import { readAttempt } from "../../src/cli/commands/attempt.ts";
 import { createDashboardProjection } from "../../src/cli/commands/dashboard-projection.ts";
 import { newCommand } from "../../src/cli/commands/new.ts";
-import { resumeProductionCommand, runProductionCommand } from "../../src/cli/commands/production-run.ts";
+import { resumeProductionCommand, runProductionCommand, type ProductionRunOptions } from "../../src/cli/commands/production-run.ts";
 import { CeilingRaiseNotInteractive, raiseCommand } from "../../src/cli/commands/raise.ts";
 import { k1Request, startUnderK1 } from "../fixtures/k1-preflight.ts";
 import { registerShiftPlan } from "../fixtures/shift-plan.ts";
 import { statusCommand } from "../../src/cli/commands/status.ts";
 import type { CallBudget, Reservation } from "../../src/execution/call-budget.ts";
-import type { BrokerOptions } from "../../src/execution/transport-broker.ts";
+import { runSystemCommand, type BrokerOptions } from "../../src/execution/transport-broker.ts";
+import { readAttemptEvidence } from "../../src/cli/commands/review-record.ts";
 import { ticketFileDigest } from "../../src/persistence/plan-ticket-body.ts";
 import { CallCeilingExceeded } from "../../src/state/errors.ts";
 import { callCeilingsOf } from "../../src/state/tiers.ts";
@@ -157,7 +158,7 @@ function recordingBroker(ledgers: Set<CallBudget>) {
   };
 }
 
-async function world() {
+async function world(percent?: number) {
   const root = mkdtempSync(join(tmpdir(), "awsf-shift-ceiling-"));
   const canonical = join(root, "canonical");
   const stateRoot = join(root, "state");
@@ -176,7 +177,8 @@ async function world() {
     .replace("  typecheck: { argv: [npm, run, typecheck], timeout_seconds: 300 }\n", "")
     .replace("  lint: { argv: [npm, run, lint], timeout_seconds: 300 }\n", "")
     .replace("  journeys: { argv: [npm, run, test:journeys], timeout_seconds: 2400 }\n", "")
-    .replace(/^ {2}traps:.*\n/gmu, "");
+    .replace(/^ {2}traps:.*\n/gmu, "")
+    .replace(/^routing:\n/mu, percent === undefined ? "routing:\n" : `routing:\n  quota_stop:\n    default: { minutes: 0, percent: ${percent}, probe_timeout_ms: 1000 }\n`);
   const config = loadConfig(configText);
   const configPath = join(root, "awsf.config.yaml");
   writeFileSync(configPath, configText);
@@ -291,4 +293,145 @@ test("a shift that cannot fund its next ticket's correction stops before it, and
     fixture.projection.close();
     rmSync(fixture.root, { recursive: true, force: true });
   }
+});
+
+const START = "2026-12-02T00:00:00.000Z";
+const RESET = "2026-12-02T05:00:00.000Z";
+const NEXT_RESET = "2026-12-02T10:00:00.000Z";
+
+function scriptedQuota(
+  reading: (provider: string) => { remaining: number; resetsAt: string; state?: "fresh" | "stale" | "failed" },
+): NonNullable<ProductionRunOptions["infrastructure"]>["runCommand"] {
+  return (executable, argv, opts) => {
+    if (executable !== "/fixture/quota-axi") return runSystemCommand(executable, argv, opts);
+    if (argv[0] === "--version") return { status: 0, stdout: "quota-axi 0.1.29", stderr: "", error: null };
+    let failed = false;
+    const providers = argv[1]!.split(",").map(provider => {
+      const { remaining, resetsAt, state = "fresh" } = reading(provider);
+      failed ||= state === "failed";
+      return { provider, state: { status: state === "failed" ? "fresh" : state }, windows: [{ id: "five_hour", resetsAt }],
+        quotaSemantics: { status: "known", effectiveAvailability: [{ scope: "all_models", status: "known",
+          effectivePercentRemaining: remaining, limitingWindowIds: ["five_hour"], runway: { status: "unknown" } }] } };
+    });
+    return { status: failed ? 1 : 0, stdout: JSON.stringify({ providers }), stderr: "", error: null };
+  };
+}
+
+async function quotaShift(reading: Parameters<typeof scriptedQuota>[0], now: () => string, launches: string[], ledgers: Set<CallBudget>) {
+  const fixture = await world(10);
+  const prepared = await readAttempt(fixture.attemptDir);
+  const malformedFirst = new Set<string>();
+  const options: ProductionRunOptions = {
+    attemptDir: fixture.attemptDir, stateRoot: fixture.stateRoot, config: fixture.config, configPath: fixture.configPath,
+    projectRecord: fixture.projection.project, assertAdvancement: fixture.projection.assertAdvancement,
+    assertLaunchProjection: fixture.projection.assertLaunchPermitted,
+    infrastructure: {
+      adapterFor: (_entry, id) => new ShiftAdapter(id, prepared.worktree!, launches, malformedFirst),
+      createBroker: recordingBroker(ledgers), sandboxProbe: () => false, now,
+      resolveExecutable: (name) => name === "quota-axi" ? "/fixture/quota-axi" : name,
+      runCommand: scriptedQuota(reading)!,
+    },
+  };
+  return { options, close: () => { fixture.projection.close(); rmSync(fixture.root, { recursive: true, force: true }); } };
+}
+
+const resumeTerminal = { interactive: true, write: () => {}, confirm: async () => true };
+
+test("T40: a shift pauses before ticket 3 on its own median, then pauses and resumes review", async () => {
+  const launches: string[] = [];
+  const ledgers = new Set<CallBudget>();
+  let now = START;
+  let builderRemaining: number | undefined;
+  let resumeState: "fresh" | "stale" | "failed" = "fresh";
+  let reviewRemaining = 3;
+  const { options, close } = await quotaShift(provider => provider === "codex"
+    ? { remaining: builderRemaining ?? [90, 60, 25][launches.length]!, resetsAt: now === START ? RESET : NEXT_RESET, state: resumeState }
+    : { remaining: reviewRemaining, resetsAt: NEXT_RESET }, () => now, launches, ledgers);
+  try {
+    const paused = await runProductionCommand(options);
+    assert.equal(paused.lifecycleState, "RUNNING", paused.blocker?.detail);
+    assert.equal(paused.recovery?.kind, "quota-pause");
+    assert.equal(paused.recovery.ticket, "T03");
+    assert.equal(paused.recovery.prefix.at(-1)?.phaseKey, "t03-brief");
+    const quota = paused.recovery.quota!;
+    assert.ok("percent" in quota);
+    assert.equal(quota.minutes, null, "unknown runway does not hide known effective percent");
+    assert.deepEqual(quota.percent.reading, { remaining: 25, windowId: "five_hour", resetsAt: RESET, observedAt: START });
+    assert.equal(quota.percent.projection.floor, 10);
+    assert.equal(quota.percent.projection.median, 32.5);
+    assert.equal(quota.percent.projection.required, 32.5);
+    assert.deepEqual(quota.percent.projection.inputs.map(input => [input.phaseKey, input.before.remaining, input.after.remaining]),
+      [["t01-build", 90, 60], ["t02-build", 60, 25]]);
+    assert.deepEqual(launches, ["T01", "T02"]);
+    assert.equal(paused.budget.callsSpent, 2);
+    assert.equal(paused.budget.callsReserved, 0);
+    assert.equal([...ledgers][0]!.history().length, 2, "there was nothing to reserve, spend, or refund for ticket 3");
+    const status = (await statusCommand(options.attemptDir)).join("\n");
+    assert.match(status, /25% remaining.*2026-12-02T05:00:00/);
+    assert.match(status, /Projected need: 32\.5%.*floor 10%/);
+    assert.match(status, /t02-build: 60% to 25%/);
+
+    const resume = () => resumeProductionCommand({ ...options, reason: "check the reset window", terminal: resumeTerminal });
+    // T40 no-trap reason: this is a retryable measurement refusal, not a
+    // terminal stop or owner fault. This journey asserts the unchanged anchor
+    // and ledger, including when quota falls again during confirmation.
+    await assert.rejects(resume(), /t03-build: 25% quota remaining is below 32\.5%/);
+    for (const state of ["stale", "failed"] as const) {
+      resumeState = state;
+      await assert.rejects(resume(), /quota percent remaining is unknown/);
+    }
+    assert.equal((await readAttempt(options.attemptDir)).recovery?.id, paused.recovery.id);
+    assert.equal(ledgers.size, 1);
+
+    resumeState = "fresh";
+    now = RESET;
+    builderRemaining = 32.5;
+    await assert.rejects(resumeProductionCommand({ ...options, reason: "check under the lease", terminal: {
+      ...resumeTerminal, confirm: async () => { builderRemaining = 32; return true; },
+    } }), /32% quota remaining is below 32\.5%/);
+    assert.equal(ledgers.size, 1);
+    builderRemaining = 32.5; // Equality passes.
+    const reviewPause = (await resume()).status;
+    assert.equal(reviewPause.lifecycleState, "RUNNING", reviewPause.blocker?.detail);
+    assert.equal(reviewPause.recovery?.kind, "quota-pause");
+    const reviewQuota = reviewPause.recovery.quota!;
+    assert.ok("percent" in reviewQuota);
+    assert.equal(reviewQuota.percent.reading.remaining, 3);
+    assert.deepEqual(reviewQuota.percent.projection, { floor: 10, median: null, required: 10, inputs: [] });
+    assert.deepEqual(launches, ["T01", "T02", "T03"]);
+    assert.equal(reviewPause.budget.callsSpent, 3);
+    assert.equal(reviewPause.budget.callsReserved, 0);
+    assert.equal([...ledgers][1]!.history().length, 1, "review did not reserve a call");
+    await assert.rejects(resume(), /review: 3% quota remaining is below 10%/);
+
+    reviewRemaining = 60;
+    const done = (await resume()).status;
+    assert.equal(done.lifecycleState, "AWAITING_OWNER", done.blocker?.detail);
+    assert.deepEqual(launches, ["T01", "T02", "T03", "review"]);
+    assert.equal(done.budget.callsSpent, 4);
+    assert.equal(done.budget.callsReserved, 0);
+  } finally { close(); }
+});
+
+test("T40: the first call can pause without a reservation; a failed boundary read does not pause", async () => {
+  const launches: string[] = [];
+  const ledgers = new Set<CallBudget>();
+  let remaining = 0;
+  const { options, close } = await quotaShift(provider => provider === "codex"
+    ? { remaining: launches.length === 1 ? 1 : remaining, resetsAt: RESET, state: launches.length === 1 ? "failed" : "fresh" }
+    : { remaining: 100, resetsAt: RESET }, () => START, launches, ledgers);
+  try {
+    const paused = await runProductionCommand(options);
+    assert.equal(paused.recovery?.kind, "quota-pause", paused.blocker?.detail);
+    assert.equal(paused.recovery.ticket, "T01");
+    assert.deepEqual(launches, []);
+    assert.equal(paused.budget.callsSpent, 0);
+    assert.equal(paused.budget.callsReserved, 0);
+    remaining = 50;
+    const done = (await resumeProductionCommand({ ...options, reason: "quota recovered", terminal: resumeTerminal })).status;
+    assert.equal(done.lifecycleState, "AWAITING_OWNER", done.blocker?.detail);
+    assert.deepEqual(launches, ["T01", "T02", "T03", "review"]);
+    assert.ok((await readAttemptEvidence(options.attemptDir)).some(evidence => evidence.type === "quota-snapshot" &&
+      evidence.nextPhaseKey === "t02-build" && evidence.failure?.reasonCode === "nonzero-exit" && evidence.percentReading === undefined));
+  } finally { close(); }
 });

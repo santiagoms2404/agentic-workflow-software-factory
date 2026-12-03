@@ -56,6 +56,15 @@ test("routing.quota_stop is optional and keyed by adapter id", () => {
   assert.equal(Value.Check(AwsfConfigSchema, doc), true);
 });
 
+test("quota_stop percent is an optional floor from 0 through 100, including fractional values", () => {
+  const config = validConfig();
+  for (const [percent, expected] of [[0, true], [6.5, true], [100, true], [-1, false], [101, false], ["10", false]] as const) {
+    const quota_stop = { default: { minutes: 0, probe_timeout_ms: 2500 },
+      by_adapter: { claude: { minutes: 15, probe_timeout_ms: 2500, percent } } };
+    assert.equal(Value.Check(AwsfConfigSchema, { ...config, routing: { ...config.routing, quota_stop } }), expected);
+  }
+});
+
 test("routing.quota_stop rejects measured quota state fields by name", () => {
   const config = validConfig();
   const measuredFields = [

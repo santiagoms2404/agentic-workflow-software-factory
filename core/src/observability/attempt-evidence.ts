@@ -239,7 +239,7 @@ export type AttemptEvidence =
    * place that detail survives into the journal, AGENTS.md invariant 10's
    * only evidence store.
    */
-  | { readonly type: "quota-snapshot"; readonly attribution: "none"; readonly scope: "account-window"; readonly completedPhaseKey: string; readonly nextPhaseKey: string; readonly effectivePercentRemaining: number | null; readonly minutesToReset: number | null; readonly reasonCode: string | null; readonly resolvedVersion: string | null; readonly failure?: QuotaProbeFailureEvidence }
+  | { readonly type: "quota-snapshot"; readonly attribution: "none"; readonly scope: "account-window"; readonly completedPhaseKey: string; readonly nextPhaseKey: string; readonly effectivePercentRemaining: number | null; readonly minutesToReset: number | null; readonly reasonCode: string | null; readonly resolvedVersion: string | null; readonly failure?: QuotaProbeFailureEvidence; readonly percentReading?: import("../contracts/phase-recovery.ts").PercentWindowReading; readonly percentSample?: import("../contracts/phase-recovery.ts").PercentSample }
   | {
       readonly type: "publish";
       readonly remote: string;

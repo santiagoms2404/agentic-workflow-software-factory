@@ -9,6 +9,8 @@ export interface QuotaScopeReadout {
   /** Identity and exact reset instant of the semantic binding window. */
   readonly windowId: string | null;
   readonly resetsAt: string | null;
+  /** The window limiting effective availability, independently of runway. */
+  readonly percentWindow: { readonly windowId: string; readonly resetsAt: string } | null;
   readonly rejected: boolean;
 }
 
@@ -144,7 +146,7 @@ function parseScopeFigure(
   nowMs: number | null,
   providerPath: string,
   faults: string[],
-): Omit<QuotaScopeReadout, "windowId" | "resetsAt" | "rejected"> & { readonly bindingWindowId: string | null } {
+): Omit<QuotaScopeReadout, "windowId" | "resetsAt" | "percentWindow" | "rejected"> & { readonly bindingWindowId: string | null } {
   const path = `${providerPath}.quotaSemantics.effectiveAvailability[${String(index)}]`;
   if (!isObject(raw)) {
     faults.push(`${path} was not an object — recorded as unavailable`);
@@ -208,7 +210,14 @@ function parseScope(
     const window = rawWindows.find((value): value is JsonObject => isObject(value) && value["id"] === windowId);
     resetsAt = typeof window?.["resetsAt"] === "string" ? window["resetsAt"] : null;
   }
-  return { ...scopeFigure, windowId, resetsAt,
+  // For percent, use the semantic limiter, not a runway projection or raw percentages.
+  const ids = isObject(raw) ? raw["limitingWindowIds"] : null;
+  const percentId = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === "string" ? ids[0] : null;
+  const matches = percentId === null ? [] : rawWindows.filter((value): value is JsonObject => isObject(value) && value["id"] === percentId);
+  const reset = matches.length === 1 ? matches[0]?.["resetsAt"] : null;
+  const percentWindow = scopeFigure.effectivePercentRemaining !== null && percentId && typeof reset === "string" && Number.isFinite(Date.parse(reset))
+    ? { windowId: percentId, resetsAt: reset } : null;
+  return { ...scopeFigure, windowId, resetsAt, percentWindow,
     rejected: stateStatus === "fresh" && semanticsStatus === "known" && isObject(raw) && raw["status"] === "rejected" };
 }
 

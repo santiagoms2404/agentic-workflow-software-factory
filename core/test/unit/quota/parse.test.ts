@@ -76,12 +76,13 @@ test("state and semantic statuses structurally withhold stale and unresolved fig
   assert.equal(provider(partial.readout, "codex").scopes[0]?.minutesToReset, 8833);
 });
 
-test("unknown runway has a known effective figure and null minutes", () => {
+test("unknown runway has a known effective figure and percent window but null minutes", () => {
   const { readout, faults } = parseQuotaReadout(fixture("derived-runway-unknown.json"), CAPTURE_NOW);
   assert.deepEqual(faults, []);
   const claude = provider(readout, "claude").scopes[0];
   assert.equal(claude?.effectivePercentRemaining, 33);
   assert.equal(claude?.minutesToReset, null);
+  assert.deepEqual(claude?.percentWindow, { windowId: "seven_day", resetsAt: "2026-08-26T10:59:59.916830+00:00" });
 });
 
 test("reported zero remains data and is not confused with an unknown minute figure", () => {

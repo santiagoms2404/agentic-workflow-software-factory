@@ -246,6 +246,13 @@ export async function statusCommand(
         ? "saved reply awaiting host validation" : "saved accepted phase result";
     const ticket = status.recovery.ticket === undefined ? "" : `; next ticket ${status.recovery.ticket}`;
     lines.push(`Recovery: ${kind}; ${status.recovery.prefix.length} completed phase(s)${ticket}. Native interrupted-turn reconnect is not implied.`);
+    const quota = status.recovery.quota;
+    if (quota !== null && "percent" in quota) {
+      const { reading, projection } = quota.percent;
+      lines.push(`Quota: ${quota.adapterId} (${quota.provider}/${quota.scope}/${reading.windowId}) had ${reading.remaining}% remaining at ${reading.observedAt}; resets at ${reading.resetsAt}.`);
+      lines.push(`Projected need: ${projection.required}% (floor ${projection.floor}%; median ${projection.median === null ? "unmeasured" : `${projection.median}%`}).`);
+      lines.push(`Projection inputs: ${projection.inputs.map(sample => `${sample.phaseKey}: ${sample.before.remaining}% to ${sample.after.remaining}% (${sample.consumed} percentage points)`).join("; ") || "none"}.`);
+    }
   }
   lines.push(...await shiftReadout(status, records, attemptDir));
   if (report !== null) {
