@@ -34,10 +34,6 @@ routing:
   default_worker: claude
   review: invert-provider
   no_fallback: true
-  quota_stop:
-    default: { minutes: 0, percent: 10, probe_timeout_ms: 2500 }
-    by_adapter:
-      codex: { minutes: 0, percent: 20, probe_timeout_ms: 2500 }
 
 agents:
   - name: planner
