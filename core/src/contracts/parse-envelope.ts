@@ -169,6 +169,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Called only after the schema check: depth is bounded by the chosen schema,
+ * and the raw byte cap bounds the total number of entries. */
+function unsafeIntegerPath(value: unknown): string | null {
+  if (typeof value === "number") return Number.isInteger(value) && !Number.isSafeInteger(value) ? "" : null;
+  if (typeof value !== "object" || value === null) return null;
+  for (const [key, child] of Object.entries(value)) {
+    const suffix = unsafeIntegerPath(child);
+    if (suffix !== null) return `/${key.replaceAll("~", "~0").replaceAll("/", "~1")}${suffix}`;
+  }
+  return null;
+}
+
 /**
  * Parses and validates a model's final message against one envelope schema.
  *
@@ -257,6 +269,16 @@ export function parseEnvelope(raw: string, schemaId: string): ParseEnvelopeResul
       received: bound(error.value),
     }));
     return { valid: false, extraction: extracted.extraction, violations };
+  }
+  // JSON.parse can already have rounded an out-of-range integer. Do not
+  // trust it as envelope evidence or quote the rounded number as received.
+  const unsafePath = unsafeIntegerPath(extracted.value);
+  if (unsafePath !== null) {
+    return {
+      valid: false,
+      extraction: extracted.extraction,
+      violations: [{ kind: "schema-mismatch", path: unsafePath, message: "expected a safe integer", received: null }],
+    };
   }
   // Cross-field rules the structural schema cannot state (B3-32).
   if (schemaId === PUBLISH_OUTPUT_SCHEMA_ID) {
