@@ -18,6 +18,10 @@ repositories:
       build: { argv: [npm, run, dash:build], timeout_seconds: 300 }
       bundle: dashboard/dist
       sources: [dashboard]
+    publish:
+      remotes: [origin]
+      branches: [main]
+      host: github.com
 
 plans:
   root: specs
