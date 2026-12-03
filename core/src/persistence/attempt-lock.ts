@@ -281,7 +281,7 @@ function statusSourceSeq(status: unknown): number | null {
 async function refuseJournalAhead(journalPath: string, status: unknown): Promise<void> {
   const statusSeq = statusSourceSeq(status);
   if (statusSeq === null) return;
-  const { lastSourceSeq: journalSeq } = await readJournalTail(journalPath);
+  const { lastSourceSeq: journalSeq } = await readJournalTail(journalPath, { kind: "attempt" });
   if (journalSeq > statusSeq) throw new JournalAheadOfStatus(journalPath, journalSeq, statusSeq);
 }
 

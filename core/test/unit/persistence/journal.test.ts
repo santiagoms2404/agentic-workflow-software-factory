@@ -6,8 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   Journal,
+  MAX_ATTEMPT_ROW_BYTES,
+  TornJournalTailError,
   lastSourceSeq,
   openRawStream,
+  readJournalTail,
   type JournalRecord,
   type TailHandle,
 } from "../../../src/persistence/journal.ts";
@@ -143,6 +146,49 @@ function countingOpen(): { open: (path: string) => Promise<TailHandle>; bytesRea
 function recordLine(seq: number, padding = 0): string {
   return JSON.stringify({ source_seq: seq, recorded_at: "2026-10-06T00:00:00.000Z", event: { pad: "x".repeat(padding) } });
 }
+
+test("attempt append enforces the serialized UTF-8 row limit before writing", async () => {
+  const dir = tempDir();
+  const path = join(dir, "journal.jsonl");
+  const journal = new Journal<{ pad: string }>(path);
+  try {
+    await journal.append({ pad: "" });
+    const prefix = readFileSync(path);
+    const available = MAX_ATTEMPT_ROW_BYTES - Buffer.byteLength(`${recordLine(2)}\n`);
+    const pad = "é".repeat(Math.floor(available / 2)) + "x".repeat(available % 2);
+    await assert.rejects(journal.append({ pad: `${pad}x` }), {
+      name: "RangeError",
+      message: `attempt journal row is ${String(MAX_ATTEMPT_ROW_BYTES + 1)} bytes; maximum is ${String(MAX_ATTEMPT_ROW_BYTES)}`,
+    });
+    assert.deepEqual(readFileSync(path), prefix);
+    const second = await journal.append({ pad });
+    assert.equal(second.source_seq, 2);
+    const durable = readFileSync(path);
+    assert.equal(durable.length - prefix.length, MAX_ATTEMPT_ROW_BYTES);
+    assert.equal(await lastSourceSeq(path, { kind: "attempt" }), 2);
+    await journal.close();
+
+    // Simulate a crash near the end of a second max-size row. Recovery needs
+    // that prefix and the previous whole row, plus its leading delimiter.
+    const partial = JSON.stringify({ ...second, source_seq: 3 }).slice(0, -2);
+    const bytes = Buffer.concat([durable, Buffer.from(partial)]);
+    writeFileSync(path, bytes);
+    assert.deepEqual(await readJournalTail(path, { kind: "attempt" }), {
+      lastSourceSeq: 2,
+      tornTail: { text: partial, byteOffset: durable.length },
+    });
+    const restarted = new Journal<{ pad: string }>(path);
+    try {
+      await assert.rejects(restarted.append({ pad: "next" }), TornJournalTailError);
+      assert.deepEqual(readFileSync(path), bytes);
+    } finally {
+      await restarted.close();
+    }
+  } finally {
+    await journal.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("lastSourceSeq reads only the tail of a journal far larger than one chunk", async () => {
   const dir = tempDir();

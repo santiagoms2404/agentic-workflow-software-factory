@@ -4,6 +4,7 @@
 
 import { mkdir, open, stat, type FileHandle } from "node:fs/promises";
 import { dirname } from "node:path";
+import { MAX_ENVELOPE_BYTES } from "../contracts/parse-envelope.ts";
 import { scrubCredentials } from "../policy/redaction.ts";
 import { decodePersistenceUtf8, isPersistenceObject, isPositiveSafeSequence } from "./record-bytes.ts";
 
@@ -134,7 +135,16 @@ class AppendOnlyLog {
 
 /** How many bytes of the journal's tail one read takes. */
 export const TAIL_CHUNK_BYTES = 64 * 1024;
-const MAX_TAIL_BYTES = 3 * TAIL_CHUNK_BYTES;
+const MAX_TAIL_BYTES = 3 * TAIL_CHUNK_BYTES; // W04 session streams, budget J.
+
+// A compiled review prompt embeds up to one envelope of review context. Budget
+// another envelope's worth for re-escaping that JSON in the row's text field,
+// and one for pretty-printing, surrounding prompt text and journal framing.
+// Enforce this ceiling on the actual serialized UTF-8 row, including its LF.
+export const MAX_ATTEMPT_ROW_BYTES = 3 * MAX_ENVELOPE_BYTES;
+// A full row plus a torn prefix of the next row (at most row size minus its LF)
+// and the delimiter before the full row. No scan past this suffix is needed.
+const MAX_ATTEMPT_TAIL_BYTES = 2 * MAX_ATTEMPT_ROW_BYTES;
 
 const NEWLINE = 0x0a;
 
@@ -146,6 +156,8 @@ export interface TailHandle {
 }
 
 export interface LastSourceSeqOptions {
+  /** Attempt writes opt in to their wider row budget; the default is budget J. */
+  kind?: "attempt" | "session";
   chunkBytes?: number;
   /** Opens the journal for reading. Injected so a test can count the bytes read. */
   open?: (path: string) => Promise<TailHandle>;
@@ -243,9 +255,10 @@ function wholeRecordSeq(bytes: Buffer): number | null {
  *
  * Read backwards from the end in bounded chunks, never the whole file: every
  * status write constructs a fresh `Journal`, so a whole-file read here made
- * each write cost the size of the journal. Budget J allows at most 192 KiB
- * across both positioned reads, in chunks of at most 64 KiB. If the last
- * record cannot be located within that budget, no sequence is trusted.
+ * each write cost the size of the journal. The default budget J allows at most
+ * 192 KiB. Attempt journals instead budget for their larger rows, including a
+ * possible torn suffix. Both read in chunks of at most 64 KiB and trust no
+ * sequence when the last record cannot be located within the selected budget.
  *
  * Which line is torn follows `scanJournalText` in `replay.ts`, so the writer
  * and every reader agree on what the file holds:
@@ -274,7 +287,7 @@ export async function readJournalTail(path: string, options: LastSourceSeqOption
   }
   try {
     const { size } = await handle.stat();
-    const budget: TailReadBudget = { remaining: MAX_TAIL_BYTES };
+    const budget: TailReadBudget = { remaining: options.kind === "attempt" ? MAX_ATTEMPT_TAIL_BYTES : MAX_TAIL_BYTES };
     const last = await lastLineBefore(handle, size, chunkBytes, budget);
     if (last === null) return { lastSourceSeq: 0, tornTail: null };
     if (last.terminated) {
@@ -364,7 +377,7 @@ export class Journal<T = unknown> {
 
   private async ensureNextSeq(): Promise<number> {
     if (this.nextSeq === null) {
-      const tail = await readJournalTail(this.path);
+      const tail = await readJournalTail(this.path, { kind: "attempt" });
       if (tail.tornTail !== null) throw new TornJournalTailError(this.path, tail.tornTail);
       this.nextSeq = tail.lastSourceSeq + 1;
     }
@@ -380,7 +393,12 @@ export class Journal<T = unknown> {
       recorded_at: new Date().toISOString(),
       event,
     } satisfies JournalRecord<T>);
-    await this.log.appendLine(JSON.stringify(record));
+    const line = JSON.stringify(record);
+    const rowBytes = Buffer.byteLength(line, "utf8") + 1;
+    if (rowBytes > MAX_ATTEMPT_ROW_BYTES) {
+      throw new RangeError(`attempt journal row is ${String(rowBytes)} bytes; maximum is ${String(MAX_ATTEMPT_ROW_BYTES)}`);
+    }
+    await this.log.appendLine(line);
     this.nextSeq = source_seq + 1;
     return record;
   }
