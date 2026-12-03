@@ -116,18 +116,23 @@ function observedDeliveredReads(context: ReviewContext, events: readonly Normali
     // a text.delta, or the reviewer's assertion in its output envelope.
     let input: unknown;
     try { input = JSON.parse(event.inputSummary); } catch { input = event.inputSummary; }
-    if (input !== null && typeof input === "object") {
-      const record = input as Record<string, unknown>;
-      if ("offset" in record || "limit" in record) continue;
-    }
-    const values = typeof input === "string" ? [input] : input !== null && typeof input === "object"
-      ? Object.values(input) : [];
-    for (const value of values) {
-      if (typeof value !== "string") continue;
-      for (const path of deliveredPaths.get(value) ?? []) read.add(path);
-    }
+    const value = deliveredReadPath(input);
+    if (value === null) continue;
+    for (const path of deliveredPaths.get(value) ?? []) read.add(path);
   }
   return read;
+}
+
+function deliveredReadPath(input: unknown): string | null {
+  if (typeof input === "string") return input; // Legacy string summaries.
+  if (input === null || typeof input !== "object" || Array.isArray(input)) return null;
+  const record = input as Record<string, unknown>;
+  if (Object.hasOwn(record, "offset") || Object.hasOwn(record, "limit")) return null;
+  const pi = Object.hasOwn(record, "path");
+  const claude = Object.hasOwn(record, "file_path");
+  if (pi === claude) return null;
+  const value = pi ? record.path : record.file_path;
+  return typeof value === "string" ? value : null;
 }
 
 function hasRequiredEvidenceLimitation(output: ReviewOutput, context: ReviewContext,

@@ -59,13 +59,12 @@ function tryParseObject(text: string): { ok: true; value: unknown } | { ok: fals
   try {
     return { ok: true, value: JSON.parse(text) as unknown };
   } catch (error) {
-    // The reason is KEPT, not swallowed. A `not-json` violation used to carry
-    // only a bounded head of the payload, so a 30 KB envelope broken at line 98
-    // and a payload with a conversational preamble were indistinguishable in
-    // the record — and both a driving session and a review session read the
-    // real case as the cosmetic one and proposed a fix for the wrong defect.
-    // The parser already knows which it is; this is only a matter of saying so.
-    return { ok: false, why: error instanceof Error ? error.message : String(error) };
+    // A V8 SyntaxError can quote the input. Retain the location when available,
+    // not another copy of the malformed content in the diagnostic message.
+    const position = error instanceof SyntaxError
+      ? /\bat position (\d+)(?: \(line \d+ column \d+\))?$/u.exec(error.message)?.[1]
+      : undefined;
+    return { ok: false, why: position === undefined ? "invalid JSON syntax" : `invalid JSON syntax at position ${position}` };
   }
 }
 

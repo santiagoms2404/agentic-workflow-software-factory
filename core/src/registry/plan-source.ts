@@ -186,7 +186,7 @@ function parsedTask(
  * mandatory is the trigger for a new plan format id.
  */
 export function parseAwsfPlanHtmlV1(html: string, plan: string): ParsedAwsfPlan {
-  const layout = scanAwsfPlanHtmlV1(html);
+  const layout = scanAwsfPlanHtmlV1(html, plan);
   if (layout.milestones.length === 0) throw new PlanGrammarMismatchError(plan);
 
   const declarations = parseDeclarations(html, plan);
@@ -226,7 +226,7 @@ export interface PlanTaskSlice {
 }
 
 /** Shared by parsing and closure: no plan-wide example or checklist is masked. */
-export function scanAwsfPlanHtmlV1(html: string): {
+export function scanAwsfPlanHtmlV1(html: string, plan = "plan"): {
   readonly milestones: readonly PlanStatusToken[];
   readonly tasks: readonly PlanTaskSlice[];
 } {
@@ -251,6 +251,7 @@ export function scanAwsfPlanHtmlV1(html: string): {
     const taskHeads = [...block.matchAll(/<h4>(\d+)\./g)];
     for (const [taskIndex, taskHead] of taskHeads.entries()) {
       const number = Number(taskHead[1]);
+      if (!Number.isSafeInteger(number)) throw new PlanGrammarMismatchError(plan, "contains a task number outside the safe integer range");
       const taskStart = start + taskHead.index;
       const taskEnd = start + (taskHeads[taskIndex + 1]?.index ?? block.length);
       const tokens = [...html.slice(taskStart, taskEnd).matchAll(/<code class="status">\[([^\]]*)\]<\/code>/g)]

@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parse } from "yaml";
 import { scanJournalText } from "../persistence/replay.ts";
+import { assertStoredStatus, decodePersistenceUtf8, isPersistenceObject } from "../persistence/record-bytes.ts";
 import { TICKET_STATES } from "../contracts/ticket.ts";
 import { LANDED_STATES } from "../state/task-machine.ts";
 import { deriveAttemptStatus, withLegacyDefaults, type AttemptEvent, type AttemptStatus } from "../cli/commands/attempt.ts";
@@ -41,6 +42,19 @@ export interface Checklist {
   asOf: string;
   rows: Row[];
 }
+/** Trust a status snapshot only as a projection of the independently replayed attempt. */
+export function assertAttemptProjection(bytes: Uint8Array, replayed: AttemptStatus): void {
+  let value: unknown;
+  try { value = JSON.parse(decodePersistenceUtf8(bytes)); }
+  catch { throw new Error("execution projection is not valid UTF-8 JSON"); }
+  assertStoredStatus(value);
+  if (!isPersistenceObject(value.budget) || !isPersistenceObject(value.budget.allowance)) {
+    throw new Error("execution projection budget is not a record");
+  }
+  const projection = withLegacyDefaults(value as unknown as AttemptStatus);
+  if (canonical(replayed) !== canonical(projection)) throw new Error("stale execution projection or concurrent write");
+}
+
 export async function observedAttempts(stateRoot: string, project: string, task: string): Promise<ObservedAttempt[]> {
   const root = join(stateRoot, "projects", project, "tasks");
   // ENOENT here is unknown inventory, not proof of zero execution.
@@ -59,8 +73,8 @@ export async function observedAttempts(stateRoot: string, project: string, task:
     if (!scan.ok || scan.tornTail !== null) throw new Error("execution journal unavailable or incomplete");
     const status = deriveAttemptStatus(scan.records);
     if (!status || status.project !== project || status.taskId !== task || status.attempt !== Number(name)) throw new Error("execution identity mismatch");
-    const projection = withLegacyDefaults(JSON.parse(await readFile(join(taskDir, name, "status.json"), "utf8")) as AttemptStatus);
-    if (canonical(status) !== canonical(projection) || text !== await readFile(journal, "utf8")) throw new Error("stale execution projection or concurrent write");
+    assertAttemptProjection(await readFile(join(taskDir, name, "status.json")), status);
+    if (text !== await readFile(journal, "utf8")) throw new Error("stale execution projection or concurrent write");
     safe(status);
     found.push({ taskId: task, attempt: status.attempt, sessionId: status.sessionId, state: status.lifecycleState,
       revision: status.revision, candidateSha: status.candidateSha, journal, sha256: hash(text) });

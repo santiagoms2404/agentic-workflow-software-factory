@@ -20,11 +20,7 @@ function redactDeep(node: unknown): unknown {
     return node.map(redactDeep);
   }
   if (node !== null && typeof node === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
-      out[key] = redactDeep(value);
-    }
-    return out;
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, redactDeep(value)]));
   }
   return node;
 }
@@ -52,5 +48,8 @@ export function toConfigSnapshotJson(config: AwsfConfig): string {
 
 /** Defense-in-depth for command boundaries that receive an already-redacted snapshot. */
 export function redactConfigSnapshotJson(snapshotJson: string): string {
-  return JSON.stringify(redactDeep(JSON.parse(snapshotJson) as unknown));
+  let value: unknown;
+  try { value = JSON.parse(snapshotJson); }
+  catch { throw new SyntaxError("config snapshot is not valid JSON"); }
+  return JSON.stringify(redactDeep(value));
 }

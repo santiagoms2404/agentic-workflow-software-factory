@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { HOSTILE_CASES, MAX_CONTROL_BYTES, MAX_SHARD_BOUNDARIES, hostileBytes, type HostileCase } from "./cases.ts";
-import { SHARD_SITES, type Shard } from "./inventory.ts";
+import { SHARD_SITES, SHARD_UNSCANNED_BOUNDARIES, type Shard } from "./inventory.ts";
 
 /** An adapter reports the production result and actions observed at its seam.
  * It must translate only known refusals; unexpected throws fail the runner. */
@@ -68,6 +68,8 @@ export function assertShardWitnesses(shard: Shard, witnesses: readonly Witness[]
   }
   const unwitnessed = [...expected].filter(site => !seen.has(site));
   assert.deepStrictEqual(unwitnessed, [], `${shard}: unwitnessed sites\n${unwitnessed.join("\n")}`);
+  const missing = (SHARD_UNSCANNED_BOUNDARIES[shard] ?? []).filter(boundary => !boundaries.has(boundary));
+  assert.deepStrictEqual(missing, [], `${shard}: unwitnessed non-JSON/YAML/TypeBox boundaries\n${missing.join("\n")}`);
 }
 
 export async function runShard(shard: Shard, witnesses: readonly Witness[]): Promise<void> {

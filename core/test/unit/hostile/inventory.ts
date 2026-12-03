@@ -82,7 +82,7 @@ export const SHARD_SITES = {
     "core/src/contracts/parse-envelope.ts :: tryParseObject :: JSON.parse(text)",
     "core/src/gates/artifacts.ts :: jsonParses :: JSON.parse(observed.content!)",
     "core/src/gates/review.ts :: observedDeliveredReads :: JSON.parse(event.inputSummary)",
-    "core/src/planning/evidence.ts :: observedAttempts :: JSON.parse(await readFile(join(taskDir, name, \"status.json\"), \"utf8\"))",
+    "core/src/planning/evidence.ts :: assertAttemptProjection :: JSON.parse(decodePersistenceUtf8(bytes))",
     "core/src/policy/redaction.ts :: scrubJsonText :: JSON.parse(json)",
   ],
   // YAML parsers.
@@ -178,6 +178,11 @@ export const SHARD_SITES = {
 
 export type Shard = keyof typeof SHARD_SITES;
 
+// Parsers outside the JSON/YAML/TypeBox source scanner still need witnesses.
+export const SHARD_UNSCANNED_BOUNDARIES: Readonly<Partial<Record<Shard, readonly string[]>>> = {
+  T06: ["plan HTML task layout", "ticket build prompt", "ticket handoff section"],
+};
+
 // This ratchet may only shrink. These clones parse their own serialization,
 // produced in the same expression, not a boundary input. Pin the whole line.
 export const INTERNAL_SITES: ReadonlyMap<string, string> = new Map([
@@ -185,6 +190,15 @@ export const INTERNAL_SITES: ReadonlyMap<string, string> = new Map([
     "const emitted = JSON.parse(JSON.stringify(schema)) as Record<string, unknown>;"],
   ["core/src/planning/views.ts :: bounded :: JSON.parse(canonical(value))",
     "const text = JSON.stringify(JSON.parse(canonical(value)) as unknown, null, 2) + \"\\n\";"],
+]);
+
+// Pending defects are not site exemptions: the enclosing parse still has a witness.
+// Remove the exact entry with its owner fix at G04-1.
+export const PENDING_SITES: ReadonlyMap<string, { readonly path: string; readonly line: string }> = new Map([
+  ["T06:scrubCredentials/own-proto", {
+    path: "core/src/policy/redaction.ts",
+    line: "output[key] = credentialKey(key) ? REDACTED_VALUE : visit(child);",
+  }],
 ]);
 
 export function assertInventory(

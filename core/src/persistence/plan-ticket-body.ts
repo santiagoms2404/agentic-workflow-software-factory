@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { parseDocument } from "yaml";
+import { decodePersistenceUtf8 } from "./record-bytes.ts";
 
 // The ticket-body reader, split from plan-tickets.ts so the frontmatter path
 // keeps its current cost and its stat-keyed cache: listing a backlog never
@@ -30,6 +31,7 @@ const FENCE_OPEN = "```\n";
 const FENCE_CLOSE = "\n```";
 
 export type PlanTicketBodyRefusal =
+  | "E_PLAN_TICKET_INVALID_UTF8"
   | "E_PLAN_TICKET_NO_FRONTMATTER"
   | "E_PLAN_TICKET_NO_BUILD_PROMPT"
   | "E_PLAN_TICKET_MULTIPLE_BUILD_PROMPTS"
@@ -80,10 +82,12 @@ export function parsePlanTicketBody(source: string, label = "ticket"): PlanTicke
     );
   }
   const prompt = (split[1] ?? "").replace(/\n+$/, "");
-  if (!prompt.startsWith(FENCE_OPEN) || !prompt.endsWith(FENCE_CLOSE) || prompt.length < FENCE_OPEN.length + FENCE_CLOSE.length) {
+  const text = prompt.slice(FENCE_OPEN.length, prompt.length - FENCE_CLOSE.length);
+  if (!prompt.startsWith(FENCE_OPEN) || !prompt.endsWith(FENCE_CLOSE) || prompt.length < FENCE_OPEN.length + FENCE_CLOSE.length
+    || /^ {0,3}`{3,}[\t ]*\r?$/mu.test(text)) {
     throw new PlanTicketBodyError("E_PLAN_TICKET_PROMPT_NOT_FENCED", `${label}'s build prompt is not one fenced block`);
   }
-  return Object.freeze({ prompt, text: prompt.slice(FENCE_OPEN.length, prompt.length - FENCE_CLOSE.length) });
+  return Object.freeze({ prompt, text });
 }
 
 const HANDOFF_HEADING = "## Handoff\n";
@@ -135,8 +139,8 @@ export function parsePlanTicketHandoff(source: string, label = "ticket"): string
 /** Reads one ticket file's bytes once: the digest and the prompt come from the same read. */
 export async function readPlanTicketFile(path: string): Promise<PlanTicketFile> {
   const bytes = await readFile(path);
-  return Object.freeze({
-    digest: ticketFileDigest(bytes),
-    body: parsePlanTicketBody(bytes.toString("utf8"), path),
-  });
+  let text: string;
+  try { text = decodePersistenceUtf8(bytes); }
+  catch { throw new PlanTicketBodyError("E_PLAN_TICKET_INVALID_UTF8", "ticket is not valid UTF-8"); }
+  return Object.freeze({ digest: ticketFileDigest(bytes), body: parsePlanTicketBody(text, path) });
 }
