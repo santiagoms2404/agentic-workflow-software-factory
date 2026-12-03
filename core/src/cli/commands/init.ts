@@ -65,6 +65,11 @@ export async function initCommand(options: InitCommandOptions): Promise<InitComm
     commitSha,
     path,
   };
+  return validateInitOutput(output);
+}
+
+/** The host checks its command envelope before returning it to the CLI. */
+export function validateInitOutput(output: unknown): InitOutput {
   if (!Value.Check(InitOutputSchema, output)) {
     throw new Error("host composed an invalid init envelope");
   }

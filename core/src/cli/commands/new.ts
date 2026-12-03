@@ -78,6 +78,16 @@ export interface NewCommandOptions {
   readonly sessionId?: () => string;
 }
 
+/** Validate the supplied selection before attempt creation touches storage. */
+export function assertNewShiftSelection(workflow: string, shift: unknown): void {
+  if ((workflow === SHIFT_WORKFLOW_ID) !== (shift !== undefined)) {
+    throw new Error(`workflow ${JSON.stringify(workflow)} ${shift === undefined ? "requires" : "cannot carry"} a sealed shift selection`);
+  }
+  if (shift !== undefined && (!Value.Check(ShiftManifestSchema, shift) || shiftManifestDigest(shift) !== shift.manifestDigest)) {
+    throw new Error("shift selection is not a sealed awsf.shift-manifest/v1");
+  }
+}
+
 /** Mint the task's first attempt at DRAFT. Later attempts belong only to retry. */
 export async function newCommand(options: NewCommandOptions): Promise<{ attemptDir: string; status: AttemptStatus }> {
   const root = taskRoot(options.stateRoot, options.project, options.taskId);
@@ -96,12 +106,7 @@ export async function newCommand(options: NewCommandOptions): Promise<{ attemptD
   }
   // A compiled workflow's phase list exists only once its selection is bound,
   // so the binding is made here, where the attempt is, and never inferred later.
-  if ((options.workflow === SHIFT_WORKFLOW_ID) !== (options.shift !== undefined)) {
-    throw new Error(`workflow ${JSON.stringify(options.workflow)} ${options.shift === undefined ? "requires" : "cannot carry"} a sealed shift selection`);
-  }
-  if (options.shift !== undefined && (!Value.Check(ShiftManifestSchema, options.shift) || shiftManifestDigest(options.shift) !== options.shift.manifestDigest)) {
-    throw new Error("shift selection is not a sealed awsf.shift-manifest/v1");
-  }
+  assertNewShiftSelection(options.workflow, options.shift);
   if (options.ticketSelection !== undefined) {
     assertTicketSelection(options.ticketSelection);
     if (options.workflow === SHIFT_WORKFLOW_ID) throw new Error("--ticket cannot select a shift; use --milestone");

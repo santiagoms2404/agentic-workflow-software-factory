@@ -157,6 +157,11 @@ function briefIntent(id: string, title: string, prompt: string, handoff: string)
   };
 }
 
+/** Keep the host-composed brief on the same wire contract as a planner brief. */
+export function assertShiftBriefIntent(id: string, intent: unknown): asserts intent is PlanOutput {
+  if (!Value.Check(PlanOutputSchema, intent)) throw new ShiftTicketUnreadable(id, "its brief is not a valid plan output");
+}
+
 function ticketPhases(id: string, bytes: Uint8Array, config: ShiftCompileConfig): PhaseDefinition[] {
   let source: string;
   try {
@@ -169,7 +174,7 @@ function ticketPhases(id: string, bytes: Uint8Array, config: ShiftCompileConfig)
   if (data.id !== id) throw new ShiftTicketUnreadable(id, `its frontmatter names ${data.id}`);
   const { text } = parsePlanTicketBody(source, id);
   const intent = Object.freeze(briefIntent(id, data.title, text, parsePlanTicketHandoff(source, id)));
-  if (!Value.Check(PlanOutputSchema, intent)) throw new ShiftTicketUnreadable(id, "its brief is not a valid plan output");
+  assertShiftBriefIntent(id, intent);
 
   // A literal lower-casing, never a parse: ids are compared as written.
   const key = id.toLowerCase();

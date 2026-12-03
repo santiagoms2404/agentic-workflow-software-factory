@@ -26,6 +26,7 @@ import {
   promptSha256,
   type PromptBundle,
 } from "../../workflow/prompt-composition.ts";
+import { hasUnsafeEnvelopeInteger } from "../../workflow/control-json.ts";
 
 const { readFile } = fs;
 
@@ -85,8 +86,9 @@ function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
   const payloadSchema = schemaForId(schemaId);
   const storedSchema = StoredEnvelopeSchema(payloadSchema);
   const envelopeCandidate: unknown = rawEnvelope;
-  if (Value.Check(storedSchema, envelopeCandidate) && readoutCount(rawEnvelope.correctionRound)) {
-    // Every property, including payload, has now passed its current schema.
+  const shapeValid = Value.Check(storedSchema, envelopeCandidate);
+  const unsafePayload = shapeValid && hasUnsafeEnvelopeInteger(rawEnvelope.payload);
+  if (shapeValid && !unsafePayload && readoutCount(rawEnvelope.correctionRound)) {
     return value as AttemptEvidence;
   }
 
@@ -94,7 +96,8 @@ function readEnvelopeEvidence(value: unknown): AttemptEvidence | null {
   const payloadErrors = rawEnvelope.valid === true
     ? [...Value.Errors(payloadSchema, rawEnvelope.payload)]
     : [];
-  const violations = storedEnvelopeViolations(payloadErrors.length > 0 ? payloadErrors : envelopeErrors);
+  const violations = storedEnvelopeViolations(unsafePayload ? [{ path: "/payload", message: "expected safe integers" }] :
+    payloadErrors.length > 0 ? payloadErrors : envelopeErrors);
   const phaseId = nonEmptyString(value.phaseId, nonEmptyString(rawEnvelope.phaseId, "unknown-phase"));
   const sessionId = nonEmptyString(rawEnvelope.sessionId, "unknown-session");
   const invalidEnvelope: StoredEnvelope<EnvelopeBase> = {
@@ -210,7 +213,7 @@ export function recordedReviews(
     if (record.type !== "envelope") continue;
     const envelope = record.envelope;
     if (envelope.schemaId !== REVIEW_OUTPUT_SCHEMA_ID || !envelope.valid || envelope.payload === null) continue;
-    if (!Value.Check(ReviewOutputSchema, envelope.payload)) continue;
+    if (!Value.Check(ReviewOutputSchema, envelope.payload) || hasUnsafeEnvelopeInteger(envelope.payload)) continue;
     if (seen.has(record.phaseId)) continue;
     seen.add(record.phaseId);
     reviews.push({

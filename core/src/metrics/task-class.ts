@@ -226,6 +226,11 @@ export function readShiftTaskClassResult(journalPath: string, runner?: GitByteRu
   const source = decodeShiftClassStatus(bytes);
   if (typeof source === "string") return { classes: new Map(), diagnostics: [diagnostic(source, null, null)] };
 
+  return classifyShiftTaskSource(source, runner);
+}
+
+/** Classify an already-decoded selection without reopening its status file. */
+export function classifyShiftTaskSource(source: ShiftClassSource, runner?: GitByteRunner): ShiftTaskClassRead {
   const key = immutableInputKey(source, runner);
   if (key !== null) {
     const cached = shiftClassCache.get(key);

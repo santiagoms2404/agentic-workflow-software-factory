@@ -9,6 +9,7 @@ import { PlanOutputSchema, PLAN_OUTPUT_SCHEMA_ID } from "../contracts/plan-outpu
 import { ReviewOutputSchema, REVIEW_OUTPUT_SCHEMA_ID } from "../contracts/review-output.ts";
 import type { AttemptStatus } from "../cli/commands/attempt.ts";
 import type { AttemptEvidence } from "./attempt-evidence.ts";
+import { hasUnsafeEnvelopeInteger } from "../workflow/control-json.ts";
 import { resumeInstructionLines } from "../workflow/resume-instruction.ts";
 
 export interface RunReportLocation {
@@ -112,7 +113,7 @@ function latestEnvelope<P extends TSchema>(
     if (record.type !== "envelope" || record.envelope.schemaId !== schemaId) continue;
     if (phaseKey !== undefined && !record.phaseId.endsWith(`:${phaseKey}`)) continue;
     if (!record.envelope.valid || record.envelope.payload === null) continue;
-    if (!Value.Check(payloadSchema, record.envelope.payload)) continue;
+    if (!Value.Check(payloadSchema, record.envelope.payload) || hasUnsafeEnvelopeInteger(record.envelope.payload)) continue;
     return Value.Parse(payloadSchema, record.envelope.payload);
   }
   return null;

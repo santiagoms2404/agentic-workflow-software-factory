@@ -6,7 +6,7 @@ import { SHARD_SITES } from "./inventory.ts";
 import type { Expectation, Observation, Witness } from "./runner.ts";
 
 type Path = readonly [string, ...(string | number)[]];
-type Site = (typeof SHARD_SITES.T09)[number];
+type Site = (typeof SHARD_SITES.T09 | typeof SHARD_SITES.T10)[number];
 type Check = (record: unknown) => void;
 const effects: readonly unknown[] = []; // Checks are pure; no journal or command is opened.
 const unchanged = (value: unknown): Witness["control"]["expect"] => ({ outcome: "unchanged", value, effects });
@@ -22,6 +22,8 @@ export interface RecordBinding {
   readonly open?: { readonly root?: boolean; readonly nested?: boolean };
   /** Presence, not normalization: these text forms are legal in this field. */
   readonly text?: readonly HostileCase[];
+  /** The selected field can carry a meaningful null, even though the root cannot. */
+  readonly nullable?: boolean;
 }
 
 export function shape(build: RecordBinding["build"], field: Path, schema: TSchema,
@@ -72,7 +74,7 @@ function withOwnKey(control: unknown, path: readonly (string | number)[], key: s
 
 function boundedJson(value: unknown, max: number): string {
   const text = JSON.stringify(value);
-  assert.ok(Buffer.byteLength(text) <= max, "T09 specimen unavailable (over byte budget H)");
+  assert.ok(Buffer.byteLength(text) <= max, "record specimen unavailable (over byte budget H)");
   return text;
 }
 
@@ -83,7 +85,7 @@ function withRawField(control: unknown, field: Path, text: string): unknown {
   const offset = template.indexOf(marker);
   assert.ok(offset >= 0 && offset === template.lastIndexOf(marker), "expected exactly one insertion slot");
   const size = Buffer.byteLength(template) - Buffer.byteLength(marker) + Buffer.byteLength(text);
-  assert.ok(size <= MAX_CASE_BYTES, "T09 nested specimen unavailable (over byte budget H)");
+  assert.ok(size <= MAX_CASE_BYTES, "nested record specimen unavailable (over byte budget H)");
   // In particular, keep the original decimal token until the single JSON decode.
   return JSON.parse(template.slice(0, offset) + text + template.slice(offset + marker.length));
 }
@@ -135,6 +137,7 @@ function rootExpected(binding: RecordBinding, control: unknown, name: HostileCas
 
 function nestedExpected(binding: RecordBinding, control: unknown, name: HostileCase): Observation {
   if (isOwnCase(name) && binding.open?.nested) return accepted(withOwnKey(control, keyContainer(binding.field), ownKey[name], { marker: true }));
+  if (name === "json-null" && binding.nullable) return accepted(change(control, binding.field, null));
   if (binding.text?.includes(name) && Object.hasOwn(textValues, name)) {
     return accepted(change(control, binding.field, textValues[name as keyof typeof textValues]));
   }

@@ -124,10 +124,16 @@ export async function registerProject(options: RegisterProjectOptions): Promise<
     resolvedProject: serializableResolvedProject(resolved),
     placementFileBytes,
   };
+  const checked = validateProjectRegisterOutput(output);
+  await writePlacement(options.stateRoot, catalog.project.slug, placement);
+  return checked;
+}
+
+/** Check the command envelope before publishing the placement. */
+export function validateProjectRegisterOutput(output: unknown): ProjectRegisterOutput {
   if (!Value.Check(ProjectRegisterOutputSchema, output)) {
     throw new Error("host composed an invalid project register envelope");
   }
-  await writePlacement(options.stateRoot, catalog.project.slug, placement);
   return output;
 }
 

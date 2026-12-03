@@ -279,6 +279,18 @@ async function assertIntegrationSource(targetDir: string, adoption: CandidateAdo
   }
 }
 
+/** Find exactly one structurally valid host adoption record before using any of its facts. */
+export function readAdoptionCreation(records: AttemptRecords) {
+  const materializedAt = records.findIndex(record => record.event.evidence?.type === "candidate-adoption");
+  const created = records[materializedAt]?.event;
+  const evidence = created?.evidence;
+  if (created === undefined || evidence?.type !== "candidate-adoption" || !Value.Check(CandidateAdoptionEvidenceSchema, evidence.adoption) ||
+      records.filter((record) => record.event.evidence?.type === "candidate-adoption").length !== 1) {
+    throw new CandidateSeedRejected("adoption evidence is not exactly one valid host creation record");
+  }
+  return { materializedAt, created, adoption: evidence.adoption };
+}
+
 /**
  * The L7-equivalent binding of a sealed integrated adoption target. The host
  * creates such a target already GATING on its own two-parent merge, so the
@@ -292,14 +304,7 @@ async function assertIntegrationSource(targetDir: string, adoption: CandidateAdo
  */
 async function assertIntegratedAdoption(dir: string, target: AttemptStatus, records: AttemptRecords, candidateSha: string,
   repository: string, quiescence: ProcessQuiescence): Promise<void> {
-  const materializedAt = records.findIndex(record => record.event.evidence?.type === "candidate-adoption");
-  const created = records[materializedAt]?.event;
-  const evidence = created?.evidence;
-  if (created === undefined || evidence?.type !== "candidate-adoption" || !Value.Check(CandidateAdoptionEvidenceSchema, evidence.adoption) ||
-      records.filter((record) => record.event.evidence?.type === "candidate-adoption").length !== 1) {
-    throw new CandidateSeedRejected("adoption evidence is not exactly one valid host creation record");
-  }
-  const adoption = evidence.adoption;
+  const { materializedAt, created, adoption } = readAdoptionCreation(records);
   const integration = adoption.integration;
   if (integration === undefined) {
     throw new CandidateSeedRejected(`adoption target carries its source's candidate unchanged; seed from ${adoption.sourceTaskId} attempt ${String(adoption.sourceAttempt)} instead`);

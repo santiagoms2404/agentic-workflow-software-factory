@@ -108,6 +108,7 @@ function isContained(root: string, candidate: string): boolean {
 }
 
 function relativePath(value: string, code: VisualRefusalCode, label: string): string {
+  if (/[\uD800-\uDFFF]/u.test(value)) refuse(code, `${label} path contains an unpaired surrogate`);
   try {
     return normalizeRepositoryPath(value);
   } catch (error) {
@@ -129,6 +130,7 @@ export function parseVisualBinding(source: string | Uint8Array): VisualReference
     return refuse("binding-invalid", `the binding does not match ${VISUAL_REFERENCE_BINDING_SCHEMA_ID}: ${violations.join("; ")}`);
   }
   if (!isAbsolute(doc.root)) refuse("binding-invalid", "root must be an absolute machine-local path");
+  if (/[\uD800-\uDFFF]/u.test(doc.root)) refuse("binding-invalid", "root path contains an unpaired surrogate");
   relativePath(doc.index, "binding-invalid", "index");
   relativePath(doc.digests, "binding-invalid", "digests");
   if (new Set(doc.phases).size !== doc.phases.length) refuse("binding-invalid", "phases may not repeat");
@@ -288,7 +290,6 @@ export async function verifyVisualReferences(binding: VisualReferenceBinding,
   for (const id of selected) {
     const entry = index.frames.find((frame) => frame.id === id);
     if (entry === undefined) refuse("frame-unknown", `frame ${JSON.stringify(id)} is not in the index`);
-    if (/[\uD800-\uDFFF]/u.test(entry.image)) refuse("path-escape", `frame ${id} image path contains an unpaired surrogate`);
     const bytes = await read(root, relativePath(entry.image, "path-escape", `frame ${id} image`), VISUAL_REFERENCE_LIMITS.maxImageBytes, `frame ${id} image`);
     const digest = sha256(bytes);
     const previous = reusableFrames.find((frame) => frame.id === id && frame.sha256 === digest && frame.bytes === bytes.length);
