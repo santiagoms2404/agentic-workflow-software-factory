@@ -181,6 +181,12 @@ export type Shard = keyof typeof SHARD_SITES;
 // Parsers outside the JSON/YAML/TypeBox source scanner still need witnesses.
 export const SHARD_UNSCANNED_BOUNDARIES: Readonly<Partial<Record<Shard, readonly string[]>>> = {
   T06: ["plan HTML task layout", "ticket build prompt", "ticket handoff section"],
+  T09: [
+    "awsf.attribution/v1", "awsf.attribution/v2", "awsf.shift-manifest/v1", "awsf.preview/v1", "awsf.proving-ground-item/v1", "BuildItem",
+    "ToolCheckpoint", "TurnCheckpointReference", "TurnCapabilityKey", "PublishedResult", "CandidateAdoptionEvidence", "PlanAdmissionTicket", "Ticket",
+    "VisualReferenceBinding", "VisualReferenceIndex", "VisualReferenceDigests", "VisualReferencesBound", "VisualObservation",
+    "NormalizedEvent", "StoredEnvelope",
+  ],
 };
 
 // This ratchet may only shrink. These clones parse their own serialization,

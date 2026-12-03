@@ -6,6 +6,9 @@ import { OBJECT_ID_PATTERN, SHA256_HEX_PATTERN } from "./typebox.ts";
 const id = Type.String({ minLength: 1 });
 const hash = Type.String({ pattern: SHA256_HEX_PATTERN });
 const sha = Type.String({ pattern: OBJECT_ID_PATTERN });
+// Ledger numbers come back through JSON. A rounded counter, limit or status
+// must not be accepted as the exact fact the writer recorded.
+const safeInteger = (minimum = Number.MIN_SAFE_INTEGER) => Type.Integer({ minimum, maximum: Number.MAX_SAFE_INTEGER });
 
 /**
  * Every site that dispatches an owner-configured `config.gates` command.
@@ -48,12 +51,12 @@ export const CommandDispatchIntentSchema = Type.Object({
   schema: Type.Literal("awsf.command-dispatch-intent/v1"),
   intentId: id, dispatcherId: DispatcherSchema, occurrenceKey: id, gateId: id,
   origin: OriginSchema,
-  phaseKey: id, phaseOrdinal: Type.Integer({ minimum: 0 }), round: Type.Integer({ minimum: 0 }),
-  attempt: Type.Integer({ minimum: 1 }), sessionId: id,
+  phaseKey: id, phaseOrdinal: safeInteger(0), round: safeInteger(0),
+  attempt: safeInteger(1), sessionId: id,
   runId: Type.Optional(id),
   argv: Type.Array(Type.String(), { minItems: 1 }), argvDigest: hash,
   cwd: id, worktreeRealPath: id,
-  timeoutMs: Type.Integer({ minimum: 0 }), maxOutputBytes: Type.Integer({ minimum: 0 }),
+  timeoutMs: safeInteger(0), maxOutputBytes: safeInteger(0),
   gateConfigDigest: hash, gatesConfigDigest: hash,
   candidateSha: sha, headBefore: sha, cleanBefore: Type.Boolean(),
   dispatchedAt: id,
@@ -81,9 +84,9 @@ const OutcomeSchema = Type.Union(COMMAND_OUTCOMES.map(value => Type.Literal(valu
 export const CommandDispatchResultSchema = Type.Object({
   schema: Type.Literal("awsf.command-dispatch-result/v1"),
   intentId: id, outcome: OutcomeSchema,
-  exitCode: Type.Integer(), durationMs: Type.Integer({ minimum: 0 }),
+  exitCode: safeInteger(), durationMs: safeInteger(0),
   outputRef: Type.Union([id, Type.Null()]),
-  outputBytes: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+  outputBytes: Type.Union([safeInteger(0), Type.Null()]),
   outputDigest: Type.Union([hash, Type.Null()]),
   headAfter: sha, cleanAfter: Type.Boolean(),
   descendantQuiescence: Type.Literal("unproved"),
@@ -107,7 +110,7 @@ export type CommandDispatchResult = Static<typeof CommandDispatchResultSchema>;
 export const CommandOccurrenceOpenedSchema = Type.Object({
   schema: Type.Literal("awsf.command-occurrence-opened/v1"),
   dispatcherId: DispatcherSchema, occurrenceKey: id,
-  protocolVersion: Type.Integer({ minimum: 1 }),
+  protocolVersion: safeInteger(1),
   openedAt: id,
 }, { additionalProperties: false });
 export type CommandOccurrenceOpened = Static<typeof CommandOccurrenceOpenedSchema>;
