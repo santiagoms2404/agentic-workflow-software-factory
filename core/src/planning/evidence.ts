@@ -90,7 +90,7 @@ interface RegisteredPlanCache {
   readonly placements: Map<string, Promise<Awaited<ReturnType<typeof readPlacement>>>>;
   readonly plans: Map<string, Promise<{ readonly html: string; readonly tasks: ReturnType<typeof parseAwsfPlanHtmlV1> }>>;
   readonly prompts: Map<string, Promise<{ readonly section: string; readonly blocks: RegExpMatchArray[] }>>;
-  readonly tickets: Map<string, Promise<string>>;
+  readonly tickets: Map<string, Promise<Uint8Array>>;
 }
 
 function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
@@ -110,10 +110,21 @@ async function registeredPlan(unit: Unit, stateRoot: string, project: string, ca
   }
 }
 
+/** Read registered ticket frontmatter without lossy decoding of authority bytes. */
+export function parseRegisteredTicket(bytes: Uint8Array): { ticket: Record<string, unknown>; body: string } {
+  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/u.exec(decodePersistenceUtf8(bytes));
+  if (!match) throw new Error("registered ticket or task missing");
+  const ticket: unknown = parse(match[1]!);
+  if (ticket === null || typeof ticket !== "object" || Array.isArray(ticket)) {
+    throw new Error("registered ticket frontmatter must be a mapping");
+  }
+  return { ticket: ticket as Record<string, unknown>, body: match[2]! };
+}
+
 async function readRegisteredPlan(unit: Unit, stateRoot: string, project: string, cache: RegisteredPlanCache): Promise<{ done: boolean; reference: string } | null> {
   if (!unit.plan) return null;
   const { catalog: path, stem, task, sourceSha256 } = unit.plan;
-  const catalog = await remember(cache.catalogs, path, async () => loadCatalog(await readFile(path, "utf8")));
+  const catalog = await remember(cache.catalogs, path, async () => loadCatalog(await readFile(path)));
   if (catalog.project.slug !== project) throw new Error("registered plan project mismatch");
   // Resolve through the registry, including foreign placements. Never guess adjacency.
   let sources = resolvePlanSources(path, catalog);
@@ -133,11 +144,10 @@ async function readRegisteredPlan(unit: Unit, stateRoot: string, project: string
   if (planTasks.length > 1) throw new Error(`registered plan task ${task} is not unique`);
   const planTask = planTasks[0];
   const ticketPath = join(source.ticketsPath, `${task}.md`);
-  const ticketText = await remember(cache.tickets, ticketPath, () => readFile(ticketPath, "utf8"));
-  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/u.exec(ticketText);
-  if (!planTask || !match) throw new Error("registered ticket or task missing");
-  const ticket = parse(match[1]!) as Record<string, unknown>;
-  const prompt = (match[2]!.split("## Build prompt\n\n")[1] ?? "").replace(/\n+$/u, "");
+  const ticketBytes = await remember(cache.tickets, ticketPath, () => readFile(ticketPath));
+  if (!planTask) throw new Error("registered ticket or task missing");
+  const { ticket, body } = parseRegisteredTicket(ticketBytes);
+  const prompt = (body.split("## Build prompt\n\n")[1] ?? "").replace(/\n+$/u, "");
   const promptData = await remember(cache.prompts, source.promptsPath, async () => {
     const section = (await readFile(source.promptsPath, "utf8")).split("# Section B — Task prompts (recommended)")[1] ?? "";
     return { section, blocks: [...section.matchAll(/^### ([TW]\d+) — (.+)$/gm)] };

@@ -1,5 +1,6 @@
 import { Value } from "@sinclair/typebox/value";
 import { parse as parseYaml } from "yaml";
+import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
 import { KNOWN_GATE_IDS } from "../config/schema.ts";
 import { assertNoAbsolutePaths, scanStrings } from "../config/machine-path.ts";
 import { normalizeRepositoryPath } from "../policy/path-policy.ts";
@@ -210,7 +211,8 @@ function withDeclaredDefaults(doc: unknown): unknown {
 }
 
 /** Parses and validates durable `awsf.project.yaml` catalog text. */
-export function loadCatalog(yamlText: string): ProjectCatalog {
+export function loadCatalog(source: string | Uint8Array): ProjectCatalog {
+  const yamlText = typeof source === "string" ? source : decodePersistenceUtf8(source);
   const doc: unknown = parseYaml(yamlText);
 
   // These document-wide sweeps intentionally precede structural validation so

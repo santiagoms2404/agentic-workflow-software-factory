@@ -1,5 +1,6 @@
 import { Value } from "@sinclair/typebox/value";
 import { parse as parseYaml } from "yaml";
+import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
 import { normalizeGlob, normalizeRepositoryPath } from "../policy/path-policy.ts";
 import { containsCredential } from "../policy/redaction.ts";
 import {
@@ -334,7 +335,8 @@ function assertValidGlobs(config: AwsfConfig): void {
  * `MIN_CALL_CEILING`..`MAX_CALL_CEILING`, `routing.no_fallback` other than `true`, and
  * `observability.persist_thinking_text` other than `false`.
  */
-export function loadConfig(yamlText: string): AwsfConfig {
+export function loadConfig(source: string | Uint8Array): AwsfConfig {
+  const yamlText = typeof source === "string" ? source : decodePersistenceUtf8(source);
   const doc: unknown = parseYaml(yamlText);
 
   if (!Value.Check(AwsfConfigSchema, doc)) {

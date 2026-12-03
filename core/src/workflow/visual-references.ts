@@ -116,9 +116,10 @@ function relativePath(value: string, code: VisualRefusalCode, label: string): st
 }
 
 /** Parses the owner's binding (YAML or JSON) and applies every check that needs no filesystem. */
-export function parseVisualBinding(text: string): VisualReferenceBinding {
+export function parseVisualBinding(source: string | Uint8Array): VisualReferenceBinding {
   let doc: unknown;
   try {
+    const text = typeof source === "string" ? source : decodePersistenceUtf8(source);
     doc = parseYaml(text);
   } catch (error) {
     return refuse("binding-invalid", `the binding does not parse: ${error instanceof Error ? error.message : String(error)}`);
@@ -347,7 +348,7 @@ export async function recordVisualBinding(attemptDir: string, binding: VisualRef
     await writeFile(path, text, { flag: "wx", mode: 0o600 });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    const existing = parseVisualBinding(await readFile(path, "utf8"));
+    const existing = parseVisualBinding(await readFile(path));
     if (visualBindingDigest(existing) !== visualBindingDigest(binding)) refuse("binding-changed", "this attempt already records a different visual binding");
   }
 }
@@ -358,18 +359,18 @@ export async function recordVisualBinding(attemptDir: string, binding: VisualRef
  * lost file can never turn a visual attempt into a text-only one.
  */
 export async function readVisualBinding(attemptDir: string, bound: VisualReferencesBound | null): Promise<VisualReferenceBinding | null> {
-  let text: string | null = null;
+  let bytes: Buffer | null = null;
   try {
-    text = await readFile(bindingFile(attemptDir), "utf8");
+    bytes = await readFile(bindingFile(attemptDir));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   if (bound === null) {
-    if (text !== null) refuse("binding-unrecorded", "a private visual binding exists with no journal record; start a new attempt");
+    if (bytes !== null) refuse("binding-unrecorded", "a private visual binding exists with no journal record; start a new attempt");
     return null;
   }
-  if (text === null) refuse("binding-missing", "the journal records a visual binding but its private file is gone; start a new attempt");
-  const binding = parseVisualBinding(text);
+  if (bytes === null) refuse("binding-missing", "the journal records a visual binding but its private file is gone; start a new attempt");
+  const binding = parseVisualBinding(bytes);
   if (visualBindingDigest(binding) !== bound.bindingDigest) refuse("binding-changed", "the private binding no longer matches its journal record");
   return binding;
 }

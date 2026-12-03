@@ -2,8 +2,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { TICKET_STATES, TICKET_TASK_CLASSES, TICKET_WORKFLOWS, type TicketTaskClass, type TicketState, type TicketWorkflow } from "../contracts/ticket.ts";
-import { classifyPlans, type PlanIdentity } from "../registry/plan-kind.ts";
-import type { ResolvedPlanSource } from "../registry/plan-source.ts";
+import { classifyPlans, type PlanIdentity, type ResolvedPlanSource } from "./plan-kind.ts";
+import { decodePersistenceUtf8 } from "./record-bytes.ts";
 
 export interface PlanTicketData {
   readonly id: string;
@@ -41,8 +41,15 @@ interface CacheEntry {
 const STATES = new Set<TicketState>(TICKET_STATES);
 const WORKFLOWS = new Set<TicketWorkflow>(TICKET_WORKFLOWS);
 
-export function parsePlanTicketData(source: string): PlanTicketData | null {
-  const split = /^---\n([\s\S]*?)\n---\n/u.exec(source);
+function readFrontmatter(source: string | Uint8Array): RegExpExecArray | null {
+  let text: string;
+  try { text = typeof source === "string" ? source : decodePersistenceUtf8(source); }
+  catch { return null; }
+  return /^---\n([\s\S]*?)\n---\n/u.exec(text);
+}
+
+export function parsePlanTicketData(source: string | Uint8Array): PlanTicketData | null {
+  const split = readFrontmatter(source);
   if (split === null) return null;
   const document = parseDocument(split[1] ?? "");
   if (document.errors.length > 0) return null;
@@ -122,7 +129,7 @@ export class PlanTicketReader {
         const cached = this.cache.get(path);
         if (cached?.fingerprint === fingerprint) return cached.record;
 
-        const parsed = parsePlanTicketData(await readFile(path, "utf8"));
+        const parsed = parsePlanTicketData(await readFile(path));
         const record = parsed === null ? null : Object.freeze({
           uid: `${plan.identity.id}/${parsed.id}`,
           plan: plan.identity.id,
@@ -146,7 +153,7 @@ export class PlanTicketReader {
     const plan = this.plans.find((candidate) => candidate.identity.id === planId);
     if (plan === undefined) return null;
     try {
-      return await readFile(join(plan.source.ticketsPath, `${ticketId}.md`), "utf8");
+      return decodePersistenceUtf8(await readFile(join(plan.source.ticketsPath, `${ticketId}.md`)));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw error;

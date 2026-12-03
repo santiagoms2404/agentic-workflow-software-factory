@@ -2,6 +2,7 @@ import { Type, type Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { parse as parseYaml } from "yaml";
 import { stringUnion, toJsonSchema } from "../contracts/typebox.ts";
+import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
 import { normalizeRepositoryPath } from "../policy/path-policy.ts";
 import {
   ContractDigestSchema,
@@ -101,7 +102,8 @@ function assertStructure(doc: unknown): asserts doc is ContractProjection {
 }
 
 /** Parses and validates repository-root `awsf.contracts.yaml` text. */
-export function loadContractProjection(yamlText: string): ContractProjection {
+export function loadContractProjection(source: string | Uint8Array): ContractProjection {
+  const yamlText = typeof source === "string" ? source : decodePersistenceUtf8(source);
   const doc: unknown = parseYaml(yamlText);
   assertStructure(doc);
   for (const contract of doc.contracts) {

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { isContainedRelativePath } from "../persistence/path-containment.ts";
+import { IMPLEMENTED_PLAN_FORMATS, type ImplementedPlanFormat, type ResolvedPlanSource } from "../persistence/plan-kind.ts";
 import type { ProjectCatalog } from "./catalog-schema.ts";
 import type { Placement } from "./placement-schema.ts";
 import {
@@ -11,18 +12,7 @@ import {
   type PlanSpineDeclaration,
 } from "./plan-spine.ts";
 
-export const IMPLEMENTED_PLAN_FORMATS = ["awsf-plan-html/v1"] as const;
-
-export type ImplementedPlanFormat = (typeof IMPLEMENTED_PLAN_FORMATS)[number];
-
-export interface ResolvedPlanSource {
-  readonly project: string;
-  readonly repositoryId: string;
-  readonly planPath: string;
-  readonly promptsPath: string;
-  readonly ticketsPath: string;
-  readonly format: ImplementedPlanFormat;
-}
+export { IMPLEMENTED_PLAN_FORMATS, type ImplementedPlanFormat, type ResolvedPlanSource } from "../persistence/plan-kind.ts";
 
 export interface ParsedPlanTask {
   readonly number: number;

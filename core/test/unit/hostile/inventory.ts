@@ -92,7 +92,7 @@ export const SHARD_SITES = {
     "core/src/persistence/plan-ticket-body.ts :: parsePlanTicketIdentity :: parseDocument(match[1] ?? \"\")",
     "core/src/persistence/plan-tickets.ts :: parsePlanTicketData :: parseDocument(split[1] ?? \"\")",
     "core/src/persistence/ticket-store.ts :: parseStoredTicket :: parseDocument(split.frontmatter)",
-    "core/src/planning/evidence.ts :: readRegisteredPlan :: parse(match[1]!)",
+    "core/src/planning/evidence.ts :: parseRegisteredTicket :: parse(match[1]!)",
     "core/src/registry/catalog.ts :: loadCatalog :: parseYaml(yamlText)",
     "core/src/registry/contracts.ts :: loadContractProjection :: parseYaml(yamlText)",
     "core/src/registry/placement.ts :: loadPlacement :: parseYaml(yamlText)",

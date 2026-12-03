@@ -4,6 +4,7 @@ import { Value } from "@sinclair/typebox/value";
 import { parse as parseYaml, stringify } from "yaml";
 import { isAbsoluteMachinePath } from "../config/machine-path.ts";
 import { placementFilePath } from "../persistence/platform-paths.ts";
+import { decodePersistenceUtf8 } from "../persistence/record-bytes.ts";
 import {
   PLACEMENT_VERSION,
   PlacementSchema,
@@ -68,13 +69,14 @@ function assertPlacement(doc: unknown): Placement {
 }
 
 /** Parses and validates machine-local placement YAML. */
-export function loadPlacement(yamlText: string): Placement {
+export function loadPlacement(source: string | Uint8Array): Placement {
+  const yamlText = typeof source === "string" ? source : decodePersistenceUtf8(source);
   return assertPlacement(parseYaml(yamlText));
 }
 
 /** Reads a project's machine-local placement document. */
 export async function readPlacement(stateRoot: string, slug: string): Promise<Placement> {
-  return loadPlacement(await readFile(placementFilePath(stateRoot, slug), "utf8"));
+  return loadPlacement(await readFile(placementFilePath(stateRoot, slug)));
 }
 
 /** Validates and atomically writes a project's machine-local placement document. */

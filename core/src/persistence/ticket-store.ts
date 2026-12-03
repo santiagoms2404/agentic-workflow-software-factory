@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { Value } from "@sinclair/typebox/value";
 import { parseDocument, stringify } from "yaml";
 import { TicketSchema, type Ticket } from "../contracts/ticket.ts";
-import { lightTicketCycle } from "../registry/plan-agreement.ts";
+import { lightTicketCycle } from "./light-ticket-cycle.ts";
+import { decodePersistenceUtf8 } from "./record-bytes.ts";
 
 export interface TicketViolation {
   path: string;
@@ -98,17 +99,23 @@ export class TicketStore {
   }
 
   private async readPath(path: string): Promise<StoredTicket> {
-    return parseStoredTicket(await readFile(path, "utf8"), path);
+    return parseStoredTicket(await readFile(path), path);
   }
 }
 
 /** Parse the exact bytes a selector seals, rather than re-reading the file. */
-export function parseStoredTicket(source: string, path: string): StoredTicket {
-    const split = splitFrontmatter(source);
+export function parseStoredTicket(source: string | Uint8Array, path: string): StoredTicket {
+    let text: string;
+    try { text = typeof source === "string" ? source : decodePersistenceUtf8(source); }
+    catch {
+      return { path, body: "", frontmatter: null, ticket: null,
+        violations: [{ path: "/", message: "ticket is not valid UTF-8" }] };
+    }
+    const split = splitFrontmatter(text);
     if (split === null) {
       return {
         path,
-        body: source,
+        body: text,
         frontmatter: null,
         ticket: null,
         violations: [{ path: "/", message: "missing YAML frontmatter" }],
