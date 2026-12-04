@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agents: routes per role, adapters</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#14140F}
+</style>
+</helmet>
+<div class="m-root" style="height:884px">
+<div class="m-phone" role="group" aria-label="Agents"><div class="m-bokeh"></div><div class="m-tint"></div><div class="m-sheen"></div><div class="m-sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"></rect><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"></rect><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"></rect></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.2l2.1-2.4a3 3 0 0 0-4.2 0z" fill="currentColor"></path><path d="M3.6 6.4a6.3 6.3 0 0 1 8.8 0l-1.3 1.5a4.3 4.3 0 0 0-6.2 0z" fill="currentColor"></path><path d="M1.2 3.8a9.8 9.8 0 0 1 13.6 0l-1.3 1.5a7.8 7.8 0 0 0-11 0z" fill="currentColor"></path></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"></rect><rect x="2.5" y="2.5" width="17" height="8" rx="2" fill="currentColor"></rect><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"></path></svg></span></div><div class="m-island" aria-hidden="true"></div><div class="m-ui"><nav class="m-nav" aria-label="Navigation"><a class="m-back" href="MobileHome.dc.html" aria-label="Back to Factory"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span>Factory</span></a><span class="grow"></span><span class="m-meta">read only</span></nav>
+<div class="m-h1" style="font-size:24px">Agents</div>
+<section class="m-card" aria-label="builder" style="border-color:rgba(218,241,222,.4)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="m-h3" style="font-size:15px">builder</span><span class="m-chip quiet">high</span></div><div class="m-mono" style="font-size:11.5px;margin-top:3px"><b style="font-weight:600">codex · gpt-6.2-sol</b> <span style="color:#8EB69B">· managed worker</span></div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px"><span class="m-chip glob">packages/ui/**</span><span class="m-chip glob">apps/mobile/**</span><span class="m-chip glob">ios/**</span></div></section>
+<section class="m-card tight" aria-label="reviewer" style=""><div style="display:flex;justify-content:space-between;align-items:center"><span class="m-h3" style="font-size:15px">reviewer</span><span class="m-chip quiet">high</span></div><div class="m-mono" style="font-size:11.5px;margin-top:3px"><b style="font-weight:600">claude · opus-5-5</b> <span style="color:#8EB69B">· no tools · other provider</span></div></section>
+<section class="m-card tight" aria-label="planner" style=""><div style="display:flex;justify-content:space-between;align-items:center"><span class="m-h3" style="font-size:15px">planner</span><span class="m-chip quiet">high</span></div><div class="m-mono" style="font-size:11.5px;margin-top:3px"><b style="font-weight:600">claude · opus-5-5</b> <span style="color:#8EB69B">· read only</span></div></section>
+<section class="m-card tight" aria-label="documenter" style=""><div style="display:flex;justify-content:space-between;align-items:center"><span class="m-h3" style="font-size:15px">documenter</span><span class="m-chip quiet">low</span></div><div class="m-mono" style="font-size:11.5px;margin-top:3px"><b style="font-weight:600">claude · sonnet-5-5</b> <span style="color:#8EB69B">· writes **/*.md</span></div></section>
+<div class="m-card tight dash" style="display:flex;align-items:center;gap:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"></path></svg><span class="m-meta">a route for one ticket · planned with W06</span></div>
+<div style="display:flex;justify-content:space-between;margin-top:2px"><span class="m-eyebrow">Adapters</span><span class="m-meta">no_fallback true</span></div>
+<div><div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="m-dot done"></span><span class="m-mono" style="font-size:11.5px;">claude</span><span style="flex:1"></span><span class="m-meta">claude-code · default worker</span></div><div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="m-dot done"></span><span class="m-mono" style="font-size:11.5px;">codex</span><span style="flex:1"></span><span class="m-meta">pi-codex · openai-codex</span></div><div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="m-dot done"></span><span class="m-mono" style="font-size:11.5px;">stub</span><span style="flex:1"></span><span class="m-meta">fixture · zero quota</span></div><div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="m-dot off"></span><span class="m-mono" style="font-size:11.5px;color:#8EB69B">local</span><span style="flex:1"></span><span class="m-meta">planned · W10</span></div><div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="m-dot off"></span><span class="m-mono" style="font-size:11.5px;color:#8EB69B">antigravity</span><span style="flex:1"></span><span class="m-meta">disabled</span></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span class="m-chip quiet">T0 1 · T1 3 · T2 5</span><span class="m-chip quiet">review: the other provider</span></div>
+<div class="m-meta">a route changes by a commit to the config · nothing here edits it</div></div><div class="m-home"></div></div>
+<div class="m-side"><header class="m-sidehd"><b>99</b><span>Agents: routes per role, adapters</span></header><aside class="m-note" aria-label="For builders"><div class="ne"><span>Routes per role, read from the config</span><i>SH 17k · redraws Agents and adapters</i></div><p>Four facts per agent across five agents is too much for a phone, so only the builder, which can write, lists its globs. Each route reads provider, model and effort, the way the config spells it. A disabled adapter stays on the list: knowing what is not available is how you read a routing failure. Per-ticket routes are drawn as planned, not as a control.</p></aside><section class="m-facts" aria-label="What a build must match"><div class="ne"><span>Must match</span><i>4 facts</i></div><ol><li><i>S99.1 · drawn</i>Each role shows its route as provider, model and effort, with what it may do; only the builder lists its write globs.</li><li><i>S99.2 · drawn</i>The reviewer is marked as the other provider from the builder.</li><li><i>S99.3 · drawn</i>Adapters list enabled and disabled ones alike; the local adapter is drawn as planned.</li><li><i>S99.4 · rule</i>The screen reads the config and edits nothing; a route changes by a commit.</li></ol></section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":784,"height":884}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

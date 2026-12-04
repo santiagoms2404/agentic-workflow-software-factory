@@ -212,7 +212,7 @@ a{color:#DAF1DE}a:hover{color:#F26A1B}
     </section>
 
     <section class="gc" aria-label="Owner buttons" style="border-color:rgba(218,241,222,.3)">
-      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px"><span class="h2" style="font-size:18px">Owner</span><span class="meta">runs only on your press · your passkey signs the exact command</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px"><span class="h2" style="font-size:18px">Owner</span><span class="meta">runs only on your press · Sello signs the exact act</span></div>
       <div class="btnrow" style="margin-top:12px">
         <button class="btns" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3"></path></svg>Confirm and run</button>
         <button class="btnk" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3"></path></svg>Land</button>
@@ -228,9 +228,9 @@ a{color:#DAF1DE}a:hover{color:#F26A1B}
 
     <section class="card" aria-label="One press, as it happens">
       <div style="padding:18px 20px 14px">
-        <div class="eyebrowo">Waiting for your fingerprint or PIN</div>
+        <div class="eyebrowo">Waiting for Sello</div>
         <div class="h2" style="margin-top:10px">Land backlog-empty-state</div>
-        <div class="sub" style="margin-top:8px">The prompt comes from this laptop, and the press is signed inside it. Marimba prepared the card and cannot answer the prompt.</div>
+        <div class="sub" style="margin-top:8px">Sello opens on this Mac or on your iPhone and shows the same act on paper. Touch ID or Face ID signs it there, with a key that never leaves the device. Marimba prepared the card and cannot answer Sello.</div>
       </div>
       <div class="fact"><span class="eyebrow" style="padding-top:3px">Signs</span><span class="factv">awsf land backlog-empty-state</span></div>
       <div class="fact"><span class="eyebrow" style="padding-top:3px">Candidate</span><span class="factv">99974f3</span></div>
@@ -238,15 +238,15 @@ a{color:#DAF1DE}a:hover{color:#F26A1B}
       <div class="fact"><span class="eyebrow" style="padding-top:3px">Refused if</span><span class="factv">anything moved while the prompt was open</span></div>
     </section>
 
-    <section class="gc" aria-label="When your passkey cannot answer">
-      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px"><span class="h2" style="font-size:18px">When your passkey cannot answer</span><span class="meta">no prompt · a cancelled prompt · a browser without one</span></div>
-      <div class="sub" style="margin-top:8px">The button becomes the same command as a line you copy. The card, the candidate and the revision check stay as they were. Your terminal runs it.</div>
+    <section class="gc" aria-label="When no device can sign">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px"><span class="h2" style="font-size:18px">When no device can sign</span><span class="meta">a lost phone · a flat battery · Sello not yet installed</span></div>
+      <div class="sub" style="margin-top:8px">One paper code opens one act. The card, the candidate and the revision check stay as they were, and the use is written to the journal. Afterwards you enrol a device again.</div>
       <div class="term" style="margin-top:12px"><span style="flex:1"><span style="color:#F26A1B">$</span> awsf land backlog-empty-state</span><button class="btn" type="button">Copy</button></div>
-      <div class="meta" style="margin-top:10px">this is also how every owner button works until the passkey path is proven on your laptop</div>
+      <div class="meta" style="margin-top:10px">until Sello is proven, every owner act runs from this line · after the switch date an unsigned line is refused</div>
     </section>
 
     <section class="gc" aria-label="Owner press record">
-      <div class="r" style="border-top:0;padding-top:0"><span>Passkey enrolled</span><span class="rv">once, at your terminal · [DATE]</span></div>
+      <div class="r" style="border-top:0;padding-top:0"><span>Devices enrolled</span><span class="rv">iPhone and MacBook · from your terminal · [DATE]</span></div>
       <div class="r"><span>Presses signed this session</span><span class="rv">[N]</span></div>
       <div class="r"><span>Stop</span><span class="rv">needs no press · anyone may stop work · a stopped run is kept</span></div>
       <div class="r"><span>An owner route without a valid signature</span><span class="rv">refused · tested per route</span></div>
@@ -254,13 +254,13 @@ a{color:#DAF1DE}a:hover{color:#F26A1B}
     </section>
 
     <div style="display:flex;flex-direction:column;gap:10px">
-      <div class="eyebrow">Your terminal still accepts every owner act</div>
+      <div class="eyebrow">Your terminal runs every owner act, and asks Sello to sign it</div>
       <div class="term"><span><span style="color:#F26A1B">$</span> awsf land backlog-empty-state</span></div>
     </div>
 
     <p class="note">No model emits an owner act. Marimba prepares the card, and only your press runs it.</p>
   </div>
-<div class="pn-bar"><dc-import name="Bar" state="needs" lease="{{ false }}" line="landing backlog-empty-state waits on your passkey" waiting="1" running="0" well="{{ true }}" hint-size="100%,118px"></dc-import></div>
+<div class="pn-bar"><dc-import name="Bar" state="needs" lease="{{ false }}" line="landing backlog-empty-state waits on Sello" waiting="1" running="0" well="{{ true }}" hint-size="100%,118px"></dc-import></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1840}}'>

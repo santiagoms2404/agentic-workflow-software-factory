@@ -2,7 +2,7 @@
   "version": 1,
   "plan": "awsf-v3-plan",
   "index": "specs/design/awsf-v3-plan/frame-index.json",
-  "canvasVersion": 52,
+  "canvasVersion": 56,
   "use": "A UI ticket names its frames and cites these ids. The reviewer answers pass or fail for each cited fact. A group applies to every frame that lists it.",
   "checks": {
     "drawn": "the page holds it: words, order, parts",
@@ -277,7 +277,82 @@
         {
           "id": "PRESS.4",
           "check": "drawn",
-          "text": "Until the passkey path is proven, the same act is a line to copy."
+          "text": "Until Sello is proven, the same act is a line to copy."
+        },
+        {
+          "id": "PRESS.5",
+          "check": "rule",
+          "text": "The press is signed in Sello. The terminal runs the same act and asks Sello for the same signature."
+        }
+      ]
+    },
+    "POCKET": {
+      "applies": "The factory on the phone: frames 89 to 99, 104 to 110 and 115 to 122",
+      "facts": [
+        {
+          "id": "POCKET.1",
+          "check": "drawn",
+          "text": "The act the run waits on is an orange outline with a key glyph, and its label names the act. Any other signed act is a neutral button with the key glyph."
+        },
+        {
+          "id": "POCKET.2",
+          "check": "rule",
+          "text": "Every signed act opens Sello. The host checks the signature and runs the same path as the terminal, and a press is refused if anything moved."
+        },
+        {
+          "id": "POCKET.3",
+          "check": "rule",
+          "text": "Marimba prepares every act and never takes one."
+        },
+        {
+          "id": "POCKET.4",
+          "check": "rule",
+          "text": "Stop needs no signature."
+        }
+      ]
+    },
+    "SELLO": {
+      "applies": "Sello, the signer app: frames 100 to 103",
+      "facts": [
+        {
+          "id": "SELLO.1",
+          "check": "style",
+          "text": "Cream paper on deep forest, with no glass and no motion behind the paper."
+        },
+        {
+          "id": "SELLO.2",
+          "check": "drawn",
+          "text": "Sello’s own mark is the key glyph in a cream seal. The pendulum appears only to show the factory’s state."
+        },
+        {
+          "id": "SELLO.3",
+          "check": "rule",
+          "text": "A signature is ML-DSA-65 and P-256 from the Secure Enclave, and both must verify."
+        },
+        {
+          "id": "SELLO.4",
+          "check": "rule",
+          "text": "When no device can sign, one paper code opens one act, and its use is written to the journal."
+        }
+      ]
+    },
+    "GLANCE": {
+      "applies": "The lock screen, the island and the watch: frames 111 to 114",
+      "facts": [
+        {
+          "id": "GLANCE.1",
+          "check": "drawn",
+          "text": "The mark carries the state, with at most one word and one line beside it."
+        },
+        {
+          "id": "GLANCE.2",
+          "check": "rule",
+          "text": "Nothing is signed from a glance. An act that waits opens Sello on the iPhone."
+        },
+        {
+          "id": "GLANCE.3",
+          "check": "rule",
+          "text": "Stop needs no signature."
         }
       ]
     }
@@ -880,7 +955,7 @@
         {
           "id": "S16b.3",
           "check": "rule",
-          "text": "Until the passkey test passes, an owner act is signed on the laptop, and the screen says so."
+          "text": "An owner act opens Sello, which shows exactly what is signed and asks for Face ID."
         }
       ]
     },
@@ -1002,6 +1077,11 @@
           "id": "S18.5",
           "check": "rule",
           "text": "Presses arrive in the order the page states."
+        },
+        {
+          "id": "S18.6",
+          "check": "rule",
+          "text": "After the switch date an unsigned terminal line is refused. When no device can sign, one paper code opens one act."
         }
       ]
     },
@@ -2304,6 +2384,22 @@
         }
       ]
     },
+    "mp-s60b-flow-map-phone": {
+      "screen": "S60b",
+      "groups": [],
+      "facts": [
+        {
+          "id": "S60b.1",
+          "check": "rule",
+          "text": "Each path visits its frames in this order."
+        },
+        {
+          "id": "S60b.2",
+          "check": "rule",
+          "text": "An orange step is an owner press, signed in Sello, and a dashed step happens outside any frame."
+        }
+      ]
+    },
     "mp-s61-two-attempts": {
       "screen": "S61",
       "groups": [
@@ -2534,7 +2630,7 @@
         {
           "id": "S67.2",
           "check": "drawn",
-          "text": "Sign to land is marked as waiting for the passkey test until it passes."
+          "text": "Sign to land opens Sello, where Face ID signs the exact act."
         },
         {
           "id": "S67.3",
@@ -3085,6 +3181,1055 @@
           "id": "S88.1",
           "check": "rule",
           "text": "A plan author selects frames from this table, and its deep plan may narrow it and say so."
+        }
+      ]
+    },
+    "mp-s89-phone-home": {
+      "screen": "S89",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S89.1",
+          "check": "drawn",
+          "text": "The mark hangs from the top and its state is the summary: one word and one line."
+        },
+        {
+          "id": "S89.2",
+          "check": "drawn",
+          "text": "What waits on the owner comes first, as one card with its evidence and Sign to land."
+        },
+        {
+          "id": "S89.3",
+          "check": "drawn",
+          "text": "One run is promoted with its lanes and its ration; the rest degrade to one line, and a stopped run keeps its reason."
+        },
+        {
+          "id": "S89.4",
+          "check": "drawn",
+          "text": "Stop and a question to Marimba stay at the bottom of the screen."
+        },
+        {
+          "id": "S89.5",
+          "check": "rule",
+          "text": "The project chip switches between projects. Two runs at once is drawn as the target: today one attempt runs at a time."
+        }
+      ]
+    },
+    "mp-s90-phone-run": {
+      "screen": "S90",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S90.1",
+          "check": "drawn",
+          "text": "The head carries the mark in the run’s own state, the ticket title and the candidate SHA with a copy button."
+        },
+        {
+          "id": "S90.2",
+          "check": "drawn",
+          "text": "Four figures: wall clock, tokens, cost and cache read."
+        },
+        {
+          "id": "S90.3",
+          "check": "drawn",
+          "text": "The call ration is beads drawn like the mark’s nodes: spent, in flight and left; corrections are smaller hollow beads that cost nothing."
+        },
+        {
+          "id": "S90.4",
+          "check": "drawn",
+          "text": "The waterfall starts under the head, each phase a node on one spine."
+        }
+      ]
+    },
+    "mp-s91-phone-waterfall": {
+      "screen": "S91",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S91.1",
+          "check": "drawn",
+          "text": "Each phase is a card whose height follows its duration, clamped so a long phase stops growing and says so."
+        },
+        {
+          "id": "S91.2",
+          "check": "drawn",
+          "text": "Events are a tick margin inside the card’s left edge, at the height where each fired."
+        },
+        {
+          "id": "S91.3",
+          "check": "drawn",
+          "text": "What the host did is a dashed band without an actor: the commit and its gates."
+        },
+        {
+          "id": "S91.4",
+          "check": "drawn",
+          "text": "The phase that waits on the owner ends the spine as an open orange ring."
+        }
+      ]
+    },
+    "mp-s92-phone-lanes": {
+      "screen": "S92",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S92.1",
+          "check": "drawn",
+          "text": "From two agents up, each lane is a vertical string with its role and route above it; three show and the fourth is a swipe away."
+        },
+        {
+          "id": "S92.2",
+          "check": "drawn",
+          "text": "A phase is a short card on its string with glyph, name, duration and its event ticks."
+        },
+        {
+          "id": "S92.3",
+          "check": "drawn",
+          "text": "A failed gate is drawn with a cross on the host band, not in a colour of its own."
+        },
+        {
+          "id": "S92.4",
+          "check": "rule",
+          "text": "A correction in the same session spends no call, and the screen says so."
+        }
+      ]
+    },
+    "mp-s93-phone-facts": {
+      "screen": "S93",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S93.1",
+          "check": "drawn",
+          "text": "The evidence is a sheet over the run with four chips: facts, events, prompt and gates."
+        },
+        {
+          "id": "S93.2",
+          "check": "drawn",
+          "text": "Facts is the default body, grouped under identity, usage, and outputs and process."
+        },
+        {
+          "id": "S93.3",
+          "check": "drawn",
+          "text": "Requested and resolved model sit next to the identity authority that says how the pair is known."
+        },
+        {
+          "id": "S93.4",
+          "check": "rule",
+          "text": "The sandbox row names the real isolation: Seatbelt on the Mac, bubblewrap on Linux."
+        }
+      ]
+    },
+    "mp-s94-phone-turns": {
+      "screen": "S94",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S94.1",
+          "check": "drawn",
+          "text": "One line for each model turn, its calls folded inside, with filters for commands, changes, failed and long."
+        },
+        {
+          "id": "S94.2",
+          "check": "drawn",
+          "text": "Where the time went is one bar split between commands and everything else, and the long command is named."
+        },
+        {
+          "id": "S94.3",
+          "check": "drawn",
+          "text": "A failed call keeps its place and is marked with a cross."
+        },
+        {
+          "id": "S94.4",
+          "check": "rule",
+          "text": "A template writes each line; no model is called to summarise."
+        }
+      ]
+    },
+    "mp-s95-phone-prompt": {
+      "screen": "S95",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S95.1",
+          "check": "drawn",
+          "text": "The compiled prompt in two parts, system and task, each with its size."
+        },
+        {
+          "id": "S95.2",
+          "check": "drawn",
+          "text": "The prompt names the ticket, the frames bound to it, the paths the builder may write and the commands the host runs after it."
+        },
+        {
+          "id": "S95.3",
+          "check": "rule",
+          "text": "A digest proves these are the bytes the provider received."
+        },
+        {
+          "id": "S95.4",
+          "check": "drawn",
+          "text": "Copy is the only action."
+        }
+      ]
+    },
+    "mp-s96-phone-gates": {
+      "screen": "S96",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S96.1",
+          "check": "drawn",
+          "text": "The wall names every one of the 21 gate ids: those this phase passed as tiles, the rest in a dashed list of not applicable."
+        },
+        {
+          "id": "S96.2",
+          "check": "drawn",
+          "text": "candidate_hygiene carries a lock: it cannot be configured away."
+        },
+        {
+          "id": "S96.3",
+          "check": "drawn",
+          "text": "Opening a gate shows its checks; commands_pass lists each command with exit code and time, and marks the ones that need macOS."
+        },
+        {
+          "id": "S96.4",
+          "check": "rule",
+          "text": "A ticket whose commands need macOS is placed on a Mac."
+        }
+      ]
+    },
+    "mp-s97-phone-owner-gate": {
+      "screen": "S97",
+      "groups": [
+        "LOOK",
+        "POCKET",
+        "PRESS"
+      ],
+      "facts": [
+        {
+          "id": "S97.1",
+          "check": "drawn",
+          "text": "Evidence first: diff, gates, review with its provider, journey, and candidate onto base."
+        },
+        {
+          "id": "S97.2",
+          "check": "drawn",
+          "text": "Only the acts the host allows appear; Sign to land is the one orange button, with what it does written under it."
+        },
+        {
+          "id": "S97.3",
+          "check": "drawn",
+          "text": "Send back and Cancel carry the key glyph and state their cost before they are pressed."
+        },
+        {
+          "id": "S97.4",
+          "check": "rule",
+          "text": "Every button opens Sello; the host verifies the signature and runs the same path as the terminal."
+        },
+        {
+          "id": "S97.5",
+          "check": "drawn",
+          "text": "The terminal line stays, so the act can still be taken at the Mac."
+        }
+      ]
+    },
+    "mp-s98-phone-lifecycle": {
+      "screen": "S98",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S98.1",
+          "check": "drawn",
+          "text": "The spine lists the states this run crossed; under each is the edge out of it with its id, actor and precondition."
+        },
+        {
+          "id": "S98.2",
+          "check": "drawn",
+          "text": "A recorded transition is a filled node, the state waiting on the owner an open orange ring, a state not reached a dashed one."
+        },
+        {
+          "id": "S98.3",
+          "check": "drawn",
+          "text": "A signed act is written on the edge it allowed, with the device and the time."
+        },
+        {
+          "id": "S98.4",
+          "check": "drawn",
+          "text": "The guarantee about BLOCKED and CANCELLED is kept word for word."
+        }
+      ]
+    },
+    "mp-s99-phone-agents": {
+      "screen": "S99",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S99.1",
+          "check": "drawn",
+          "text": "Each role shows its route as provider, model and effort, with what it may do; only the builder lists its write globs."
+        },
+        {
+          "id": "S99.2",
+          "check": "drawn",
+          "text": "The reviewer is marked as the other provider from the builder."
+        },
+        {
+          "id": "S99.3",
+          "check": "drawn",
+          "text": "Adapters list enabled and disabled ones alike; the local adapter is drawn as planned."
+        },
+        {
+          "id": "S99.4",
+          "check": "rule",
+          "text": "The screen reads the config and edits nothing; a route changes by a commit."
+        }
+      ]
+    },
+    "mp-s100-sello-sign": {
+      "screen": "S100",
+      "groups": [
+        "SELLO"
+      ],
+      "facts": [
+        {
+          "id": "S100.1",
+          "check": "drawn",
+          "text": "The title is the act as a question, with the SHA it moves."
+        },
+        {
+          "id": "S100.2",
+          "check": "drawn",
+          "text": "A cream paper card lists every field the signature covers: act, project, task, candidate, base, gates, journal position and expiry with a ring."
+        },
+        {
+          "id": "S100.3",
+          "check": "drawn",
+          "text": "Sign with Face ID is the only filled orange control; Decline is recorded as a no."
+        },
+        {
+          "id": "S100.4",
+          "check": "rule",
+          "text": "The signature covers exactly those fields, expires, and is checked by the host before anything moves."
+        },
+        {
+          "id": "S100.5",
+          "check": "style",
+          "text": "Sello has no glass and no motion behind the paper: cream on deep forest."
+        }
+      ]
+    },
+    "mp-s101-sello-sealed": {
+      "screen": "S101",
+      "groups": [
+        "MARK",
+        "SELLO"
+      ],
+      "facts": [
+        {
+          "id": "S101.1",
+          "check": "drawn",
+          "text": "The mark turns done, its three nodes in the green Venn, under the word Sealed."
+        },
+        {
+          "id": "S101.2",
+          "check": "drawn",
+          "text": "The paper now records what happened: act, verification time, the move of main, journal position and which device signed."
+        },
+        {
+          "id": "S101.3",
+          "check": "rule",
+          "text": "The signature is kept in the journal and can be checked later with the public keys."
+        },
+        {
+          "id": "S101.4",
+          "check": "drawn",
+          "text": "One way out, back to the app that asked."
+        }
+      ]
+    },
+    "mp-s102-sello-enrol": {
+      "screen": "S102",
+      "groups": [
+        "SELLO"
+      ],
+      "facts": [
+        {
+          "id": "S102.1",
+          "check": "drawn",
+          "text": "Three steps: scan the code the terminal shows, compare six words, Face ID."
+        },
+        {
+          "id": "S102.2",
+          "check": "drawn",
+          "text": "Six words in order, which the terminal shows too; they must match before anything is enrolled."
+        },
+        {
+          "id": "S102.3",
+          "check": "drawn",
+          "text": "The two keys are named and said never to leave the Secure Enclave."
+        },
+        {
+          "id": "S102.4",
+          "check": "rule",
+          "text": "With two devices enrolled, unsigned terminal acts are recorded for 14 days and refused after."
+        },
+        {
+          "id": "S102.5",
+          "check": "rule",
+          "text": "They don’t match enrols nothing and starts again at the terminal."
+        }
+      ]
+    },
+    "mp-s103-sello-devices": {
+      "screen": "S103",
+      "groups": [
+        "SELLO"
+      ],
+      "facts": [
+        {
+          "id": "S103.1",
+          "check": "drawn",
+          "text": "Each enrolled device shows its unlock, its two key kinds, what it last signed and which device it can revoke."
+        },
+        {
+          "id": "S103.2",
+          "check": "drawn",
+          "text": "The watch is listed as a device that cannot sign."
+        },
+        {
+          "id": "S103.3",
+          "check": "drawn",
+          "text": "The switch shows the date unsigned terminal acts stop being accepted and how far along it is."
+        },
+        {
+          "id": "S103.4",
+          "check": "rule",
+          "text": "Revoking a device needs a signature from another device or a paper code."
+        },
+        {
+          "id": "S103.5",
+          "check": "drawn",
+          "text": "Recent signatures are listed with time, act, task and device, and said to be kept in the journal."
+        },
+        {
+          "id": "S103.6",
+          "check": "rule",
+          "text": "A paper code opens one act, is journaled, and forces a new enrolment."
+        }
+      ]
+    },
+    "mp-s104-phone-dispatch": {
+      "screen": "S104",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S104.1",
+          "check": "drawn",
+          "text": "The sheet names the ticket, its tier and a passed preflight with its base."
+        },
+        {
+          "id": "S104.2",
+          "check": "drawn",
+          "text": "The machine is a choice of two; a machine that cannot run the ticket’s commands is shown and disabled, with the reason."
+        },
+        {
+          "id": "S104.3",
+          "check": "drawn",
+          "text": "Routes per role are listed, with the reviewer marked as the other provider."
+        },
+        {
+          "id": "S104.4",
+          "check": "drawn",
+          "text": "The ration is empty beads, up to the tier’s ceiling, and the write globs are chips."
+        },
+        {
+          "id": "S104.5",
+          "check": "rule",
+          "text": "Sign to start confirms this exact preflight; if the base moves before the press, the host refuses it and asks again."
+        }
+      ]
+    },
+    "mp-s105-phone-shelf": {
+      "screen": "S105",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S105.1",
+          "check": "drawn",
+          "text": "Library holds Books and Factory; the Factory tab carries an open orange dot when something waits on the owner."
+        },
+        {
+          "id": "S105.2",
+          "check": "drawn",
+          "text": "Each plan is a card with its mark and one dot per workstream or ticket: landed, running, needs you, not started."
+        },
+        {
+          "id": "S105.3",
+          "check": "drawn",
+          "text": "The factory’s own plan sits on the same shelf as the app’s."
+        },
+        {
+          "id": "S105.4",
+          "check": "drawn",
+          "text": "The tab bar marks Library with the same open orange dot."
+        }
+      ]
+    },
+    "mp-s106-phone-ticket": {
+      "screen": "S106",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S106.1",
+          "check": "drawn",
+          "text": "A ticket shows its tier, its dependencies, what it will build and the paths it will touch."
+        },
+        {
+          "id": "S106.2",
+          "check": "drawn",
+          "text": "The frames bound to the ticket are shown as cards; the builder must open each."
+        },
+        {
+          "id": "S106.3",
+          "check": "drawn",
+          "text": "Acceptance criteria are listed as open beads."
+        },
+        {
+          "id": "S106.4",
+          "check": "drawn",
+          "text": "Dispatch opens the dispatch sheet; it is not orange, because opening the sheet spends nothing."
+        }
+      ]
+    },
+    "mp-s107-mind-note": {
+      "screen": "S107",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S107.1",
+          "check": "drawn",
+          "text": "A note on the Mind board opens a sheet that offers to send it to the factory as an idea."
+        },
+        {
+          "id": "S107.2",
+          "check": "drawn",
+          "text": "The project is a choice, and the sheet says the note starts nothing."
+        },
+        {
+          "id": "S107.3",
+          "check": "rule",
+          "text": "The note waits on the phone until the MacBook answers, and Marimba raises it in the next round of rulings."
+        },
+        {
+          "id": "S107.4",
+          "check": "rule",
+          "text": "Only the note’s text is sent, and the sheet says who reads it."
+        }
+      ]
+    },
+    "mp-s108-phone-mark": {
+      "screen": "S108",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S108.1",
+          "check": "drawn",
+          "text": "Tapping the mark opens a sheet with the six states, each drawn at 64 px with its word and the run states behind it."
+        },
+        {
+          "id": "S108.2",
+          "check": "drawn",
+          "text": "The order is the priority: no signal, needs you, working, paused, done, idle."
+        },
+        {
+          "id": "S108.3",
+          "check": "drawn",
+          "text": "The lease is explained separately: the last bob filled orange."
+        },
+        {
+          "id": "S108.4",
+          "check": "rule",
+          "text": "The words match the pendulum rules of frame 65b."
+        }
+      ]
+    },
+    "mp-s109-phone-away": {
+      "screen": "S109",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S109.1",
+          "check": "drawn",
+          "text": "An Away chip names the profile; the mark keeps its own state."
+        },
+        {
+          "id": "S109.2",
+          "check": "drawn",
+          "text": "Each machine is a cell with its mark; one not seen shows when, and what it last said."
+        },
+        {
+          "id": "S109.3",
+          "check": "drawn",
+          "text": "A run that needs a provider says it waits for the network; a local route keeps working."
+        },
+        {
+          "id": "S109.4",
+          "check": "rule",
+          "text": "A press signs offline, because the MacBook checks the signature itself."
+        }
+      ]
+    },
+    "mp-s110-phone-testflight": {
+      "screen": "S110",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S110.1",
+          "check": "drawn",
+          "text": "The screen is reached only from a landed run and names the build and the landed SHA it was archived from."
+        },
+        {
+          "id": "S110.2",
+          "check": "drawn",
+          "text": "The evidence names the targets, the testers and where the upload key lives."
+        },
+        {
+          "id": "S110.3",
+          "check": "drawn",
+          "text": "Sign to upload is the one orange button, with what it sends written under it."
+        },
+        {
+          "id": "S110.4",
+          "check": "rule",
+          "text": "Upload is an owner act after LANDED, like publish; Marimba never takes it."
+        }
+      ]
+    },
+    "mp-s111-lock-screen": {
+      "screen": "S111",
+      "groups": [
+        "MARK",
+        "GLANCE"
+      ],
+      "facts": [
+        {
+          "id": "S111.1",
+          "check": "drawn",
+          "text": "The factory is a Live Activity: the mark in its state, the act that waits, one evidence line and the ration beads."
+        },
+        {
+          "id": "S111.2",
+          "check": "rule",
+          "text": "Sign in Sello opens Sello, which asks the host for a fresh offer; nothing is signed on the lock screen."
+        },
+        {
+          "id": "S111.3",
+          "check": "drawn",
+          "text": "A stopped run arrives as one notification, with the reason the host named."
+        },
+        {
+          "id": "S111.4",
+          "check": "rule",
+          "text": "Locked, the activity shows a title, counts and the state; the candidate, the diff and model text wait behind Face ID."
+        },
+        {
+          "id": "S111.5",
+          "check": "rule",
+          "text": "The activity ends when no run lives; idle draws nothing here."
+        }
+      ]
+    },
+    "mp-s112-island": {
+      "screen": "S112",
+      "groups": [
+        "MARK",
+        "GLANCE"
+      ],
+      "facts": [
+        {
+          "id": "S112.1",
+          "check": "drawn",
+          "text": "Working, needs you and done are each drawn in the compact, minimal and expanded forms."
+        },
+        {
+          "id": "S112.2",
+          "check": "style",
+          "text": "The mark is 44 px wide in every compact and minimal form."
+        },
+        {
+          "id": "S112.3",
+          "check": "drawn",
+          "text": "Expanded, working offers Stop, needs you offers Sign in Sello, and done offers Seen."
+        },
+        {
+          "id": "S112.4",
+          "check": "rule",
+          "text": "Stop needs no signature, and Sign in Sello opens Sello; nothing is signed in the island."
+        },
+        {
+          "id": "S112.5",
+          "check": "rule",
+          "text": "Paused keeps the working form with its ring; idle ends the activity; no signal dims the last state and says when it was heard."
+        }
+      ]
+    },
+    "mp-s113-watch-glances": {
+      "screen": "S113",
+      "groups": [
+        "MARK",
+        "GLANCE"
+      ],
+      "facts": [
+        {
+          "id": "S113.1",
+          "check": "drawn",
+          "text": "The factory is a complication on a Smart Health face, beside Smart Health’s own numbers."
+        },
+        {
+          "id": "S113.2",
+          "check": "drawn",
+          "text": "In the Smart Stack the factory widget is on top while something needs you."
+        },
+        {
+          "id": "S113.3",
+          "check": "style",
+          "text": "Every family that can hold a drawing carries the mark at 44 px or larger; the inline family uses the open orange ring."
+        },
+        {
+          "id": "S113.4",
+          "check": "rule",
+          "text": "The watch signs nothing; an act that waits opens the iPhone."
+        },
+        {
+          "id": "S113.5",
+          "check": "style",
+          "text": "Idle hangs plumb and still, with nothing to press."
+        }
+      ]
+    },
+    "mp-s114-watch-act": {
+      "screen": "S114",
+      "groups": [
+        "MARK",
+        "GLANCE"
+      ],
+      "facts": [
+        {
+          "id": "S114.1",
+          "check": "drawn",
+          "text": "Needs you offers one button, Open on iPhone, and the watch then says nothing is signed on it."
+        },
+        {
+          "id": "S114.2",
+          "check": "rule",
+          "text": "Nothing is signed on the watch."
+        },
+        {
+          "id": "S114.3",
+          "check": "drawn",
+          "text": "Working offers Stop, and Stop asks once, naming what is kept."
+        },
+        {
+          "id": "S114.4",
+          "check": "rule",
+          "text": "Stop needs no signature; the stopped run keeps its worktree and record, and then needs you."
+        },
+        {
+          "id": "S114.5",
+          "check": "rule",
+          "text": "A double tap presses the one button on each screen."
+        }
+      ]
+    },
+    "mp-s115-f8-dispatch": {
+      "screen": "S115",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S115.1",
+          "check": "drawn",
+          "text": "The dispatch names the rule in one sentence, then what it spends: calls as beads, gates, what it writes, the machine and the routes."
+        },
+        {
+          "id": "S115.2",
+          "check": "rule",
+          "text": "The sheet names the data the run will read and which model receives it."
+        },
+        {
+          "id": "S115.3",
+          "check": "drawn",
+          "text": "Sign to dispatch is the one orange control; the ration can be changed first."
+        },
+        {
+          "id": "S115.4",
+          "check": "rule",
+          "text": "Nothing is written to the program before the owner’s gate."
+        }
+      ]
+    },
+    "mp-s116-f8-run": {
+      "screen": "S116",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S116.1",
+          "check": "drawn",
+          "text": "The mark hangs working over a short waterfall of the run’s phases, the live one ringed."
+        },
+        {
+          "id": "S116.2",
+          "check": "drawn",
+          "text": "A host phase that spends no call says so."
+        },
+        {
+          "id": "S116.3",
+          "check": "drawn",
+          "text": "The ration shows the call in use as a ringed bead."
+        },
+        {
+          "id": "S116.4",
+          "check": "rule",
+          "text": "Stop needs no signature; Open the run shows the full run screen."
+        }
+      ]
+    },
+    "mp-s117-f8-ration": {
+      "screen": "S117",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S117.1",
+          "check": "drawn",
+          "text": "The mark is bent with its open ring: a run stopped on its ration needs you."
+        },
+        {
+          "id": "S117.2",
+          "check": "drawn",
+          "text": "Three filled beads and one open orange bead show the call a raise would add."
+        },
+        {
+          "id": "S117.3",
+          "check": "drawn",
+          "text": "The screen says what the extra call buys, what it costs and what stopping keeps."
+        },
+        {
+          "id": "S117.4",
+          "check": "rule",
+          "text": "A raise is a signed act that spends; stopping keeps the findings and writes nothing."
+        }
+      ]
+    },
+    "mp-s118-f8-gate": {
+      "screen": "S118",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S118.1",
+          "check": "drawn",
+          "text": "The gate names its place, gate 3 of 3, and asks one question."
+        },
+        {
+          "id": "S118.2",
+          "check": "drawn",
+          "text": "The facts the run used are listed with their numbers, then the review."
+        },
+        {
+          "id": "S118.3",
+          "check": "drawn",
+          "text": "What will change is a row of chips, ending with how to undo it, then each session before and after."
+        },
+        {
+          "id": "S118.4",
+          "check": "rule",
+          "text": "Apply opens Sello; Send back is signed too, so it carries the key glyph without the orange."
+        }
+      ]
+    },
+    "mp-s119-f8-send-back": {
+      "screen": "S119",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S119.1",
+          "check": "drawn",
+          "text": "Send back opens a sheet over the gate with a field for the owner’s words."
+        },
+        {
+          "id": "S119.2",
+          "check": "rule",
+          "text": "The words reach the analyst exactly as written."
+        },
+        {
+          "id": "S119.3",
+          "check": "drawn",
+          "text": "The sheet says what the send back costs, what it keeps and what follows."
+        },
+        {
+          "id": "S119.4",
+          "check": "rule",
+          "text": "Send back is signed and spends one call."
+        }
+      ]
+    },
+    "mp-s120-f8-landed": {
+      "screen": "S120",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S120.1",
+          "check": "drawn",
+          "text": "The mark is the done Venn over one sentence and the run’s id, state and time."
+        },
+        {
+          "id": "S120.2",
+          "check": "drawn",
+          "text": "Rows name each place in Smart Health the run changed, then its cost and its seal."
+        },
+        {
+          "id": "S120.3",
+          "check": "rule",
+          "text": "Undo is a new run with its own dispatch; nothing is reverted in place."
+        },
+        {
+          "id": "S120.4",
+          "check": "drawn",
+          "text": "Lifecycle opens the run’s spine."
+        }
+      ]
+    },
+    "mp-s121-f13-cold-start": {
+      "screen": "S121",
+      "groups": [
+        "LOOK",
+        "MARK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S121.1",
+          "check": "drawn",
+          "text": "A cold start lands on the gate, with a pill back to Library, where the factory lives."
+        },
+        {
+          "id": "S121.2",
+          "check": "drawn",
+          "text": "A dashed card says the app was opened from a notification and that nothing expired."
+        },
+        {
+          "id": "S121.3",
+          "check": "rule",
+          "text": "Sello asks the host for a fresh offer when it opens, so a late tap never signs a stale act."
+        },
+        {
+          "id": "S121.4",
+          "check": "drawn",
+          "text": "The gate is condensed to three rows, with Sign in Sello, Send back and Later."
+        }
+      ]
+    },
+    "mp-s122-f16-chapter": {
+      "screen": "S122",
+      "groups": [
+        "LOOK",
+        "POCKET"
+      ],
+      "facts": [
+        {
+          "id": "S122.1",
+          "check": "drawn",
+          "text": "From a book chapter, the dispatch says what the run will read and what it will propose."
+        },
+        {
+          "id": "S122.2",
+          "check": "drawn",
+          "text": "The machine, the calls as beads and the owner’s gate are listed before the press."
+        },
+        {
+          "id": "S122.3",
+          "check": "rule",
+          "text": "Nothing changes in the program until the owner’s gate."
+        },
+        {
+          "id": "S122.4",
+          "check": "drawn",
+          "text": "Study it keeps the chapter as reading and starts nothing."
         }
       ]
     }

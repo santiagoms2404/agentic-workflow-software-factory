@@ -4,12 +4,12 @@
   "purpose": "Design baseline for AWSF v3: the Marimba panel and every surface the v3 spine plans, drawn before any of it is built so the built product can be compared against it. AWSF reads version, frames[].id, frames[].image and ticketFrames. Every other field is for people and is ignored by the host.",
   "source": {
     "artifact": "https://claude.ai/artifact/KG8KPMBCPma35268R5yP6M",
-    "artifactVersion": 52,
-    "artifactVersionId": "1795551651-a7ec",
+    "artifactVersion": 56,
+    "artifactVersionId": "1796352006-2fb8",
     "files": "specs/design/awsf-v3-plan/source/",
     "tracked": true,
     "facts": "specs/design/awsf-v3-plan/frame-facts.json",
-    "images": "docs/design/marimba-panel/2026-11-24/frames/",
+    "images": "docs/design/marimba-panel/2026-12-03/frames/",
     "imagesTracked": false,
     "why": "The canvas source is tracked, so a worker can read exact colours, sizes, words and the code of the two shared components from its own worktree. Images stay in the ignored docs/design/ tree and reach a worker through the owner’s binding. These digests prove that a later capture is byte-identical to the baseline.",
     "mirror": {
@@ -18,19 +18,19 @@
       "why": "27 boards generated from this canvas. Edit this canvas only."
     },
     "previous": {
-      "artifactVersion": 33,
-      "artifactVersionId": "1795199465-18e2",
-      "frozen": "2026-11-20",
-      "frames": 65
+      "artifactVersion": 52,
+      "artifactVersionId": "1795551651-a7ec",
+      "frozen": "2026-11-24",
+      "frames": 100
     }
   },
   "capture": {
-    "date": "2026-11-24",
-    "tool": "chrome-headless-shell 1243 (Playwright), one-shot --screenshot, --force-device-scale-factor=1, --virtual-time-budget=5000",
-    "method": "Each board runs in the Design runtime with window.__pendulumStill set, which gives every pendulum one fixed pose from a seed. Each board is captured once whole. A board taller than 1,040 px is then cut into 1:1 pieces of at most 1,000 px, between sections where the page has a gap. Two full runs gave 275 identical files.",
-    "viewport": "Each board at its canvas size: 1440 px wide for dashboard screens, 430 x 884 for the phone, 1940 x 460 for the watch.",
+    "date": "2026-12-03",
+    "tool": "chrome-headless-shell 1243 (Playwright), one-shot --screenshot, --force-device-scale-factor=1, --virtual-time-budget=5000, with Archivo v25 and JetBrains Mono v24 inlined from local copies, fetched on 2026-12-03, of the Google Fonts files the boards link",
+    "method": "Each board runs in the Design runtime with window.__pendulumStill set, which gives every pendulum one fixed pose from a seed. Each board is captured once whole. A board taller than 1,040 px is then cut into 1:1 pieces of at most 1,000 px, between sections where the page has a gap. The fonts are inlined before the first layout, because a font that arrived late shifted the antialiasing of text on about one board in eight. Two full runs made at the same time gave 312 identical files. 258 of the 275 images frozen on 2026-11-24 came back byte for byte. 16 of the other 17 belong to the 8 boards whose drawing changed. The last is the strip component (80): its source is unchanged, one column of it differs by one level of one channel, and the earlier capture, with fonts fetched from the network, still reproduces its old image.",
+    "viewport": "Each board at its canvas size: 1440 px wide for dashboard screens, 430 x 884 for the phone, 1940 x 460 for the watch, 784 x 884 for a mobile frame (a 390 x 844 phone beside its notes and facts), 1440 x 660 for the island, and 1440 or 1660 x 560 for the watch sets.",
     "limits": "Every image is at most 2,000 px on an edge and 4 MiB, as core/src/contracts/visual-references.ts requires.",
-    "tools": "docs/design/marimba-panel/2026-11-24/tools/ (not tracked)"
+    "tools": "docs/design/marimba-panel/2026-12-03/tools/ (not tracked)"
   },
   "workstreamFrames": {
     "W01": [
@@ -120,16 +120,21 @@
     ],
     "W10": [
       "mp-s6-routes",
-      "mp-s12-data-loop"
+      "mp-s12-data-loop",
+      "mp-s109-phone-away"
     ],
     "W11": [
       "mp-s13-readiness"
     ],
     "W12": [
-      "mp-s5b-doctor-vm"
+      "mp-s5b-doctor-vm",
+      "mp-s96-phone-gates",
+      "mp-s109-phone-away",
+      "mp-s110-phone-testflight"
     ],
     "W13": [
-      "mp-s14-deploy"
+      "mp-s14-deploy",
+      "mp-s110-phone-testflight"
     ],
     "W14": [
       "mp-s15-signals",
@@ -143,7 +148,36 @@
       "mp-s16b-phone",
       "mp-s67-phone-queue",
       "mp-s68-watch",
-      "mp-s84-phone-intake"
+      "mp-s84-phone-intake",
+      "mp-s89-phone-home",
+      "mp-s90-phone-run",
+      "mp-s91-phone-waterfall",
+      "mp-s92-phone-lanes",
+      "mp-s93-phone-facts",
+      "mp-s94-phone-turns",
+      "mp-s95-phone-prompt",
+      "mp-s96-phone-gates",
+      "mp-s97-phone-owner-gate",
+      "mp-s98-phone-lifecycle",
+      "mp-s99-phone-agents",
+      "mp-s104-phone-dispatch",
+      "mp-s105-phone-shelf",
+      "mp-s106-phone-ticket",
+      "mp-s107-mind-note",
+      "mp-s108-phone-mark",
+      "mp-s109-phone-away",
+      "mp-s111-lock-screen",
+      "mp-s112-island",
+      "mp-s113-watch-glances",
+      "mp-s114-watch-act",
+      "mp-s115-f8-dispatch",
+      "mp-s116-f8-run",
+      "mp-s117-f8-ration",
+      "mp-s118-f8-gate",
+      "mp-s119-f8-send-back",
+      "mp-s120-f8-landed",
+      "mp-s121-f13-cold-start",
+      "mp-s122-f16-chapter"
     ],
     "W16": [
       "mp-s19-workspace-empty",
@@ -171,7 +205,18 @@
       "mp-s2-owner-review",
       "mp-s18-owner-press",
       "mp-s67-phone-queue",
-      "mp-s75-waiting-on-you"
+      "mp-s75-waiting-on-you",
+      "mp-s97-phone-owner-gate",
+      "mp-s100-sello-sign",
+      "mp-s101-sello-sealed",
+      "mp-s102-sello-enrol",
+      "mp-s103-sello-devices",
+      "mp-s104-phone-dispatch",
+      "mp-s110-phone-testflight",
+      "mp-s117-f8-ration",
+      "mp-s118-f8-gate",
+      "mp-s119-f8-send-back",
+      "mp-s121-f13-cold-start"
     ],
     "P4": [
       "mp-s57-team-room",
@@ -184,6 +229,7 @@
     "mp-s59-evidence-map",
     "mp-s59b-builder-notes",
     "mp-s60-flow-map",
+    "mp-s60b-flow-map-phone",
     "mp-s65b-pendulum-rules",
     "mp-s65c-pendulum-numbers",
     "mp-s82-six-states",
@@ -220,9 +266,11 @@
     "Colour: one colour governs lanes and access. Orange marks what spends, what waits on the owner and a live lease. Lanes and phase kinds differ by shape and fill. The pendulum takes each palette’s ink (frame 81), and green shows that it is done.",
     "Mark: the pendulum of frame 64, with its six states and listening layer (65 to 65c). Motion is compared with the component’s numbers, never with a still image.",
     "Voice: the owner's messages are bubbles. Marimba's replies are bare text on the glass.",
-    "Owner acts: a button marked with a key glyph, signed by the owner's passkey, with the terminal line kept as the fallback. Signing on the phone waits for the passkey test (Q44, U1).",
+    "Owner acts: a button with a key glyph. Every owner act requires a signature (owner ruling, 2026-12-03), made in Sello, a separate signer app that shows the exact act and signs it with Face ID. On the phone the act the run waits on is an orange outline, and any other signed act is a neutral button. The terminal line stays as the fallback and asks Sello for the same signature. Until the signing spike passes (U1, Q44), built screens show no runnable owner act on the phone or the watch (O9).",
     "Numbers are not compared. Bracketed values are placeholders and the run data is illustrative unless an override names its source.",
-    "Pieces: a piece shows the same pixels as its whole board at full size. Select the whole for layout and the pieces for detail."
+    "Mobile: frames 89 to 122 put each phone, lock screen, island or watch beside a column for people and builders, with its notes and the facts it must match. Only the devices are drawn in the product. Compare the phone at 390 x 844 and the type, spacing and controls inside it.",
+    "Pieces: a piece shows the same pixels as its whole board at full size. Select the whole for layout and the pieces for detail.",
+    "Proposals: a builder that judges a frame could be better still builds the frame as drawn, and may add to its report a mockup or a description of the alternative, with one sentence on why. A proposal is evidence for the owner, never a substitute: the frame stays the target until the owner rules on it and the canvas changes."
   ],
   "overrides": [
     {
@@ -281,9 +329,10 @@
     {
       "id": "O7",
       "frames": [
-        "mp-s60-flow-map"
+        "mp-s60-flow-map",
+        "mp-s60b-flow-map-phone"
       ],
-      "rule": "FL1 to FL9 come from section 12 of specs/brainstorms/2026-11-09-liquid-software.md. FL10 and FL11 came with the run screens. FL12 to FL19 were ruled on 2026-11-24 (specs/brainstorms/2026-11-24-design-contract.md)."
+      "rule": "FL1 to FL9 come from section 12 of specs/brainstorms/2026-11-09-liquid-software.md. FL10 and FL11 came with the run screens. FL12 to FL19 were ruled on 2026-11-24 (specs/brainstorms/2026-11-24-design-contract.md). FL20 to FL31, on 60b, cross the mobile frames drawn on 2026-12-03 (89 to 122)."
     },
     {
       "id": "O8",
@@ -304,9 +353,27 @@
       "frames": [
         "mp-s16b-phone",
         "mp-s67-phone-queue",
-        "mp-s68-watch"
+        "mp-s68-watch",
+        "mp-s89-phone-home",
+        "mp-s97-phone-owner-gate",
+        "mp-s100-sello-sign",
+        "mp-s101-sello-sealed",
+        "mp-s102-sello-enrol",
+        "mp-s103-sello-devices",
+        "mp-s104-phone-dispatch",
+        "mp-s109-phone-away",
+        "mp-s110-phone-testflight",
+        "mp-s111-lock-screen",
+        "mp-s112-island",
+        "mp-s114-watch-act",
+        "mp-s115-f8-dispatch",
+        "mp-s117-f8-ration",
+        "mp-s118-f8-gate",
+        "mp-s119-f8-send-back",
+        "mp-s121-f13-cold-start",
+        "mp-s122-f16-chapter"
       ],
-      "rule": "Signing from a phone or a watch is drawn as the target. Until U1 and Q44 pass, the built screens show no runnable owner act there."
+      "rule": "Signing in Sello, from the phone, the lock screen, the island or the watch, is drawn as the target. Until the signing spike passes (U1, Q44), the built screens show no runnable owner act on the phone or the watch, and the terminal line stays."
     },
     {
       "id": "O10",
@@ -314,7 +381,11 @@
         "mp-s17-strip",
         "mp-s67-phone-queue",
         "mp-s68-watch",
-        "mp-s80-strip-component"
+        "mp-s80-strip-component",
+        "mp-s89-phone-home",
+        "mp-s112-island",
+        "mp-s114-watch-act",
+        "mp-s116-f8-run"
       ],
       "rule": "Stop is drawn, and no stop command exists (G4). W17 defines it: end the running phase, keep the worktree and the record."
     },
@@ -336,18 +407,59 @@
         "mp-s59-evidence-map",
         "mp-s59b-builder-notes",
         "mp-s60-flow-map",
+        "mp-s60b-flow-map-phone",
         "mp-s65b-pendulum-rules",
         "mp-s65c-pendulum-numbers",
         "mp-s82-six-states",
         "mp-s88-workstreams"
       ],
       "rule": "These boards are read by builders. Nothing on them is drawn in the product."
+    },
+    {
+      "id": "O13",
+      "frames": [
+        "mp-s89-phone-home",
+        "mp-s90-phone-run",
+        "mp-s91-phone-waterfall",
+        "mp-s92-phone-lanes",
+        "mp-s93-phone-facts",
+        "mp-s94-phone-turns",
+        "mp-s95-phone-prompt",
+        "mp-s96-phone-gates",
+        "mp-s97-phone-owner-gate",
+        "mp-s98-phone-lifecycle",
+        "mp-s99-phone-agents",
+        "mp-s100-sello-sign",
+        "mp-s101-sello-sealed",
+        "mp-s102-sello-enrol",
+        "mp-s103-sello-devices",
+        "mp-s104-phone-dispatch",
+        "mp-s105-phone-shelf",
+        "mp-s106-phone-ticket",
+        "mp-s107-mind-note",
+        "mp-s108-phone-mark",
+        "mp-s109-phone-away",
+        "mp-s110-phone-testflight",
+        "mp-s111-lock-screen",
+        "mp-s112-island",
+        "mp-s113-watch-glances",
+        "mp-s114-watch-act",
+        "mp-s115-f8-dispatch",
+        "mp-s116-f8-run",
+        "mp-s117-f8-ration",
+        "mp-s118-f8-gate",
+        "mp-s119-f8-send-back",
+        "mp-s120-f8-landed",
+        "mp-s121-f13-cold-start",
+        "mp-s122-f16-chapter"
+      ],
+      "rule": "These frames redraw Smart Health’s factory screens 17a to 17k and add 17l to 17s, 18p, 19a to 19d, 4e, 4f, and the flow steps F8-1 to F8-4, F13-2 and F16-2; each names its Smart Health id. The run shown, W01-T06, is the example of O3. Sello is a working name. Two runs at once (frame 89) and Away (frame 109, drawn under option B of D32, not yet ruled) are drawn as the target: today one attempt runs at a time."
     }
   ],
   "frames": [
     {
       "id": "mp-s0-rest",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s0-rest.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s0-rest.png",
       "sha256": "7b24efb929877d92b1175a0c106dfa3120d96f4af086856260b0443328d81b22",
       "bytes": 557389,
       "width": 1440,
@@ -367,7 +479,7 @@
     },
     {
       "id": "mp-s0-rest.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s0-rest.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s0-rest.p1.png",
       "sha256": "064929089fb19e8e0a1d16f7ec88e81b6e272d33802b11fc8f6d50e98885ae15",
       "bytes": 482586,
       "width": 1440,
@@ -377,7 +489,7 @@
     },
     {
       "id": "mp-s0-rest.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s0-rest.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s0-rest.p2.png",
       "sha256": "304d8b5c07bcd07f9de50c7173bd3d13a7f1f2b9b021a274a5bddfcfa4725b7b",
       "bytes": 74889,
       "width": 1440,
@@ -387,9 +499,9 @@
     },
     {
       "id": "mp-s1-drive",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s1-drive.png",
-      "sha256": "dae2b2ef5523f2150f81a798bde78185375f43bcb39030afedb5d2651af54b23",
-      "bytes": 608429,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s1-drive.png",
+      "sha256": "ddf15bc248d7db90b99936e48821a1ea7b47065c0a3dd8333780620dfb5dc1b6",
+      "bytes": 607923,
       "width": 1440,
       "height": 1060,
       "screen": "S1",
@@ -407,9 +519,9 @@
     },
     {
       "id": "mp-s1-drive.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s1-drive.p1.png",
-      "sha256": "3135b70ec301945bfcf76e8affb5f37e83e3f530c9ce42e8fd16a8d884b76efe",
-      "bytes": 575704,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s1-drive.p1.png",
+      "sha256": "763df4a6dd73dc521b622d498463e96cc7c958555330abee7897d74b82be0ee3",
+      "bytes": 575222,
       "width": 1440,
       "height": 977,
       "pieceOf": "mp-s1-drive",
@@ -417,7 +529,7 @@
     },
     {
       "id": "mp-s1-drive.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s1-drive.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s1-drive.p2.png",
       "sha256": "740a6af627a1e7650fdca93298e90b894f9929b83eac74e9552e9d01b3d0c632",
       "bytes": 32695,
       "width": 1440,
@@ -427,9 +539,9 @@
     },
     {
       "id": "mp-s2-owner-review",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s2-owner-review.png",
-      "sha256": "c5125e599056629b1e3708f68258825a8c8c9dac192156f98f3ff097c5ceadca",
-      "bytes": 599390,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s2-owner-review.png",
+      "sha256": "58c58eeeebadc6376a8fcbdeac39741ada3a3b60971b7cfa3ec71d6bb5ecee3b",
+      "bytes": 599753,
       "width": 1440,
       "height": 1060,
       "screen": "S2",
@@ -449,9 +561,9 @@
     },
     {
       "id": "mp-s2-owner-review.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s2-owner-review.p1.png",
-      "sha256": "47c8309787405b1835b1685f0f8f2117de5c3780d552bee31533d2c858319873",
-      "bytes": 566631,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s2-owner-review.p1.png",
+      "sha256": "6b01f9eb9de810aceeb1d6f1be0b0b570d531249568a65a3704805fa57f1f3a1",
+      "bytes": 567006,
       "width": 1440,
       "height": 977,
       "pieceOf": "mp-s2-owner-review",
@@ -459,7 +571,7 @@
     },
     {
       "id": "mp-s2-owner-review.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s2-owner-review.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s2-owner-review.p2.png",
       "sha256": "740a6af627a1e7650fdca93298e90b894f9929b83eac74e9552e9d01b3d0c632",
       "bytes": 32695,
       "width": 1440,
@@ -469,7 +581,7 @@
     },
     {
       "id": "mp-s3-blocked",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s3-blocked.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s3-blocked.png",
       "sha256": "0aed4295ff9ab9d5d4ae8cc2b83569d0b9eba26bd38b49d02c1f46fb12d8579a",
       "bytes": 658466,
       "width": 1440,
@@ -491,7 +603,7 @@
     },
     {
       "id": "mp-s3-blocked.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s3-blocked.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s3-blocked.p1.png",
       "sha256": "7cf16b26c003d01fd870b2c1bc28e58919708f847c10ac1296c4bc0b6e18b235",
       "bytes": 599172,
       "width": 1440,
@@ -501,7 +613,7 @@
     },
     {
       "id": "mp-s3-blocked.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s3-blocked.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s3-blocked.p2.png",
       "sha256": "b5df9367adebc0a7299c24f85ee94b876a2d642a3d4750548ee8709dfcc19876",
       "bytes": 59268,
       "width": 1440,
@@ -511,7 +623,7 @@
     },
     {
       "id": "mp-s4-runs",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s4-runs.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s4-runs.png",
       "sha256": "c062817278b490edf0ba7e956249ff4089e120dc9d09184906174fe7480bd333",
       "bytes": 655905,
       "width": 1440,
@@ -533,7 +645,7 @@
     },
     {
       "id": "mp-s4-runs.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s4-runs.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s4-runs.p1.png",
       "sha256": "7ad5cd57cc66844696c80e3783950dc6945b5fad5bad32c2d70d5f2a9d13719f",
       "bytes": 595838,
       "width": 1440,
@@ -543,7 +655,7 @@
     },
     {
       "id": "mp-s4-runs.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s4-runs.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s4-runs.p2.png",
       "sha256": "88d75f70b437567c9d5084a48836969372b94eccbf249eef69a3140ca297a2e2",
       "bytes": 60626,
       "width": 1440,
@@ -553,9 +665,9 @@
     },
     {
       "id": "mp-s5-checks",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s5-checks.png",
-      "sha256": "44735dd97a3e53f86e3fdb8d77ddb6243a83d61242579953360c9f6eefe7a97b",
-      "bytes": 826356,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s5-checks.png",
+      "sha256": "dc774cc824952ce9e2c09912c875a645b4db772fae99aef621558ddadadbd1d4",
+      "bytes": 825311,
       "width": 1440,
       "height": 1700,
       "screen": "S5",
@@ -575,7 +687,7 @@
     },
     {
       "id": "mp-s5-checks.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s5-checks.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s5-checks.p1.png",
       "sha256": "eee27fff80372dc346ae95eefea6617674a3222c52e07b87848e8948d9985e62",
       "bytes": 489932,
       "width": 1440,
@@ -585,9 +697,9 @@
     },
     {
       "id": "mp-s5-checks.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s5-checks.p2.png",
-      "sha256": "c7d4078b785071dda8e4367e273ea6f27504cb8c41e7bf567e9850ab269c85ec",
-      "bytes": 336091,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s5-checks.p2.png",
+      "sha256": "d388fec9c4ee07c2c98b186a25227803928edd4a7fb87102daaf4c04f5afda1c",
+      "bytes": 335138,
       "width": 1440,
       "height": 849,
       "pieceOf": "mp-s5-checks",
@@ -595,7 +707,7 @@
     },
     {
       "id": "mp-s5b-doctor-vm",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s5b-doctor-vm.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s5b-doctor-vm.png",
       "sha256": "1c0aefd4eaf847406c4bae977ae510273035687d9d151ce03337674240390453",
       "bytes": 557066,
       "width": 1440,
@@ -611,7 +723,7 @@
     },
     {
       "id": "mp-s6-routes",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s6-routes.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s6-routes.png",
       "sha256": "f3efe91bd8ce21af45c546345b5f9f1a294c8d50cdf82a108aaf119d629a292e",
       "bytes": 881764,
       "width": 1440,
@@ -634,7 +746,7 @@
     },
     {
       "id": "mp-s6-routes.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s6-routes.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s6-routes.p1.png",
       "sha256": "e29a8054d0ac283cb920a70978cd267fddc9fd4811d24c60d56e40d68aa3119d",
       "bytes": 521150,
       "width": 1440,
@@ -644,7 +756,7 @@
     },
     {
       "id": "mp-s6-routes.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s6-routes.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s6-routes.p2.png",
       "sha256": "2ec4202b268fea22444b498a08e0d87b9d5f1d1e7eb45df9244f80a38dbb2e8c",
       "bytes": 360675,
       "width": 1440,
@@ -654,7 +766,7 @@
     },
     {
       "id": "mp-s7-lease",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s7-lease.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s7-lease.png",
       "sha256": "3701f349d86a258ffa2deb7223a94d6eae67a25a04161800c2c9772bb5cb97bd",
       "bytes": 727623,
       "width": 1440,
@@ -674,7 +786,7 @@
     },
     {
       "id": "mp-s7-lease.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s7-lease.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s7-lease.p1.png",
       "sha256": "46c6ba770ed56974498b2723f2a579e5723a3bc8778411e6fd0ae326a692b4ba",
       "bytes": 621889,
       "width": 1440,
@@ -684,7 +796,7 @@
     },
     {
       "id": "mp-s7-lease.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s7-lease.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s7-lease.p2.png",
       "sha256": "514f2ae5265be7e6ca94e07e94cf4cfc809bbf215a62d444830e74899bbf034f",
       "bytes": 105049,
       "width": 1440,
@@ -694,7 +806,7 @@
     },
     {
       "id": "mp-s8-closure",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s8-closure.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s8-closure.png",
       "sha256": "7a03ecec4389f446462b7c705bd7e580682d42d6e54a80b134fd35f963819116",
       "bytes": 727622,
       "width": 1440,
@@ -714,7 +826,7 @@
     },
     {
       "id": "mp-s8-closure.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s8-closure.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s8-closure.p1.png",
       "sha256": "0771aee2f0d6ad63751686c109cea78aae61c8a7016ee95a28d0d60b3db69df0",
       "bytes": 585324,
       "width": 1440,
@@ -724,7 +836,7 @@
     },
     {
       "id": "mp-s8-closure.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s8-closure.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s8-closure.p2.png",
       "sha256": "118d86ea770ebe851ad0922c7b080bbda0addc9b2ba4b36eea8a90748ffa9227",
       "bytes": 142547,
       "width": 1440,
@@ -734,7 +846,7 @@
     },
     {
       "id": "mp-s9-session",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s9-session.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s9-session.png",
       "sha256": "b1b784f06f786c658a5a263887a9103b8206eaa90817b521435bab99079068a2",
       "bytes": 660644,
       "width": 1440,
@@ -754,7 +866,7 @@
     },
     {
       "id": "mp-s9-session.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s9-session.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s9-session.p1.png",
       "sha256": "05559f136c361102cb42f33622c49eef96dfd6311c541f67444ebf1636af44a7",
       "bytes": 615056,
       "width": 1440,
@@ -764,7 +876,7 @@
     },
     {
       "id": "mp-s9-session.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s9-session.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s9-session.p2.png",
       "sha256": "49b6e688136f822f45f47a243ebd815b61b01ea2ae4d1683abc0850adb3cda3b",
       "bytes": 46028,
       "width": 1440,
@@ -774,7 +886,7 @@
     },
     {
       "id": "mp-s10-validator",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s10-validator.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s10-validator.png",
       "sha256": "907b88040eb540ce740cf5211b16838f7780993d521cb4704057e6979c9d69c8",
       "bytes": 669270,
       "width": 1440,
@@ -794,7 +906,7 @@
     },
     {
       "id": "mp-s10-validator.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s10-validator.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s10-validator.p1.png",
       "sha256": "ffef2c3961a122c2932f9a05b079d4b3fdc12820b37995955298e017b017f191",
       "bytes": 584161,
       "width": 1440,
@@ -804,7 +916,7 @@
     },
     {
       "id": "mp-s10-validator.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s10-validator.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s10-validator.p2.png",
       "sha256": "d29f0d7622b5ce9898c434373d11f1aa923665f634bdb1f4708066756c422785",
       "bytes": 85213,
       "width": 1440,
@@ -814,7 +926,7 @@
     },
     {
       "id": "mp-s11-context",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s11-context.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s11-context.png",
       "sha256": "a088c0835614395587e29b5f613385929640f315efc074f77a557325c2450f7a",
       "bytes": 666304,
       "width": 1440,
@@ -834,7 +946,7 @@
     },
     {
       "id": "mp-s11-context.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s11-context.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s11-context.p1.png",
       "sha256": "ab358238ea4e49c19e2a4776f018d4b128aee7ea57d2fa9dd7b849b4fcbe875c",
       "bytes": 528849,
       "width": 1440,
@@ -844,7 +956,7 @@
     },
     {
       "id": "mp-s11-context.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s11-context.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s11-context.p2.png",
       "sha256": "7d4f492eed69731b16e5719204b11c4947299a7dd156d115fbadb1edf862a791",
       "bytes": 137403,
       "width": 1440,
@@ -854,7 +966,7 @@
     },
     {
       "id": "mp-s12-data-loop",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s12-data-loop.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s12-data-loop.png",
       "sha256": "15736d943adf03c0be1102a8085bb6b121adc4e7e12f120a7f6a3f08cd9970b3",
       "bytes": 692212,
       "width": 1440,
@@ -874,7 +986,7 @@
     },
     {
       "id": "mp-s12-data-loop.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s12-data-loop.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s12-data-loop.p1.png",
       "sha256": "2cbf2d4b794be6910e8fcd259e5710024769149f1b4bc3d952a0ea62e8dabf29",
       "bytes": 522738,
       "width": 1440,
@@ -884,7 +996,7 @@
     },
     {
       "id": "mp-s12-data-loop.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s12-data-loop.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s12-data-loop.p2.png",
       "sha256": "a11158561db485cca51e6b24f297221237911a91d15959ffb18aa85cae957d7b",
       "bytes": 169878,
       "width": 1440,
@@ -894,7 +1006,7 @@
     },
     {
       "id": "mp-s13-readiness",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s13-readiness.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s13-readiness.png",
       "sha256": "2e37d04b409c85711d0899de2b97e0ad8b751810fd8a1cfb5ba0dbe37fbc7584",
       "bytes": 696013,
       "width": 1440,
@@ -914,7 +1026,7 @@
     },
     {
       "id": "mp-s13-readiness.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s13-readiness.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s13-readiness.p1.png",
       "sha256": "678a45b98ba8246c2f4bf9eb919923769820ac77426cabf62b67a6b05b61e4c6",
       "bytes": 490698,
       "width": 1440,
@@ -924,7 +1036,7 @@
     },
     {
       "id": "mp-s13-readiness.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s13-readiness.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s13-readiness.p2.png",
       "sha256": "f89df80b9295a2451fb1436bd9c6eb8bd817da676797a0dfa38dab3762cb1342",
       "bytes": 205791,
       "width": 1440,
@@ -934,7 +1046,7 @@
     },
     {
       "id": "mp-s14-deploy",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s14-deploy.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s14-deploy.png",
       "sha256": "dbf85b3683b477d6faf5ad47ef92ab6fc52ce1cd188ac20f2d1269012142fdd4",
       "bytes": 585454,
       "width": 1440,
@@ -954,7 +1066,7 @@
     },
     {
       "id": "mp-s14-deploy.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s14-deploy.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s14-deploy.p1.png",
       "sha256": "1ce5ba91bfe8051c136f22570a3f52e999dec1b3430fd63485db4b59c705684d",
       "bytes": 540076,
       "width": 1440,
@@ -964,7 +1076,7 @@
     },
     {
       "id": "mp-s14-deploy.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s14-deploy.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s14-deploy.p2.png",
       "sha256": "e9165373689af898bde197eb2947156d049069b4a43ebf5ab43d96a1f8302930",
       "bytes": 45151,
       "width": 1440,
@@ -974,7 +1086,7 @@
     },
     {
       "id": "mp-s15-signals",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s15-signals.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s15-signals.png",
       "sha256": "1681eb0644c93524a2c3b7a61e1adc26be82ccecc9baf2aa3e3dfb60725d6d3f",
       "bytes": 579826,
       "width": 1440,
@@ -990,7 +1102,7 @@
     },
     {
       "id": "mp-s16a-orb",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s16a-orb.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s16a-orb.png",
       "sha256": "2b3e1b5263c2dd09a4f70dd4bb8fc0d5e5706f74d50df0f2e7848fe2e0d9ae61",
       "bytes": 517829,
       "width": 1440,
@@ -1006,9 +1118,9 @@
     },
     {
       "id": "mp-s16b-phone",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s16b-phone.png",
-      "sha256": "77e1f5ce401766abbd6042172e1ec21ba4b0b136c7cc895c379577981c8e6c78",
-      "bytes": 162772,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s16b-phone.png",
+      "sha256": "f7e5e56943c120d5a074acb1faecc0b69acfbdeb86576d064086336b6a698e1c",
+      "bytes": 164184,
       "width": 430,
       "height": 884,
       "screen": "S16b",
@@ -1022,7 +1134,7 @@
     },
     {
       "id": "mp-s17-strip",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17-strip.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17-strip.png",
       "sha256": "c51f31f21f88af614d1c800887c6fd5558ab2c869f09ec5a36f36a22af9a487b",
       "bytes": 516281,
       "width": 1440,
@@ -1038,7 +1150,7 @@
     },
     {
       "id": "mp-s17a-summon-dock",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17a-summon-dock.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17a-summon-dock.png",
       "sha256": "21b9b7ea871c2e7bd1553ab776d14bf52b8e79d690995cb26c8e2a13739e7995",
       "bytes": 632005,
       "width": 1440,
@@ -1058,7 +1170,7 @@
     },
     {
       "id": "mp-s17a-summon-dock.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17a-summon-dock.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17a-summon-dock.p1.png",
       "sha256": "bba438d10efe91cc0ee6b5f7d551c590ec68dd3f1384ddbc908af84a0b6b2e58",
       "bytes": 577586,
       "width": 1440,
@@ -1068,7 +1180,7 @@
     },
     {
       "id": "mp-s17a-summon-dock.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17a-summon-dock.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17a-summon-dock.p2.png",
       "sha256": "5953cadcf2fb65b23cfb16da85622b47cb16ce7fac1bd974faafcc0cf73b64eb",
       "bytes": 54198,
       "width": 1440,
@@ -1078,7 +1190,7 @@
     },
     {
       "id": "mp-s17b-reshape",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17b-reshape.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17b-reshape.png",
       "sha256": "942b505ebac6cb105807b8e15310edb861e04f13f982408ac0aebfaf7196fa8c",
       "bytes": 669680,
       "width": 1440,
@@ -1098,7 +1210,7 @@
     },
     {
       "id": "mp-s17b-reshape.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17b-reshape.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17b-reshape.p1.png",
       "sha256": "930ba452ae8071416f7d967f79dea16890618a3f8ed8a4bff0e809ef950974e8",
       "bytes": 577950,
       "width": 1440,
@@ -1108,7 +1220,7 @@
     },
     {
       "id": "mp-s17b-reshape.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s17b-reshape.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s17b-reshape.p2.png",
       "sha256": "7c6d06d78d89bd7d82934e057cfb05acf3180139979e881e4ee04806a890732b",
       "bytes": 91800,
       "width": 1440,
@@ -1118,9 +1230,9 @@
     },
     {
       "id": "mp-s18-owner-press",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s18-owner-press.png",
-      "sha256": "2450ba3ba42468232edfb40fd9849b6e4c06be51feaeb4f98809afb4e77cac00",
-      "bytes": 876173,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s18-owner-press.png",
+      "sha256": "0d1b96c671b376b0ffdf35bd6ed52cc7e378ec0f0cd499a8a6ee6a0f4b6b235c",
+      "bytes": 883381,
       "width": 1440,
       "height": 1840,
       "screen": "S18",
@@ -1138,9 +1250,9 @@
     },
     {
       "id": "mp-s18-owner-press.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s18-owner-press.p1.png",
-      "sha256": "766babc10a399d0c420c2f9c90157ce25030c50244e9e869623b1bc2bdc17623",
-      "bytes": 568030,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s18-owner-press.p1.png",
+      "sha256": "cede1ffdb2a621b0c21ea15677fd5a43eca3aa79b6730f512ece5a2680cd1488",
+      "bytes": 572950,
       "width": 1440,
       "height": 1000,
       "pieceOf": "mp-s18-owner-press",
@@ -1148,9 +1260,9 @@
     },
     {
       "id": "mp-s18-owner-press.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s18-owner-press.p2.png",
-      "sha256": "35a5a2ab0ef508d49e7b865ab322cb1e0e3657eb4e745ed16b3dc840d4bdef70",
-      "bytes": 307460,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s18-owner-press.p2.png",
+      "sha256": "bea7e8bed13cd7aeef63ec52a8db8d022b7f7e8dfea5820c75044e95957e0ea2",
+      "bytes": 310433,
       "width": 1440,
       "height": 840,
       "pieceOf": "mp-s18-owner-press",
@@ -1158,7 +1270,7 @@
     },
     {
       "id": "mp-s19-workspace-empty",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s19-workspace-empty.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s19-workspace-empty.png",
       "sha256": "e442d798262fa79af1806e42fae08a6ac901a08e05d1de2a469d5eed95a914a0",
       "bytes": 511311,
       "width": 1440,
@@ -1174,7 +1286,7 @@
     },
     {
       "id": "mp-s20-tecla-sketch",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s20-tecla-sketch.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s20-tecla-sketch.png",
       "sha256": "f5858244d255c09351e7e9bb1a71eae4e3d5d03e022468c42fba71da7fc6fdd8",
       "bytes": 727879,
       "width": 1440,
@@ -1194,7 +1306,7 @@
     },
     {
       "id": "mp-s20-tecla-sketch.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s20-tecla-sketch.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s20-tecla-sketch.p1.png",
       "sha256": "38fbfa13632a3a567322c1df7745ba0e46e2afaee103227aedae9180bef788f2",
       "bytes": 552069,
       "width": 1440,
@@ -1204,7 +1316,7 @@
     },
     {
       "id": "mp-s20-tecla-sketch.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s20-tecla-sketch.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s20-tecla-sketch.p2.png",
       "sha256": "3cc849e58905b043a1c22d16ebcd1b8c6334f9e4077e916d7ef5b825cb917b05",
       "bytes": 175976,
       "width": 1440,
@@ -1214,7 +1326,7 @@
     },
     {
       "id": "mp-s21-workspace",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s21-workspace.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s21-workspace.png",
       "sha256": "b68503e826f620a2a85116c9ce05ae72f04ca9c1530e9e75c5c9c1d67e64bd1b",
       "bytes": 763689,
       "width": 1440,
@@ -1234,7 +1346,7 @@
     },
     {
       "id": "mp-s21-workspace.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s21-workspace.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s21-workspace.p1.png",
       "sha256": "79cc00a3e16accbcdf7c9440c317b84bb44d1d2bd73583e081e145efa49c637a",
       "bytes": 620542,
       "width": 1440,
@@ -1244,7 +1356,7 @@
     },
     {
       "id": "mp-s21-workspace.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s21-workspace.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s21-workspace.p2.png",
       "sha256": "8ba2f7aa3c8e4b1a262213ae2e9b87387b3fef8d1f87dbbd23798bbdcf00472e",
       "bytes": 143440,
       "width": 1440,
@@ -1254,7 +1366,7 @@
     },
     {
       "id": "mp-s22-tecla-change",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s22-tecla-change.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s22-tecla-change.png",
       "sha256": "dc5322de5324ab1a872d9dc4dde09de5ec2c684051e5364bf3fae800bf3ec78c",
       "bytes": 661953,
       "width": 1440,
@@ -1274,7 +1386,7 @@
     },
     {
       "id": "mp-s22-tecla-change.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s22-tecla-change.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s22-tecla-change.p1.png",
       "sha256": "58fdcc0a1e7841cf6aa8cc62fe66b014b9ba48dcfa5a2fbb1c430e9e7eef3e69",
       "bytes": 443495,
       "width": 1440,
@@ -1284,7 +1396,7 @@
     },
     {
       "id": "mp-s22-tecla-change.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s22-tecla-change.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s22-tecla-change.p2.png",
       "sha256": "e0122c80568f2c178f9db5ae03e40a6cefe9665141dfcfe668fa8384e36ecb6f",
       "bytes": 218404,
       "width": 1440,
@@ -1294,7 +1406,7 @@
     },
     {
       "id": "mp-s23-tecla-program",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s23-tecla-program.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s23-tecla-program.png",
       "sha256": "ff43eec36350d754568584f8417f299f1916ccbc102111ec0267d901dc529102",
       "bytes": 677408,
       "width": 1440,
@@ -1314,7 +1426,7 @@
     },
     {
       "id": "mp-s23-tecla-program.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s23-tecla-program.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s23-tecla-program.p1.png",
       "sha256": "7e5d9f4aa99a440f1144a0980816f426ee46678fee240709b14d7f0cce645ce1",
       "bytes": 450275,
       "width": 1440,
@@ -1324,7 +1436,7 @@
     },
     {
       "id": "mp-s23-tecla-program.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s23-tecla-program.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s23-tecla-program.p2.png",
       "sha256": "387c752648b96952f965d5adfc3669ecd14fd27f102ed8d34114635401c44acc",
       "bytes": 226994,
       "width": 1440,
@@ -1334,7 +1446,7 @@
     },
     {
       "id": "mp-s24-tecla-tune",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s24-tecla-tune.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s24-tecla-tune.png",
       "sha256": "0d97c291861d72d806efacd9b77d2af8df9aeca361514917347b155a1580ed76",
       "bytes": 741713,
       "width": 1440,
@@ -1354,7 +1466,7 @@
     },
     {
       "id": "mp-s24-tecla-tune.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s24-tecla-tune.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s24-tecla-tune.p1.png",
       "sha256": "fb84e12ed868762f5369924705f812aad8cb88b9a9be908d17aa06138192aef9",
       "bytes": 562138,
       "width": 1440,
@@ -1364,7 +1476,7 @@
     },
     {
       "id": "mp-s24-tecla-tune.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s24-tecla-tune.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s24-tecla-tune.p2.png",
       "sha256": "959894d132413a0dce35579ee7546e212f97911a9343001f37e7ecb0945170c5",
       "bytes": 180255,
       "width": 1440,
@@ -1374,7 +1486,7 @@
     },
     {
       "id": "mp-s25-tecla-reuse",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s25-tecla-reuse.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s25-tecla-reuse.png",
       "sha256": "6ad62d30d7b58a56f21c39c0a1df88a8d3819d5186071fc448941c13c0872c7f",
       "bytes": 560030,
       "width": 1440,
@@ -1390,7 +1502,7 @@
     },
     {
       "id": "mp-s26-settings-glance",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s26-settings-glance.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s26-settings-glance.png",
       "sha256": "ed644bd8fd56c2aec6c45495a94fb80019e42431c094468abf6babaa38dd467d",
       "bytes": 848939,
       "width": 1440,
@@ -1410,7 +1522,7 @@
     },
     {
       "id": "mp-s26-settings-glance.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s26-settings-glance.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s26-settings-glance.p1.png",
       "sha256": "029f5dc6ff066fb91b6c012ed0d854bce0f1282011a4804dca6854fd561dd53f",
       "bytes": 452639,
       "width": 1440,
@@ -1420,7 +1532,7 @@
     },
     {
       "id": "mp-s26-settings-glance.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s26-settings-glance.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s26-settings-glance.p2.png",
       "sha256": "b396e8c81a77841b60f33a942818888cc4c4867c82500a06fbd619f86bac805a",
       "bytes": 395443,
       "width": 1440,
@@ -1430,7 +1542,7 @@
     },
     {
       "id": "mp-s27-settings-look",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s27-settings-look.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s27-settings-look.png",
       "sha256": "d3c4bd2c0bd29651570cd9ccaf30664f4d493662a14325bb6da6b827c26e3f9b",
       "bytes": 773908,
       "width": 1440,
@@ -1450,7 +1562,7 @@
     },
     {
       "id": "mp-s27-settings-look.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s27-settings-look.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s27-settings-look.p1.png",
       "sha256": "e41559485e17c42819006b80383a94f5fa2df56712da0606026cb9244fd3ee10",
       "bytes": 587328,
       "width": 1440,
@@ -1460,7 +1572,7 @@
     },
     {
       "id": "mp-s27-settings-look.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s27-settings-look.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s27-settings-look.p2.png",
       "sha256": "6f4ddabad13c1cdf6ce37761b53e41240b6d594b51aa0464baccdbaeb2866ccf",
       "bytes": 187514,
       "width": 1440,
@@ -1470,7 +1582,7 @@
     },
     {
       "id": "mp-s28-settings-bars",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s28-settings-bars.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s28-settings-bars.png",
       "sha256": "cabd73306b3fe6c55f22d4379e1027106f0ca61ecaf7c6cc7d4f52ff092129a2",
       "bytes": 745956,
       "width": 1440,
@@ -1490,7 +1602,7 @@
     },
     {
       "id": "mp-s28-settings-bars.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s28-settings-bars.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s28-settings-bars.p1.png",
       "sha256": "4af5ade523dcde6fb144a9a7f3c82a7dedeef41f509178d40bb0f9a46fc5e576",
       "bytes": 617319,
       "width": 1440,
@@ -1500,7 +1612,7 @@
     },
     {
       "id": "mp-s28-settings-bars.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s28-settings-bars.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s28-settings-bars.p2.png",
       "sha256": "eac7b5c052f6331df8ff3ee101265e15f3d4b27b3570ca694f9ea9b35ef5fa0e",
       "bytes": 128601,
       "width": 1440,
@@ -1510,7 +1622,7 @@
     },
     {
       "id": "mp-s29-settings-keys",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s29-settings-keys.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s29-settings-keys.png",
       "sha256": "46269b4b97efc7d6cc73a20c4113d186debb02e8d1a06a00cf1146d8e41d10a2",
       "bytes": 762046,
       "width": 1440,
@@ -1530,7 +1642,7 @@
     },
     {
       "id": "mp-s29-settings-keys.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s29-settings-keys.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s29-settings-keys.p1.png",
       "sha256": "18d6109a9399683eab303454b5dd7aaf4410ba599a1b3db5b51d0daa2ff2fe8b",
       "bytes": 497825,
       "width": 1440,
@@ -1540,7 +1652,7 @@
     },
     {
       "id": "mp-s29-settings-keys.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s29-settings-keys.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s29-settings-keys.p2.png",
       "sha256": "8e30d1c02a2d29b4433e751bf480398caa4511fa472c7a5dbe94247983c5db57",
       "bytes": 264804,
       "width": 1440,
@@ -1550,7 +1662,7 @@
     },
     {
       "id": "mp-s30-settings-routines",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s30-settings-routines.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s30-settings-routines.png",
       "sha256": "0f864ec03ae692adbbed068d544be45206407e032d7d0bcdfc63a208107c0255",
       "bytes": 928979,
       "width": 1440,
@@ -1571,7 +1683,7 @@
     },
     {
       "id": "mp-s30-settings-routines.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s30-settings-routines.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s30-settings-routines.p1.png",
       "sha256": "ecb9ee3f276e3a19b7bbe9fa3e3ea036cbb26079725ee7d947b1e36705346910",
       "bytes": 563166,
       "width": 1440,
@@ -1581,7 +1693,7 @@
     },
     {
       "id": "mp-s30-settings-routines.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s30-settings-routines.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s30-settings-routines.p2.png",
       "sha256": "31147a3981a0238916bfd907313a554825aa85a2bf7b4a078993860130a5d3ac",
       "bytes": 365732,
       "width": 1440,
@@ -1591,7 +1703,7 @@
     },
     {
       "id": "mp-s31-settings-routes",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s31-settings-routes.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s31-settings-routes.png",
       "sha256": "5a73d206f8f77a977d27b10122c8e55894be27b3ff82b5007494d16a6197caaf",
       "bytes": 864146,
       "width": 1440,
@@ -1612,7 +1724,7 @@
     },
     {
       "id": "mp-s31-settings-routes.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s31-settings-routes.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s31-settings-routes.p1.png",
       "sha256": "3137ea7edc69aac6c4f1cc70a3d5fc361f4fb3884118a598e5c86f739b7158d6",
       "bytes": 583815,
       "width": 1440,
@@ -1622,7 +1734,7 @@
     },
     {
       "id": "mp-s31-settings-routes.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s31-settings-routes.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s31-settings-routes.p2.png",
       "sha256": "e9b4a6276a4e0eecba4e8547ad35f9acb66b56ce467b2961465f636f424aaf5a",
       "bytes": 281341,
       "width": 1440,
@@ -1632,7 +1744,7 @@
     },
     {
       "id": "mp-s32-settings-prompt",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s32-settings-prompt.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s32-settings-prompt.png",
       "sha256": "ae4553a5480d406f5136660be9eb8774d9e806149fbe71d5f450846894bb8bca",
       "bytes": 800424,
       "width": 1440,
@@ -1652,7 +1764,7 @@
     },
     {
       "id": "mp-s32-settings-prompt.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s32-settings-prompt.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s32-settings-prompt.p1.png",
       "sha256": "cad592af8a21980297bc02715e3098cc17054253cba65879a3deb08d05d207f1",
       "bytes": 610984,
       "width": 1440,
@@ -1662,7 +1774,7 @@
     },
     {
       "id": "mp-s32-settings-prompt.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s32-settings-prompt.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s32-settings-prompt.p2.png",
       "sha256": "080af7a1cb319afb6f7d7ed698c05a6631523979ab1837499401d9875efd2826",
       "bytes": 189439,
       "width": 1440,
@@ -1672,7 +1784,7 @@
     },
     {
       "id": "mp-s33-settings-steps",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s33-settings-steps.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s33-settings-steps.png",
       "sha256": "05e55fd4dad8cc39909308e08e556d927a0c049bfa4930bbf2fcfcc3754a8079",
       "bytes": 747447,
       "width": 1440,
@@ -1692,7 +1804,7 @@
     },
     {
       "id": "mp-s33-settings-steps.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s33-settings-steps.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s33-settings-steps.p1.png",
       "sha256": "c9005ce79b42bf283e9f08661a2b1099f6b4501871ca90ae34a361635e7c3ff1",
       "bytes": 619067,
       "width": 1440,
@@ -1702,7 +1814,7 @@
     },
     {
       "id": "mp-s33-settings-steps.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s33-settings-steps.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s33-settings-steps.p2.png",
       "sha256": "eac7b5c052f6331df8ff3ee101265e15f3d4b27b3570ca694f9ea9b35ef5fa0e",
       "bytes": 128601,
       "width": 1440,
@@ -1712,7 +1824,7 @@
     },
     {
       "id": "mp-s34-settings-steps-detail",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s34-settings-steps-detail.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s34-settings-steps-detail.png",
       "sha256": "6db041d6e660ed08240efcf23e35b92e88fdeeb0a3dd3cecbc979d133eb742a1",
       "bytes": 705199,
       "width": 1440,
@@ -1732,7 +1844,7 @@
     },
     {
       "id": "mp-s34-settings-steps-detail.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s34-settings-steps-detail.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s34-settings-steps-detail.p1.png",
       "sha256": "54ea21bfea9347203843db4d988669b634b3b95c5a0e3e241d8be4808560b185",
       "bytes": 554926,
       "width": 1440,
@@ -1742,7 +1854,7 @@
     },
     {
       "id": "mp-s34-settings-steps-detail.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s34-settings-steps-detail.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s34-settings-steps-detail.p2.png",
       "sha256": "5ded4cee89d771de2d89e633e19035b968a6a895635275e53fae2b1cf8cac3b0",
       "bytes": 150495,
       "width": 1440,
@@ -1752,7 +1864,7 @@
     },
     {
       "id": "mp-s35-settings-harness",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s35-settings-harness.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s35-settings-harness.png",
       "sha256": "38fdde0d12ef440325a8659e2b4fe49443a95362860197d50400d9cc85d4c7e9",
       "bytes": 726752,
       "width": 1440,
@@ -1772,7 +1884,7 @@
     },
     {
       "id": "mp-s35-settings-harness.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s35-settings-harness.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s35-settings-harness.p1.png",
       "sha256": "bf770dd87f3c98b3ce8e90483333ef1c32da383ae9985696e8136245e87df7c8",
       "bytes": 565617,
       "width": 1440,
@@ -1782,7 +1894,7 @@
     },
     {
       "id": "mp-s35-settings-harness.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s35-settings-harness.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s35-settings-harness.p2.png",
       "sha256": "ea8611da51250faafeb41a9887fd0016e2d50a97a7fd1e89cbdd71e3bb1704f4",
       "bytes": 160031,
       "width": 1440,
@@ -1792,7 +1904,7 @@
     },
     {
       "id": "mp-s36-map",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s36-map.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s36-map.png",
       "sha256": "f5b89b0105629517a2054582b59cfb3c9b8c12e23534f6f991a8f0c98b30705a",
       "bytes": 779032,
       "width": 1440,
@@ -1812,7 +1924,7 @@
     },
     {
       "id": "mp-s36-map.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s36-map.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s36-map.p1.png",
       "sha256": "73e3993d8be80638d4ecc272bea802a6fd62ee3bf45c5ec66398d879a3239169",
       "bytes": 625183,
       "width": 1440,
@@ -1822,7 +1934,7 @@
     },
     {
       "id": "mp-s36-map.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s36-map.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s36-map.p2.png",
       "sha256": "623fea52ccea4c5032ba1a4cda916d6ac31bfb79fa180980ab2113006c584c69",
       "bytes": 153740,
       "width": 1440,
@@ -1832,7 +1944,7 @@
     },
     {
       "id": "mp-s37-map-cited",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s37-map-cited.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s37-map-cited.png",
       "sha256": "e9dd62d21b2947c35d2799e592d0f18258b62d1226edc4a207d29ffad96705d6",
       "bytes": 645987,
       "width": 1440,
@@ -1853,7 +1965,7 @@
     },
     {
       "id": "mp-s37-map-cited.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s37-map-cited.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s37-map-cited.p1.png",
       "sha256": "abc24a564c82d133597a2a23b165692f825a34bbd493cf63b2779ce5dedaf648",
       "bytes": 622776,
       "width": 1440,
@@ -1863,7 +1975,7 @@
     },
     {
       "id": "mp-s37-map-cited.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s37-map-cited.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s37-map-cited.p2.png",
       "sha256": "493768158a4ffaae5b5667e552efdce5cfeba6c71b2cd0f3c96c66ed1d900b9e",
       "bytes": 23367,
       "width": 1440,
@@ -1873,7 +1985,7 @@
     },
     {
       "id": "mp-s38-tecla-report",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s38-tecla-report.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s38-tecla-report.png",
       "sha256": "5482083bf315a2b8aac6c91cf266306c4d16afb3d9e1330c6c25a6d3e2e574ec",
       "bytes": 838805,
       "width": 1440,
@@ -1893,7 +2005,7 @@
     },
     {
       "id": "mp-s38-tecla-report.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s38-tecla-report.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s38-tecla-report.p1.png",
       "sha256": "a25e8a27d543ade4f00fdeafbb2d1917ebd9bf791854044d54bba0f27c5fa493",
       "bytes": 553498,
       "width": 1440,
@@ -1903,7 +2015,7 @@
     },
     {
       "id": "mp-s38-tecla-report.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s38-tecla-report.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s38-tecla-report.p2.png",
       "sha256": "bd50b8a42ac26557c12fc9d68ca07c3b863d6998bf1a2d2aa716c5219186b012",
       "bytes": 285671,
       "width": 1440,
@@ -1913,7 +2025,7 @@
     },
     {
       "id": "mp-s39-settings-sources",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s39-settings-sources.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s39-settings-sources.png",
       "sha256": "046ab389f87ade1486a32300aded8fad471ae63915e5860207e5e333fcaef400",
       "bytes": 959346,
       "width": 1440,
@@ -1933,7 +2045,7 @@
     },
     {
       "id": "mp-s39-settings-sources.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s39-settings-sources.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s39-settings-sources.p1.png",
       "sha256": "cec5b04f00cf83cb8c6152513ee8adebc1b33994b2f627962121e8a019a813b0",
       "bytes": 607013,
       "width": 1440,
@@ -1943,7 +2055,7 @@
     },
     {
       "id": "mp-s39-settings-sources.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s39-settings-sources.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s39-settings-sources.p2.png",
       "sha256": "8edaebbc122a849dba19ec813c061bfcdcf63ea291ccfa21d7302d1d0059949f",
       "bytes": 352256,
       "width": 1440,
@@ -1953,7 +2065,7 @@
     },
     {
       "id": "mp-s40-settings-config",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s40-settings-config.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s40-settings-config.png",
       "sha256": "2cfab5a06495993fc585a7e457dac9a3a102e3b2d90bffa311ba74ae96e3775c",
       "bytes": 817259,
       "width": 1440,
@@ -1973,7 +2085,7 @@
     },
     {
       "id": "mp-s40-settings-config.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s40-settings-config.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s40-settings-config.p1.png",
       "sha256": "2c38865d9541da8b3ca19e8268337be33690f84525eb72c1a49174b5590494ed",
       "bytes": 582819,
       "width": 1440,
@@ -1983,7 +2095,7 @@
     },
     {
       "id": "mp-s40-settings-config.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s40-settings-config.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s40-settings-config.p2.png",
       "sha256": "844d04ff44676af6c112e80c0d1bc9d7e841b9c5884f4588a78df6eebc42aff8",
       "bytes": 235084,
       "width": 1440,
@@ -1993,7 +2105,7 @@
     },
     {
       "id": "mp-s41-rooms",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s41-rooms.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s41-rooms.png",
       "sha256": "208833453864dc7e0f6549f7ed7c9e3601b446b3ca26b351e0faecdd55fe9b7e",
       "bytes": 817820,
       "width": 1440,
@@ -2014,7 +2126,7 @@
     },
     {
       "id": "mp-s41-rooms.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s41-rooms.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s41-rooms.p1.png",
       "sha256": "8faaa13f0eea742d322604b33c05c973785f811c9224b35ac2c3757e834feb0d",
       "bytes": 386921,
       "width": 1440,
@@ -2024,7 +2136,7 @@
     },
     {
       "id": "mp-s41-rooms.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s41-rooms.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s41-rooms.p2.png",
       "sha256": "ffa31d746ac366d2a97ad16ec8c9d34dfa6d152e346eaded867cc6a7cacb5064",
       "bytes": 385185,
       "width": 1440,
@@ -2034,7 +2146,7 @@
     },
     {
       "id": "mp-s41-rooms.p3",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s41-rooms.p3.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s41-rooms.p3.png",
       "sha256": "4f6f48b6a654d15f48f76e85b747268fad4f362e0d50a88a5cf18ed26847a555",
       "bytes": 46563,
       "width": 1440,
@@ -2044,7 +2156,7 @@
     },
     {
       "id": "mp-s42-room1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s42-room1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s42-room1.png",
       "sha256": "f43f943088ed495604978801785e32bd5bfdb69a285d227cc917402de441d5bf",
       "bytes": 625210,
       "width": 1440,
@@ -2064,7 +2176,7 @@
     },
     {
       "id": "mp-s42-room1.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s42-room1.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s42-room1.p1.png",
       "sha256": "890fd00439b1e0bc134e8108ab9d2e95256852736b65823e0849427b4fdc36c2",
       "bytes": 556750,
       "width": 1440,
@@ -2074,7 +2186,7 @@
     },
     {
       "id": "mp-s42-room1.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s42-room1.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s42-room1.p2.png",
       "sha256": "be735791392127274c4050c7db7ef852dd734da5c757cb6935ec84b41ec7556b",
       "bytes": 67590,
       "width": 1440,
@@ -2084,7 +2196,7 @@
     },
     {
       "id": "mp-s43-vault",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s43-vault.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s43-vault.png",
       "sha256": "09a8c300517a9a97e2e8caafab5e0a312b464e9e36c66addcba3562c2cb393ce",
       "bytes": 876052,
       "width": 1440,
@@ -2104,7 +2216,7 @@
     },
     {
       "id": "mp-s43-vault.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s43-vault.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s43-vault.p1.png",
       "sha256": "91b9aaed1aa23a72b99a25e455d9d2ddf1063f3b1cb04f32546998996732665c",
       "bytes": 617329,
       "width": 1440,
@@ -2114,7 +2226,7 @@
     },
     {
       "id": "mp-s43-vault.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s43-vault.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s43-vault.p2.png",
       "sha256": "bc7e5a93cec13d1a80a9941f2dee214c377c506f854d637cbba6538f8b9d5cdd",
       "bytes": 258931,
       "width": 1440,
@@ -2124,7 +2236,7 @@
     },
     {
       "id": "mp-s44-plan-view",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s44-plan-view.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s44-plan-view.png",
       "sha256": "12ee0d268896d409dedf9dc6d785017fcfb508b33653f6054d7dba12b998cbac",
       "bytes": 797383,
       "width": 1440,
@@ -2144,7 +2256,7 @@
     },
     {
       "id": "mp-s44-plan-view.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s44-plan-view.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s44-plan-view.p1.png",
       "sha256": "64c2fabc9d1eb0c32a85ce33cb2c6f2a375919d398480f9c10123a98dab989a3",
       "bytes": 650314,
       "width": 1440,
@@ -2154,7 +2266,7 @@
     },
     {
       "id": "mp-s44-plan-view.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s44-plan-view.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s44-plan-view.p2.png",
       "sha256": "f4247cef153df8be3b4b19b4ee41107b54fd8e65fa547fd3d29c3e6a1493ad5b",
       "bytes": 146888,
       "width": 1440,
@@ -2164,7 +2276,7 @@
     },
     {
       "id": "mp-s45-journal",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s45-journal.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s45-journal.png",
       "sha256": "ccdaf0903f96371e954d9a01f3e862cc11a3e41287cda8c76229e103ade67746",
       "bytes": 851745,
       "width": 1440,
@@ -2185,7 +2297,7 @@
     },
     {
       "id": "mp-s45-journal.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s45-journal.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s45-journal.p1.png",
       "sha256": "fe19d86d1f789ed470612186c2efc38e333a1f5a2e565834e09481fd54ab5f92",
       "bytes": 608886,
       "width": 1440,
@@ -2195,7 +2307,7 @@
     },
     {
       "id": "mp-s45-journal.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s45-journal.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s45-journal.p2.png",
       "sha256": "d7fbc9bbf5d8a7eec40942a18050177bad2e4b144ac9b2ab69ad5e1d7ec8d5f1",
       "bytes": 242956,
       "width": 1440,
@@ -2205,7 +2317,7 @@
     },
     {
       "id": "mp-s46-run-evidence",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s46-run-evidence.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s46-run-evidence.png",
       "sha256": "63ed8a1fba41015aa824424f19eed4a09cc3e36349dde12067cbce2829c1376f",
       "bytes": 681733,
       "width": 1440,
@@ -2225,7 +2337,7 @@
     },
     {
       "id": "mp-s46-run-evidence.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s46-run-evidence.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s46-run-evidence.p1.png",
       "sha256": "d3a9393a6a2184d39970056cd44b542a0c6880c86d9fb7bf58bec6e15952dbc3",
       "bytes": 465116,
       "width": 1440,
@@ -2235,7 +2347,7 @@
     },
     {
       "id": "mp-s46-run-evidence.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s46-run-evidence.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s46-run-evidence.p2.png",
       "sha256": "40444c0fdbd554bc4b4ccb3d1cb2639bf70be4ce828d9fd6dcde52eea2351f0b",
       "bytes": 216111,
       "width": 1440,
@@ -2245,7 +2357,7 @@
     },
     {
       "id": "mp-s46b-selected-phase",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s46b-selected-phase.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s46b-selected-phase.png",
       "sha256": "50d79470cc00cc82bc836e51fd66fa655572a65b54d1af039d66b406958f9a19",
       "bytes": 596867,
       "width": 1440,
@@ -2265,7 +2377,7 @@
     },
     {
       "id": "mp-s46b-selected-phase.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s46b-selected-phase.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s46b-selected-phase.p1.png",
       "sha256": "03fd62cf94c4a0deda7174bf0739c6bad4b3d24bcbdcfb12aa63ba65dd08276c",
       "bytes": 480787,
       "width": 1440,
@@ -2275,7 +2387,7 @@
     },
     {
       "id": "mp-s46b-selected-phase.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s46b-selected-phase.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s46b-selected-phase.p2.png",
       "sha256": "ce9fbbd6a28c350919e1cdbfe9c02f5fb5a424959cc2e21178490c5f2e0e70e6",
       "bytes": 116727,
       "width": 1440,
@@ -2285,7 +2397,7 @@
     },
     {
       "id": "mp-s47-events",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47-events.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47-events.png",
       "sha256": "7776af567afdfd848efdc710d3fcbc989d47ecad91a9770be5e6a1f8f6cbcea1",
       "bytes": 642436,
       "width": 1440,
@@ -2305,7 +2417,7 @@
     },
     {
       "id": "mp-s47-events.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47-events.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47-events.p1.png",
       "sha256": "2aba6ac9827da11e5fa953314331cf6a6e1f026e893302c1406d77c659b2aabf",
       "bytes": 446935,
       "width": 1440,
@@ -2315,7 +2427,7 @@
     },
     {
       "id": "mp-s47-events.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47-events.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47-events.p2.png",
       "sha256": "bfc5e0d512af9d7bda262ef5c0afd1ff56c9149a83bce104580d653dead58e81",
       "bytes": 196506,
       "width": 1440,
@@ -2325,7 +2437,7 @@
     },
     {
       "id": "mp-s47b-turns",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47b-turns.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47b-turns.png",
       "sha256": "1ae02d45a591c45e5d29f5cd7df464744fc951179f012f9fc55ddd7803eb8aa5",
       "bytes": 858528,
       "width": 1440,
@@ -2346,7 +2458,7 @@
     },
     {
       "id": "mp-s47b-turns.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47b-turns.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47b-turns.p1.png",
       "sha256": "357a424b1acdaeb29e347405ba75f929b023a0c5f56d9f8fea5f18391aeed403",
       "bytes": 409889,
       "width": 1440,
@@ -2356,7 +2468,7 @@
     },
     {
       "id": "mp-s47b-turns.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47b-turns.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47b-turns.p2.png",
       "sha256": "8ce95dfbcce180e6844fd91c60b01593f74b9ab91e3f4a3779c5c1b32ef60995",
       "bytes": 408241,
       "width": 1440,
@@ -2366,7 +2478,7 @@
     },
     {
       "id": "mp-s47b-turns.p3",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s47b-turns.p3.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s47b-turns.p3.png",
       "sha256": "7c9046422a620ebaa7448e12e5220b9943e1a4dfb5f7941e93a289ec1a434723",
       "bytes": 40509,
       "width": 1440,
@@ -2376,7 +2488,7 @@
     },
     {
       "id": "mp-s48-event-raw",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s48-event-raw.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s48-event-raw.png",
       "sha256": "45b616b9633aa61d9dd26de06e18c0a8d2c024b1c16715d9b4f629a9f7ec2e66",
       "bytes": 642382,
       "width": 1440,
@@ -2396,7 +2508,7 @@
     },
     {
       "id": "mp-s48-event-raw.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s48-event-raw.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s48-event-raw.p1.png",
       "sha256": "5802d83962bab1bd2a3cb224787407e377435ea7bbb6855e10494d6b662861e0",
       "bytes": 486014,
       "width": 1440,
@@ -2406,7 +2518,7 @@
     },
     {
       "id": "mp-s48-event-raw.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s48-event-raw.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s48-event-raw.p2.png",
       "sha256": "6020d5d1676145533bd48b40ff323352cc6ec9b7df487084eeaa4467fcfdcad7",
       "bytes": 156908,
       "width": 1440,
@@ -2416,7 +2528,7 @@
     },
     {
       "id": "mp-s49-code-phase",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s49-code-phase.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s49-code-phase.png",
       "sha256": "0dba8c04248c1de95164b1b77cf1a120fba3fcd09c07927c660ae71c816d9d31",
       "bytes": 604641,
       "width": 1440,
@@ -2436,7 +2548,7 @@
     },
     {
       "id": "mp-s49-code-phase.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s49-code-phase.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s49-code-phase.p1.png",
       "sha256": "32fe156e9d75fefb375797ab511dc496fc8489732218f094b4795ce5bc347fef",
       "bytes": 319147,
       "width": 1440,
@@ -2446,7 +2558,7 @@
     },
     {
       "id": "mp-s49-code-phase.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s49-code-phase.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s49-code-phase.p2.png",
       "sha256": "d1ef840850d3a7bfb8f90aedb3ed4f566375bfdd6f40af74e1c3ebc1d1cddce2",
       "bytes": 285404,
       "width": 1440,
@@ -2456,7 +2568,7 @@
     },
     {
       "id": "mp-s50-review-phase",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s50-review-phase.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s50-review-phase.png",
       "sha256": "cedd71e078c71525757502e53b9a718b380418b0fff710facca25ffb39f7d025",
       "bytes": 597711,
       "width": 1440,
@@ -2476,7 +2588,7 @@
     },
     {
       "id": "mp-s50-review-phase.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s50-review-phase.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s50-review-phase.p1.png",
       "sha256": "f67ae37e898cbd6fa45a260ea799b3c1b67a669b7e5a32fb952d8ef1183b2926",
       "bytes": 463489,
       "width": 1440,
@@ -2486,7 +2598,7 @@
     },
     {
       "id": "mp-s50-review-phase.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s50-review-phase.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s50-review-phase.p2.png",
       "sha256": "ac46cc400fd6f23e149144d2c900a66d76d1fbe8358826f5ef89abf64f1cb9eb",
       "bytes": 135456,
       "width": 1440,
@@ -2496,7 +2608,7 @@
     },
     {
       "id": "mp-s50b-review-fails",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s50b-review-fails.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s50b-review-fails.png",
       "sha256": "7a798aaf124b9a37b020608e016abc6a5e2067fe1719dcb61998e1834339227e",
       "bytes": 404461,
       "width": 1440,
@@ -2512,7 +2624,7 @@
     },
     {
       "id": "mp-s51-request-owner",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s51-request-owner.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s51-request-owner.png",
       "sha256": "6237d97b6ad05e01f0487ebec2125f397767b2d7c7a0f3a42fca41086289f9ed",
       "bytes": 725692,
       "width": 1440,
@@ -2532,7 +2644,7 @@
     },
     {
       "id": "mp-s51-request-owner.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s51-request-owner.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s51-request-owner.p1.png",
       "sha256": "9f51fcd0e5fabfc869999bf192940148d12d28559c63f9285fa3e606e73283c9",
       "bytes": 487671,
       "width": 1440,
@@ -2542,7 +2654,7 @@
     },
     {
       "id": "mp-s51-request-owner.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s51-request-owner.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s51-request-owner.p2.png",
       "sha256": "0e7aedca9d1723cc8edf09069fb2955a49d8ec02bba76dde96a2c256217e52dd",
       "bytes": 237723,
       "width": 1440,
@@ -2552,7 +2664,7 @@
     },
     {
       "id": "mp-s52-shift-view",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s52-shift-view.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s52-shift-view.png",
       "sha256": "c4bedfe68894d1027979d757e054290dc8d963e34b029b00f8a0f53b13ceb737",
       "bytes": 703975,
       "width": 1440,
@@ -2572,7 +2684,7 @@
     },
     {
       "id": "mp-s52-shift-view.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s52-shift-view.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s52-shift-view.p1.png",
       "sha256": "259a9759dc4f97599e46f0214464f76d581f5c052b13262f94b637f9194677ed",
       "bytes": 420565,
       "width": 1440,
@@ -2582,7 +2694,7 @@
     },
     {
       "id": "mp-s52-shift-view.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s52-shift-view.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s52-shift-view.p2.png",
       "sha256": "15e5fbd8b389644d9569256b702868fcb20f04bad690c53148490fddf49673c4",
       "bytes": 283935,
       "width": 1440,
@@ -2592,7 +2704,7 @@
     },
     {
       "id": "mp-s53-waterfall-live",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s53-waterfall-live.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s53-waterfall-live.png",
       "sha256": "12e0cc959d70683fd7eea93bae35de394b3482c8cceb798cb22c01b4f7af5184",
       "bytes": 499997,
       "width": 1440,
@@ -2612,7 +2724,7 @@
     },
     {
       "id": "mp-s53-waterfall-live.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s53-waterfall-live.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s53-waterfall-live.p1.png",
       "sha256": "cca6c811b93f49cb07fac373a8ba852a4c162890104014a89e70e3c0a913d947",
       "bytes": 476785,
       "width": 1440,
@@ -2622,7 +2734,7 @@
     },
     {
       "id": "mp-s53-waterfall-live.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s53-waterfall-live.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s53-waterfall-live.p2.png",
       "sha256": "c57ad95caa81bd3819f745cf81a1c401ba1ad23fe7fc4866f5adc1457a3fb743",
       "bytes": 23104,
       "width": 1440,
@@ -2632,7 +2744,7 @@
     },
     {
       "id": "mp-s53b-waterfall-motion",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s53b-waterfall-motion.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s53b-waterfall-motion.png",
       "sha256": "00bcc51e8d7c97fd343d4f0fcd3c3b4094d34af6b6cb725cb1372d1324c50ab9",
       "bytes": 468330,
       "width": 1440,
@@ -2646,7 +2758,7 @@
     },
     {
       "id": "mp-s54-waterfall-limit",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s54-waterfall-limit.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s54-waterfall-limit.png",
       "sha256": "4f52a2fc438598d4fdc6ce671b3434bfc032e832a1f11e8432e49f2a23e64486",
       "bytes": 773670,
       "width": 1440,
@@ -2664,7 +2776,7 @@
     },
     {
       "id": "mp-s54-waterfall-limit.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s54-waterfall-limit.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s54-waterfall-limit.p1.png",
       "sha256": "3fa7ca063bddc339caca39ac9785644429fe02870bb4066eb90bce700bc68377",
       "bytes": 554367,
       "width": 1440,
@@ -2674,7 +2786,7 @@
     },
     {
       "id": "mp-s54-waterfall-limit.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s54-waterfall-limit.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s54-waterfall-limit.p2.png",
       "sha256": "230a6d3d29da13d9dfd8be78ecc4060736dafb92b251cf982a62d9423fb8763e",
       "bytes": 218869,
       "width": 1440,
@@ -2684,7 +2796,7 @@
     },
     {
       "id": "mp-s55-prove-view",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s55-prove-view.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s55-prove-view.png",
       "sha256": "a934dcd3d98f70bfd65eb2e36b87a7a1498ca59392fd18692755656a86ebe962",
       "bytes": 558320,
       "width": 1440,
@@ -2704,7 +2816,7 @@
     },
     {
       "id": "mp-s55-prove-view.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s55-prove-view.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s55-prove-view.p1.png",
       "sha256": "3c034d35d0e1b00988db782ef1ce0a0baccd7b82841bb6ccc8cbb9f66fd7f73f",
       "bytes": 497600,
       "width": 1440,
@@ -2714,7 +2826,7 @@
     },
     {
       "id": "mp-s55-prove-view.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s55-prove-view.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s55-prove-view.p2.png",
       "sha256": "894b3ef292fbd72eaac72f9f313a730ef83c3107eb62e6ff6d6b346a33259770",
       "bytes": 60317,
       "width": 1440,
@@ -2724,7 +2836,7 @@
     },
     {
       "id": "mp-s56-plan-author",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s56-plan-author.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s56-plan-author.png",
       "sha256": "6a3bcfcd9b0dcc0038040db16a44b599d3164305203754e1783023fd1571ddc2",
       "bytes": 575368,
       "width": 1440,
@@ -2744,7 +2856,7 @@
     },
     {
       "id": "mp-s56-plan-author.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s56-plan-author.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s56-plan-author.p1.png",
       "sha256": "465d0835d13589cbe41b8f362688614cacf65d5ae8e357379d12b2052a34f1ca",
       "bytes": 432386,
       "width": 1440,
@@ -2754,7 +2866,7 @@
     },
     {
       "id": "mp-s56-plan-author.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s56-plan-author.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s56-plan-author.p2.png",
       "sha256": "5d9bccffb8477b67006f77a8de46f3b622994bf0f8262148df1074d41f625513",
       "bytes": 143116,
       "width": 1440,
@@ -2764,7 +2876,7 @@
     },
     {
       "id": "mp-s57-team-room",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s57-team-room.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s57-team-room.png",
       "sha256": "e99292c18f2c949c47e4ffe954707e58b4613fa8e32a8b4a6db0bf1a36468489",
       "bytes": 853064,
       "width": 1440,
@@ -2784,7 +2896,7 @@
     },
     {
       "id": "mp-s57-team-room.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s57-team-room.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s57-team-room.p1.png",
       "sha256": "f01a37d49296620ef2da7803fdcbb385c8340db45e299dc13fdd3c85930f28f0",
       "bytes": 595108,
       "width": 1440,
@@ -2794,7 +2906,7 @@
     },
     {
       "id": "mp-s57-team-room.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s57-team-room.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s57-team-room.p2.png",
       "sha256": "e4b2889d507bb277d2e1495b06946816d74dd2814a36afe4948723dd5a389e95",
       "bytes": 257490,
       "width": 1440,
@@ -2804,7 +2916,7 @@
     },
     {
       "id": "mp-s58-settings-summaries",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s58-settings-summaries.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s58-settings-summaries.png",
       "sha256": "65858f00cf457a337523e5bc6217248c9a62a8c011d1ffd769972d0ae7886f5b",
       "bytes": 718857,
       "width": 1440,
@@ -2825,7 +2937,7 @@
     },
     {
       "id": "mp-s58-settings-summaries.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s58-settings-summaries.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s58-settings-summaries.p1.png",
       "sha256": "a59b55fcc466528ddf1f1005ae4a69022522ac846462bb1a52a669d10264729e",
       "bytes": 311719,
       "width": 1440,
@@ -2835,7 +2947,7 @@
     },
     {
       "id": "mp-s58-settings-summaries.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s58-settings-summaries.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s58-settings-summaries.p2.png",
       "sha256": "f5e7b0295a9bc2d38678da384a222197b491171d69017765b630f4ea12a20e51",
       "bytes": 367067,
       "width": 1440,
@@ -2845,7 +2957,7 @@
     },
     {
       "id": "mp-s58-settings-summaries.p3",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s58-settings-summaries.p3.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s58-settings-summaries.p3.png",
       "sha256": "ac79a31d32c1baaa0176a2d14c6b06d69e1381d31032a914964e7feee3b209a1",
       "bytes": 39254,
       "width": 1440,
@@ -2855,7 +2967,7 @@
     },
     {
       "id": "mp-s59-evidence-map",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59-evidence-map.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59-evidence-map.png",
       "sha256": "986c79e26386f2d8a8023bbf5f7c8834e41cd25a05d67eda1074f9bf43979ea5",
       "bytes": 746162,
       "width": 1440,
@@ -2874,7 +2986,7 @@
     },
     {
       "id": "mp-s59-evidence-map.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59-evidence-map.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59-evidence-map.p1.png",
       "sha256": "0a0e4f224a7a8f4cdf8a72ecf19162823f14b1290567779ddeef05b0b4f4abcc",
       "bytes": 313875,
       "width": 1440,
@@ -2884,7 +2996,7 @@
     },
     {
       "id": "mp-s59-evidence-map.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59-evidence-map.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59-evidence-map.p2.png",
       "sha256": "4ffe6db0743ec3dbe3f11d02551690f690e9b72a7a3476efc779391369c25e83",
       "bytes": 336387,
       "width": 1440,
@@ -2894,7 +3006,7 @@
     },
     {
       "id": "mp-s59-evidence-map.p3",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59-evidence-map.p3.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59-evidence-map.p3.png",
       "sha256": "8c36374a3ad2d70d5315da6e940d66ac2f62375c606764b0be35eaebd0ff488f",
       "bytes": 95975,
       "width": 1440,
@@ -2904,7 +3016,7 @@
     },
     {
       "id": "mp-s59b-builder-notes",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59b-builder-notes.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59b-builder-notes.png",
       "sha256": "c588b5967f53daff501c05e13dbc84a026df05fee49fc0959e3f7bc0da3176cf",
       "bytes": 986741,
       "width": 1440,
@@ -2922,7 +3034,7 @@
     },
     {
       "id": "mp-s59b-builder-notes.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59b-builder-notes.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59b-builder-notes.p1.png",
       "sha256": "1cb03b88d7497019ea6a29f47453875ff0329cad71cc73f7ca091303ce9644c2",
       "bytes": 631948,
       "width": 1440,
@@ -2932,7 +3044,7 @@
     },
     {
       "id": "mp-s59b-builder-notes.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s59b-builder-notes.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s59b-builder-notes.p2.png",
       "sha256": "5c62bbeac3e43dbf0bece35062b29ec33aaed487b8bd84035365116d67b2dcb8",
       "bytes": 354560,
       "width": 1440,
@@ -2942,9 +3054,9 @@
     },
     {
       "id": "mp-s60-flow-map",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s60-flow-map.png",
-      "sha256": "212a110f7b632ae0263460f99a94ff295936bb6f4552309685fa421af31c0018",
-      "bytes": 802202,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60-flow-map.png",
+      "sha256": "914d3f2a92b57c7b59a24f198424749f816c16a2f0efa0ed2f90f12806f6dc77",
+      "bytes": 804133,
       "width": 1440,
       "height": 1960,
       "screen": "S60",
@@ -2961,7 +3073,7 @@
     },
     {
       "id": "mp-s60-flow-map.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s60-flow-map.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60-flow-map.p1.png",
       "sha256": "72dd12cc026d4068895eeb731899d2ed2acf8453581745c0bb5ece1a47cf90c4",
       "bytes": 461081,
       "width": 1440,
@@ -2971,9 +3083,9 @@
     },
     {
       "id": "mp-s60-flow-map.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s60-flow-map.p2.png",
-      "sha256": "1401ab52d9b0627cc670199371c842026a4fa8508e83dfd2f25cae624d33f43c",
-      "bytes": 336690,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60-flow-map.p2.png",
+      "sha256": "2e964d2e75fecf90b5542304aef52ec7fa02e302058c70faf542e4672e456c9d",
+      "bytes": 338517,
       "width": 1440,
       "height": 1000,
       "pieceOf": "mp-s60-flow-map",
@@ -2981,7 +3093,7 @@
     },
     {
       "id": "mp-s60-flow-map.p3",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s60-flow-map.p3.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60-flow-map.p3.png",
       "sha256": "526e819440fda0671799198298d6030b6bedeaf76ac178a0f24c4c9424747fc3",
       "bytes": 4163,
       "width": 1440,
@@ -2990,8 +3102,46 @@
       "top": 1940
     },
     {
+      "id": "mp-s60b-flow-map-phone",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60b-flow-map-phone.png",
+      "sha256": "52e15001557c6cbde0c8e7c0786ef677bbfff188bc750c5fd4145d4f2f6d867f",
+      "bytes": 653090,
+      "width": 1440,
+      "height": 1340,
+      "screen": "S60b",
+      "kind": "spec",
+      "title": "Flows on the phone: the paths through the mobile frames",
+      "workstreams": [],
+      "artboard": "project/FlowMapMobile.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowMapMobile.dc.html",
+      "pieces": [
+        "mp-s60b-flow-map-phone.p1",
+        "mp-s60b-flow-map-phone.p2"
+      ]
+    },
+    {
+      "id": "mp-s60b-flow-map-phone.p1",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60b-flow-map-phone.p1.png",
+      "sha256": "8cc97c914fe899523fd3664d53c5c597e8fc08de50eee1003db7d7e5aa5ef8a3",
+      "bytes": 496040,
+      "width": 1440,
+      "height": 940,
+      "pieceOf": "mp-s60b-flow-map-phone",
+      "top": 0
+    },
+    {
+      "id": "mp-s60b-flow-map-phone.p2",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s60b-flow-map-phone.p2.png",
+      "sha256": "6e8ff6d6dc7ac0868d0b34984181066394f3707e6f064b98a1b0908f670735da",
+      "bytes": 156991,
+      "width": 1440,
+      "height": 400,
+      "pieceOf": "mp-s60b-flow-map-phone",
+      "top": 940
+    },
+    {
       "id": "mp-s61-two-attempts",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s61-two-attempts.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s61-two-attempts.png",
       "sha256": "d034065f1bc3bc8499539eb9c06a624c4920ebbecd4e11b4ad58d632ec836abf",
       "bytes": 709985,
       "width": 1440,
@@ -3011,7 +3161,7 @@
     },
     {
       "id": "mp-s61-two-attempts.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s61-two-attempts.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s61-two-attempts.p1.png",
       "sha256": "dbcf3147fe62ba4169a42b54f5d69992a1861652afcf9987ee11f36b51772b6a",
       "bytes": 566681,
       "width": 1440,
@@ -3021,7 +3171,7 @@
     },
     {
       "id": "mp-s61-two-attempts.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s61-two-attempts.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s61-two-attempts.p2.png",
       "sha256": "7545f7c124649f9a439bfc2328d432b8cd1cedc78d2248d9d958fbdfad4a9c70",
       "bytes": 143075,
       "width": 1440,
@@ -3031,7 +3181,7 @@
     },
     {
       "id": "mp-s62-access-line",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s62-access-line.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s62-access-line.png",
       "sha256": "b7d4908a3cc0508d80f13b26122eaee230ea92ecf7a568373e4b7e2e3652517c",
       "bytes": 572203,
       "width": 1440,
@@ -3051,7 +3201,7 @@
     },
     {
       "id": "mp-s62-access-line.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s62-access-line.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s62-access-line.p1.png",
       "sha256": "64da164c7e92bf0cf0fb77e4e92fa48476c419176eb21f63db32eafa91153b26",
       "bytes": 367597,
       "width": 1440,
@@ -3061,7 +3211,7 @@
     },
     {
       "id": "mp-s62-access-line.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s62-access-line.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s62-access-line.p2.png",
       "sha256": "f17bbe62a8b990404a402c8b3d1adb639146257531acdae819597b76c24ce39a",
       "bytes": 204618,
       "width": 1440,
@@ -3071,7 +3221,7 @@
     },
     {
       "id": "mp-s63-project-switcher",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s63-project-switcher.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s63-project-switcher.png",
       "sha256": "0c7506282164fd85e56a7a1eb769911af8bba6cb29133668da1dd02c5306dd20",
       "bytes": 564213,
       "width": 1440,
@@ -3091,7 +3241,7 @@
     },
     {
       "id": "mp-s63-project-switcher.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s63-project-switcher.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s63-project-switcher.p1.png",
       "sha256": "5dcab616037c8a1baa0d9b0a8c8f33852d1c00cfa4083e1ddcc287923c8c88d9",
       "bytes": 514610,
       "width": 1440,
@@ -3101,7 +3251,7 @@
     },
     {
       "id": "mp-s63-project-switcher.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s63-project-switcher.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s63-project-switcher.p2.png",
       "sha256": "e97185d6e97f7e5554951357d00ce929202c50a05b3a56eccbe6c320cb1280ba",
       "bytes": 50169,
       "width": 1440,
@@ -3111,7 +3261,7 @@
     },
     {
       "id": "mp-s64-pendulum",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s64-pendulum.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s64-pendulum.png",
       "sha256": "325106840f2faba592f9436d57c4a2c8a679b5e023baf1f00a8d42435dcfa39d",
       "bytes": 9827,
       "width": 480,
@@ -3127,7 +3277,7 @@
     },
     {
       "id": "mp-s65-pendulum-states",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65-pendulum-states.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65-pendulum-states.png",
       "sha256": "5d47d63877b0975879fa1409e3ed255e9071f39c4970c17b37b5933b2f8aa61f",
       "bytes": 819148,
       "width": 1440,
@@ -3147,7 +3297,7 @@
     },
     {
       "id": "mp-s65-pendulum-states.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65-pendulum-states.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65-pendulum-states.p1.png",
       "sha256": "9233f8cd59950a714a7a84c2e892d622d1ef9ff81ce49216012961a1fc71c8e4",
       "bytes": 545385,
       "width": 1440,
@@ -3157,7 +3307,7 @@
     },
     {
       "id": "mp-s65-pendulum-states.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65-pendulum-states.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65-pendulum-states.p2.png",
       "sha256": "0e66961d8be1d57c83a932cbb44cece236257d5e1a4af127e5f6665752e2cf2f",
       "bytes": 273929,
       "width": 1440,
@@ -3167,7 +3317,7 @@
     },
     {
       "id": "mp-s65b-pendulum-rules",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65b-pendulum-rules.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65b-pendulum-rules.png",
       "sha256": "1949999d3f0a6ebea5ae6125069f4c389ea46c6a2b2bbee04c5977aa69f70d29",
       "bytes": 577522,
       "width": 1440,
@@ -3185,7 +3335,7 @@
     },
     {
       "id": "mp-s65b-pendulum-rules.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65b-pendulum-rules.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65b-pendulum-rules.p1.png",
       "sha256": "d72ad9753d5c91dc5840fcdce35169da2af5b2e3a19911c742427f7b9ba4eb47",
       "bytes": 436072,
       "width": 1440,
@@ -3195,7 +3345,7 @@
     },
     {
       "id": "mp-s65b-pendulum-rules.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65b-pendulum-rules.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65b-pendulum-rules.p2.png",
       "sha256": "2e64f89a79d4ba725e908886cf3e765a846bea803a0f3797e151438b1c12ccbe",
       "bytes": 141302,
       "width": 1440,
@@ -3205,7 +3355,7 @@
     },
     {
       "id": "mp-s65c-pendulum-numbers",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65c-pendulum-numbers.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65c-pendulum-numbers.png",
       "sha256": "fa49d6e130641d9ca0ddb5a07498b219ba7d1de213f913e9c86fefac40720a83",
       "bytes": 610449,
       "width": 1440,
@@ -3223,7 +3373,7 @@
     },
     {
       "id": "mp-s65c-pendulum-numbers.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65c-pendulum-numbers.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65c-pendulum-numbers.p1.png",
       "sha256": "4fe9fcc2abd0cd971065c5cd228f8b79ee99c8f9d35d9135a38eafa97a7b29c0",
       "bytes": 458745,
       "width": 1440,
@@ -3233,7 +3383,7 @@
     },
     {
       "id": "mp-s65c-pendulum-numbers.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s65c-pendulum-numbers.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s65c-pendulum-numbers.p2.png",
       "sha256": "bfcdac85746a3209204396a84c02299a92e0e7e43f357c4a0d6d740ec4b1599e",
       "bytes": 151259,
       "width": 1440,
@@ -3243,7 +3393,7 @@
     },
     {
       "id": "mp-s66-lease-hours",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s66-lease-hours.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s66-lease-hours.png",
       "sha256": "a6ccb19c1be362e757821fe3173bbabfe6275dd844587641a301c260e862d1ba",
       "bytes": 649254,
       "width": 1440,
@@ -3263,7 +3413,7 @@
     },
     {
       "id": "mp-s66-lease-hours.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s66-lease-hours.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s66-lease-hours.p1.png",
       "sha256": "59244fe9f8ff0c6a448c9ee3649b642596be5dc3b6e053351219886ec8cf394e",
       "bytes": 462118,
       "width": 1440,
@@ -3273,7 +3423,7 @@
     },
     {
       "id": "mp-s66-lease-hours.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s66-lease-hours.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s66-lease-hours.p2.png",
       "sha256": "b48b943e6210ddf09963dfec8b114ff53426ea70ffdf0eafe5b874d4e02f11a3",
       "bytes": 187066,
       "width": 1440,
@@ -3283,9 +3433,9 @@
     },
     {
       "id": "mp-s67-phone-queue",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s67-phone-queue.png",
-      "sha256": "7c4b042fe5b82ae6782fff7799b865a43f31a0aaf27afd378f72d50e2c08fdef",
-      "bytes": 169087,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s67-phone-queue.png",
+      "sha256": "992abe48504c3434f3c8f50d56f7603b4ce585fbc50ecbfc78be5b5ec2f1ba73",
+      "bytes": 169160,
       "width": 430,
       "height": 884,
       "screen": "S67",
@@ -3300,7 +3450,7 @@
     },
     {
       "id": "mp-s68-watch",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s68-watch.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s68-watch.png",
       "sha256": "93cbf80fe9f2788c4f2ad477417dc2f2c9f658eea5ba551c456792815b22c569",
       "bytes": 74294,
       "width": 1940,
@@ -3316,7 +3466,7 @@
     },
     {
       "id": "mp-s69-host-map",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s69-host-map.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s69-host-map.png",
       "sha256": "fe6917a0bc8cbccc28fe44480f842951c86d62fd776725e361f387bbfa5a12dc",
       "bytes": 675827,
       "width": 1440,
@@ -3336,7 +3486,7 @@
     },
     {
       "id": "mp-s69-host-map.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s69-host-map.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s69-host-map.p1.png",
       "sha256": "40f0f9ad767138a811fde983cd860179aba62968be18cf47100f5371a5695a31",
       "bytes": 427882,
       "width": 1440,
@@ -3346,7 +3496,7 @@
     },
     {
       "id": "mp-s69-host-map.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s69-host-map.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s69-host-map.p2.png",
       "sha256": "df483c2add7f6a3e95a678723bd0cbd338eb0fa7619eed28870134312bd0c51c",
       "bytes": 249403,
       "width": 1440,
@@ -3356,7 +3506,7 @@
     },
     {
       "id": "mp-s70-cell",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s70-cell.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s70-cell.png",
       "sha256": "a0b161f7533ce681742c38e7861fa42e17279cb9f6d03a868ea464bcd63f2069",
       "bytes": 816263,
       "width": 1440,
@@ -3376,7 +3526,7 @@
     },
     {
       "id": "mp-s70-cell.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s70-cell.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s70-cell.p1.png",
       "sha256": "07129105a8d26be569c27d72f88fa660557d59c2797fd24ec688ee220a7c9ebc",
       "bytes": 581287,
       "width": 1440,
@@ -3386,7 +3536,7 @@
     },
     {
       "id": "mp-s70-cell.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s70-cell.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s70-cell.p2.png",
       "sha256": "835559364a0399b8596b8fea669cc39c948807f4c293f3540c343a0fa11791df",
       "bytes": 234527,
       "width": 1440,
@@ -3396,7 +3546,7 @@
     },
     {
       "id": "mp-s70b-cell-prompts",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s70b-cell-prompts.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s70b-cell-prompts.png",
       "sha256": "7e5054d750ae7a4a08b07d424a39cce77ba58df6f24c9167e862d06eb152a247",
       "bytes": 633234,
       "width": 1440,
@@ -3416,7 +3566,7 @@
     },
     {
       "id": "mp-s70b-cell-prompts.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s70b-cell-prompts.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s70b-cell-prompts.p1.png",
       "sha256": "87c12602705717e09ef753b5692dc115e667e53172a0cd7ea83097e545ab4a01",
       "bytes": 511645,
       "width": 1440,
@@ -3426,7 +3576,7 @@
     },
     {
       "id": "mp-s70b-cell-prompts.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s70b-cell-prompts.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s70b-cell-prompts.p2.png",
       "sha256": "cccc681a165b7f19c4702c120295de5dff75e746e264bd7b630e2e558d1e0801",
       "bytes": 121462,
       "width": 1440,
@@ -3436,7 +3586,7 @@
     },
     {
       "id": "mp-s71-cell-empty",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s71-cell-empty.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s71-cell-empty.png",
       "sha256": "9bf120d35d80531f1d60559c3a927fd46267eaa50cea79eaacaa4b14101ae73e",
       "bytes": 618064,
       "width": 1440,
@@ -3456,7 +3606,7 @@
     },
     {
       "id": "mp-s71-cell-empty.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s71-cell-empty.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s71-cell-empty.p1.png",
       "sha256": "f3849e639eaab00f05ff7e0d2d1512191066b566bfb6d37ed90a8f583aeb8947",
       "bytes": 457023,
       "width": 1440,
@@ -3466,7 +3616,7 @@
     },
     {
       "id": "mp-s71-cell-empty.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s71-cell-empty.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s71-cell-empty.p2.png",
       "sha256": "72c26efb4c4db2f6d6e7e50afd1ff24fdab9b261314ed5015ade57a97531daa1",
       "bytes": 160514,
       "width": 1440,
@@ -3476,7 +3626,7 @@
     },
     {
       "id": "mp-s72-team-beam",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s72-team-beam.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s72-team-beam.png",
       "sha256": "a19f70ef2bc86d7d8345e15d61b37ab59dc1cae25a8a0b057fe81ca18f3ca7cb",
       "bytes": 609798,
       "width": 1440,
@@ -3496,7 +3646,7 @@
     },
     {
       "id": "mp-s72-team-beam.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s72-team-beam.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s72-team-beam.p1.png",
       "sha256": "dd3bf82f6017733d72c2306abc7a898746fa44dd2d891173b9aeee07b916f4a6",
       "bytes": 305505,
       "width": 1440,
@@ -3506,7 +3656,7 @@
     },
     {
       "id": "mp-s72-team-beam.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s72-team-beam.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s72-team-beam.p2.png",
       "sha256": "6bb5f51ccf9fbc653be04a19fce5f2c056df87ea890fa638d26c739b2783e087",
       "bytes": 304329,
       "width": 1440,
@@ -3516,7 +3666,7 @@
     },
     {
       "id": "mp-s73-where-things-stand",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s73-where-things-stand.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s73-where-things-stand.png",
       "sha256": "9c9dc253133105794eaf4ebb73f1adf6706e0613b21c58e04f3a9997cbfd489b",
       "bytes": 686012,
       "width": 1440,
@@ -3536,7 +3686,7 @@
     },
     {
       "id": "mp-s73-where-things-stand.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s73-where-things-stand.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s73-where-things-stand.p1.png",
       "sha256": "face0d50ec3cc9a69456de0d795f10929997dbdfb7b95af181f9be3fcb370cd4",
       "bytes": 570147,
       "width": 1440,
@@ -3546,7 +3696,7 @@
     },
     {
       "id": "mp-s73-where-things-stand.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s73-where-things-stand.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s73-where-things-stand.p2.png",
       "sha256": "56d848cb3b5c9bf38069165358de5ed27502ff2e98d857dcd58506532885164a",
       "bytes": 116181,
       "width": 1440,
@@ -3556,7 +3706,7 @@
     },
     {
       "id": "mp-s74-change-detail",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s74-change-detail.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s74-change-detail.png",
       "sha256": "956f5b0f1580e2396d54544a73c84b835605ddba916c4ce852536188b388895b",
       "bytes": 774416,
       "width": 1440,
@@ -3576,7 +3726,7 @@
     },
     {
       "id": "mp-s74-change-detail.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s74-change-detail.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s74-change-detail.p1.png",
       "sha256": "4ad71fa7845276e553a8d0a442ccb8e922bf5958ec7323c5af33fd48dc26978c",
       "bytes": 591498,
       "width": 1440,
@@ -3586,7 +3736,7 @@
     },
     {
       "id": "mp-s74-change-detail.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s74-change-detail.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s74-change-detail.p2.png",
       "sha256": "9a48a05ddb37b8fdb7e05557470edab0fde4bbeecbe9531a3b1f8b93b63f8428",
       "bytes": 182452,
       "width": 1440,
@@ -3596,7 +3746,7 @@
     },
     {
       "id": "mp-s75-waiting-on-you",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s75-waiting-on-you.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s75-waiting-on-you.png",
       "sha256": "8b8b7f5b44ee2b599180e2e75694cd1502dc5af29b27a242469e14024f708d72",
       "bytes": 809325,
       "width": 1440,
@@ -3617,7 +3767,7 @@
     },
     {
       "id": "mp-s75-waiting-on-you.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s75-waiting-on-you.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s75-waiting-on-you.p1.png",
       "sha256": "0e9683818a00bf91b6875780dd7f3c661437dc1709f88bee7af4c5e03be10f2a",
       "bytes": 407475,
       "width": 1440,
@@ -3627,7 +3777,7 @@
     },
     {
       "id": "mp-s75-waiting-on-you.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s75-waiting-on-you.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s75-waiting-on-you.p2.png",
       "sha256": "6029d400e4fc8d6be6a94afdec87316b79b3ce46aa6626ac9b290931891dd639",
       "bytes": 401756,
       "width": 1440,
@@ -3637,7 +3787,7 @@
     },
     {
       "id": "mp-s76-mission-note",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s76-mission-note.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s76-mission-note.png",
       "sha256": "c457fd480b98359aed3b7cf39358b59f88a63835d52003d1fa5fd19e45b42575",
       "bytes": 764076,
       "width": 1440,
@@ -3657,7 +3807,7 @@
     },
     {
       "id": "mp-s76-mission-note.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s76-mission-note.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s76-mission-note.p1.png",
       "sha256": "d2d2b4b48114ebe073997e3562f70acda540a7a53bce290a1c53638cbda3a584",
       "bytes": 550423,
       "width": 1440,
@@ -3667,7 +3817,7 @@
     },
     {
       "id": "mp-s76-mission-note.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s76-mission-note.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s76-mission-note.p2.png",
       "sha256": "485bf59a30d5de67298f26493dc6ecffeb885afdd1564d2d6cb86e1fb14d9398",
       "bytes": 213178,
       "width": 1440,
@@ -3677,7 +3827,7 @@
     },
     {
       "id": "mp-s77-puente",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s77-puente.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s77-puente.png",
       "sha256": "1f091272a4f6a5110493dbde9be109a671b9f43725032d99bef3ffe2fa11058c",
       "bytes": 561265,
       "width": 1440,
@@ -3693,7 +3843,7 @@
     },
     {
       "id": "mp-s78-settings-jobs",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s78-settings-jobs.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s78-settings-jobs.png",
       "sha256": "5c7a394ebe3adb7b1ae147d09e492bb2fea9a42308c62219ea97749075c0dc38",
       "bytes": 855445,
       "width": 1440,
@@ -3713,7 +3863,7 @@
     },
     {
       "id": "mp-s78-settings-jobs.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s78-settings-jobs.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s78-settings-jobs.p1.png",
       "sha256": "65e1b8b89f51f38aaca999c039a2eea07f8a835ba0d44a4127aebe258ba2cd20",
       "bytes": 557624,
       "width": 1440,
@@ -3723,7 +3873,7 @@
     },
     {
       "id": "mp-s78-settings-jobs.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s78-settings-jobs.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s78-settings-jobs.p2.png",
       "sha256": "b9cc9b9bbedd113f8c47ca6cafd82202b790049059bcc25d2e9f62cb4ddbf5df",
       "bytes": 297760,
       "width": 1440,
@@ -3733,7 +3883,7 @@
     },
     {
       "id": "mp-s79-pendulum-homes",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s79-pendulum-homes.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s79-pendulum-homes.png",
       "sha256": "122727c094315cc0491206b1787abada687946d93cf3d3fff5378fcab2c7ac78",
       "bytes": 574407,
       "width": 1440,
@@ -3753,7 +3903,7 @@
     },
     {
       "id": "mp-s79-pendulum-homes.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s79-pendulum-homes.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s79-pendulum-homes.p1.png",
       "sha256": "0577db65dd287eaee305e4a87d706803cee79a0497437ce20ba03c9e65483459",
       "bytes": 401322,
       "width": 1440,
@@ -3763,7 +3913,7 @@
     },
     {
       "id": "mp-s79-pendulum-homes.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s79-pendulum-homes.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s79-pendulum-homes.p2.png",
       "sha256": "3e47b23f3c1a59a97e6d15893a1d4672b147cbfc0cfcb39cbb3677ac23ae4461",
       "bytes": 172862,
       "width": 1440,
@@ -3773,9 +3923,9 @@
     },
     {
       "id": "mp-s80-strip-component",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s80-strip-component.png",
-      "sha256": "ea715736f16de89f440c0da0db5abe8aede6ecfcaac7327254f7df906ff1d75a",
-      "bytes": 18262,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s80-strip-component.png",
+      "sha256": "74751915939bcd0957337c31c71d22537137daa4d8be1427db9ab4d5eaa398a9",
+      "bytes": 18260,
       "width": 1440,
       "height": 180,
       "screen": "S80",
@@ -3789,7 +3939,7 @@
     },
     {
       "id": "mp-s81-pendulum-palettes",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s81-pendulum-palettes.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s81-pendulum-palettes.png",
       "sha256": "f5686c5f19d8de906e79908066475832655fd33e7a72d521e421d11b2f9d9c2b",
       "bytes": 614292,
       "width": 1440,
@@ -3809,7 +3959,7 @@
     },
     {
       "id": "mp-s81-pendulum-palettes.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s81-pendulum-palettes.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s81-pendulum-palettes.p1.png",
       "sha256": "9124e098e311c3a74610a8bc6484977cb6b7f303736e91f70ab4c9baa2a1b234",
       "bytes": 389995,
       "width": 1440,
@@ -3819,7 +3969,7 @@
     },
     {
       "id": "mp-s81-pendulum-palettes.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s81-pendulum-palettes.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s81-pendulum-palettes.p2.png",
       "sha256": "50c03a68d35622803fc3d2cef45f8a83bcf74364a609700a4541b441578c3fce",
       "bytes": 224351,
       "width": 1440,
@@ -3829,7 +3979,7 @@
     },
     {
       "id": "mp-s82-six-states",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s82-six-states.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s82-six-states.png",
       "sha256": "46c7b4698871202802779b7707adc8a2cc48546df285d09c5ea0f7c351596629",
       "bytes": 611206,
       "width": 1440,
@@ -3847,7 +3997,7 @@
     },
     {
       "id": "mp-s82-six-states.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s82-six-states.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s82-six-states.p1.png",
       "sha256": "6d9bb48cef9acd1bd88e5c884197fe49cf902eeba18149f4b74e56d6f8343060",
       "bytes": 484180,
       "width": 1440,
@@ -3857,7 +4007,7 @@
     },
     {
       "id": "mp-s82-six-states.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s82-six-states.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s82-six-states.p2.png",
       "sha256": "9e9edccfdf39d45e8d2d166f508bcd5d2446e4072590cbbd68c79d15c5ab55a8",
       "bytes": 127553,
       "width": 1440,
@@ -3867,7 +4017,7 @@
     },
     {
       "id": "mp-s83-intake",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s83-intake.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s83-intake.png",
       "sha256": "a9c89fd7336e7498b71f95724d6f71425dd94477c8c41b8d3edbac7c74d07851",
       "bytes": 641437,
       "width": 1440,
@@ -3887,7 +4037,7 @@
     },
     {
       "id": "mp-s83-intake.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s83-intake.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s83-intake.p1.png",
       "sha256": "9a2a828ba11f6c911bb760d48ac199602250da2f65052e96c35c874de132005a",
       "bytes": 473853,
       "width": 1440,
@@ -3897,7 +4047,7 @@
     },
     {
       "id": "mp-s83-intake.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s83-intake.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s83-intake.p2.png",
       "sha256": "63daf44de1a78e920bb5d4767e0694c21de715de6f7d1fb367ca66c235113dba",
       "bytes": 167814,
       "width": 1440,
@@ -3907,7 +4057,7 @@
     },
     {
       "id": "mp-s84-phone-intake",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s84-phone-intake.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s84-phone-intake.png",
       "sha256": "7a9543a1106728d17c3d76c4fb1d1d960c4223b4872566aeb590483ef6e9a45e",
       "bytes": 166321,
       "width": 430,
@@ -3923,7 +4073,7 @@
     },
     {
       "id": "mp-s85-rulings",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s85-rulings.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s85-rulings.png",
       "sha256": "38b6bb9e67b8f12e63f58a6d07f1262d56c30280725f168aa1edaf6f04f85516",
       "bytes": 768866,
       "width": 1440,
@@ -3943,7 +4093,7 @@
     },
     {
       "id": "mp-s85-rulings.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s85-rulings.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s85-rulings.p1.png",
       "sha256": "fc25273c59f36419f4d918e4ad98a81b45ca391a5046b0f832c36c630d8f6342",
       "bytes": 505744,
       "width": 1440,
@@ -3953,7 +4103,7 @@
     },
     {
       "id": "mp-s85-rulings.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s85-rulings.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s85-rulings.p2.png",
       "sha256": "2b8261c1855ff8f8001df31de0ba34da2982e9fde8f4a74e0f49af64af566d65",
       "bytes": 263114,
       "width": 1440,
@@ -3963,7 +4113,7 @@
     },
     {
       "id": "mp-s86-bridges",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s86-bridges.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s86-bridges.png",
       "sha256": "e72e1fc5fe2a46b79a53a93792ad042f9f493376b66c91dacf28b186f48b64fd",
       "bytes": 733966,
       "width": 1440,
@@ -3983,7 +4133,7 @@
     },
     {
       "id": "mp-s86-bridges.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s86-bridges.p1.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s86-bridges.p1.png",
       "sha256": "0d66eac5710c9f15c1dd87645557390b71d4164f752108e370d483e73f90a011",
       "bytes": 463834,
       "width": 1440,
@@ -3993,7 +4143,7 @@
     },
     {
       "id": "mp-s86-bridges.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s86-bridges.p2.png",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s86-bridges.p2.png",
       "sha256": "842683070263477dcc8953f52f76b6fe4181715fafa7ab152772fefbb4028e98",
       "bytes": 269777,
       "width": 1440,
@@ -4003,11 +4153,11 @@
     },
     {
       "id": "mp-s88-workstreams",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s88-workstreams.png",
-      "sha256": "efcd645d4a6780f38e43d0d14b6bbbca4496484a02f43fa90cef150f3c5ea72e",
-      "bytes": 577467,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s88-workstreams.png",
+      "sha256": "83a87572f79bc7e763d0b0e54027989fa216f6af396c6676fd7f6ce41cae7bd8",
+      "bytes": 595147,
       "width": 1440,
-      "height": 1480,
+      "height": 1520,
       "screen": "S88",
       "kind": "spec",
       "title": "Spec · which workstream builds each frame",
@@ -4021,9 +4171,9 @@
     },
     {
       "id": "mp-s88-workstreams.p1",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s88-workstreams.p1.png",
-      "sha256": "43e5324c261e3b9a9407f21618002472c435c78176b1a2bbcf02b1ee95e937fe",
-      "bytes": 403980,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s88-workstreams.p1.png",
+      "sha256": "6bb80ae1c7c6c83863713aea72747230df9376e5a8fa8a9c3b204245950524b4",
+      "bytes": 402510,
       "width": 1440,
       "height": 940,
       "pieceOf": "mp-s88-workstreams",
@@ -4031,13 +4181,568 @@
     },
     {
       "id": "mp-s88-workstreams.p2",
-      "image": "docs/design/marimba-panel/2026-11-24/frames/mp-s88-workstreams.p2.png",
-      "sha256": "d317e84339591128133bb185f88fea992a1940f69b8bff92b61ecf3787eb36ed",
-      "bytes": 174097,
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s88-workstreams.p2.png",
+      "sha256": "0ed87d93f6c9e75c688ddadd13a24cc450e6db47d439362920da7539031cbb3c",
+      "bytes": 192744,
       "width": 1440,
-      "height": 540,
+      "height": 580,
       "pieceOf": "mp-s88-workstreams",
       "top": 940
+    },
+    {
+      "id": "mp-s89-phone-home",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s89-phone-home.png",
+      "sha256": "b54961461b0ecb892536a45017fa9f08a2046625ba849efc1e5e28ef59c06a9d",
+      "bytes": 239959,
+      "width": 784,
+      "height": 884,
+      "screen": "S89",
+      "kind": "screen",
+      "title": "Phone · Factory home: the mark over what waits",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileHome.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileHome.dc.html"
+    },
+    {
+      "id": "mp-s90-phone-run",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s90-phone-run.png",
+      "sha256": "4c727149e3f47896dcf23ce4adc8e1f064ce67145679e31ea939f8e737d0fe75",
+      "bytes": 242252,
+      "width": 784,
+      "height": 884,
+      "screen": "S90",
+      "kind": "screen",
+      "title": "Phone · A run: its head, the ration as beads, the waterfall begins",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileRun.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileRun.dc.html"
+    },
+    {
+      "id": "mp-s91-phone-waterfall",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s91-phone-waterfall.png",
+      "sha256": "8e48b0f8ad2ebe54e43cba76e0985d987f89a11c07c8dcdd6ccda928c026e8e9",
+      "bytes": 246474,
+      "width": 784,
+      "height": 884,
+      "screen": "S91",
+      "kind": "screen",
+      "title": "Phone · Waterfall: duration is height, the host is a band",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileWaterfall.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileWaterfall.dc.html"
+    },
+    {
+      "id": "mp-s92-phone-lanes",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s92-phone-lanes.png",
+      "sha256": "0f0512668b95dbb83696e1073abbf172fe8e2936ca15c11f9104d6f4e5874bb9",
+      "bytes": 210174,
+      "width": 784,
+      "height": 884,
+      "screen": "S92",
+      "kind": "screen",
+      "title": "Phone · Lanes: three strings and a swipe",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileLanes.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileLanes.dc.html"
+    },
+    {
+      "id": "mp-s93-phone-facts",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s93-phone-facts.png",
+      "sha256": "61e12c5c21fe1010306b6ef47d4ebe75790dce41632e12f787791bc4d403cd78",
+      "bytes": 126841,
+      "width": 784,
+      "height": 884,
+      "screen": "S93",
+      "kind": "screen",
+      "title": "Phone · Phase evidence: facts",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileFacts.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileFacts.dc.html"
+    },
+    {
+      "id": "mp-s94-phone-turns",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s94-phone-turns.png",
+      "sha256": "ab92ddb7a74abe739c9b7d0f94179a8f780e462cecda024f0fb5e281379583be",
+      "bytes": 126759,
+      "width": 784,
+      "height": 884,
+      "screen": "S94",
+      "kind": "screen",
+      "title": "Phone · Phase evidence: one line per turn",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileEvents.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileEvents.dc.html"
+    },
+    {
+      "id": "mp-s95-phone-prompt",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s95-phone-prompt.png",
+      "sha256": "ade3754ea23765e9c2c8d2169ace94cc534979930c2b770459f657cce2bbf5e5",
+      "bytes": 127442,
+      "width": 784,
+      "height": 884,
+      "screen": "S95",
+      "kind": "screen",
+      "title": "Phone · Phase evidence: the prompt it was given",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobilePrompt.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobilePrompt.dc.html"
+    },
+    {
+      "id": "mp-s96-phone-gates",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s96-phone-gates.png",
+      "sha256": "2ebe35d17677795276164740b37f44fb1c10fc8db23bee7878cbecb42e2b91fc",
+      "bytes": 248660,
+      "width": 784,
+      "height": 884,
+      "screen": "S96",
+      "kind": "screen",
+      "title": "Phone · The gate wall, with the Apple commands",
+      "workstreams": [
+        "W12",
+        "W15"
+      ],
+      "artboard": "project/MobileGates.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileGates.dc.html"
+    },
+    {
+      "id": "mp-s97-phone-owner-gate",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s97-phone-owner-gate.png",
+      "sha256": "fdab68f0a7b4b5d5b4bad05d1684c514312e0fe98aa1f5dab5d5f4fc3dd7fa9d",
+      "bytes": 242896,
+      "width": 784,
+      "height": 884,
+      "screen": "S97",
+      "kind": "screen",
+      "title": "Phone · Your review: evidence, then Sign in Sello",
+      "workstreams": [
+        "W15",
+        "W17"
+      ],
+      "artboard": "project/MobileOwnerGate.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileOwnerGate.dc.html"
+    },
+    {
+      "id": "mp-s98-phone-lifecycle",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s98-phone-lifecycle.png",
+      "sha256": "6adea1ee301ce589684431a5dd637095229b27bc08e589c79aa65fd689ab8be6",
+      "bytes": 229449,
+      "width": 784,
+      "height": 884,
+      "screen": "S98",
+      "kind": "screen",
+      "title": "Phone · Lifecycle: the edges this run took",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileSpine.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileSpine.dc.html"
+    },
+    {
+      "id": "mp-s99-phone-agents",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s99-phone-agents.png",
+      "sha256": "e9decc2b67ebc9156c7845f2c5993ac67dd16f8e9d3d0922ad31fe9837a7fa20",
+      "bytes": 239705,
+      "width": 784,
+      "height": 884,
+      "screen": "S99",
+      "kind": "screen",
+      "title": "Phone · Agents: routes per role, adapters",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileAgents.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileAgents.dc.html"
+    },
+    {
+      "id": "mp-s100-sello-sign",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s100-sello-sign.png",
+      "sha256": "a13028deed9dd1b8941652fc6eb947a7626be5ef8d734ab04a3c0f956e1549fc",
+      "bytes": 151776,
+      "width": 784,
+      "height": 884,
+      "screen": "S100",
+      "kind": "screen",
+      "title": "Sello · What you sign: one act, Face ID",
+      "workstreams": [
+        "W17"
+      ],
+      "artboard": "project/SelloSign.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/SelloSign.dc.html"
+    },
+    {
+      "id": "mp-s101-sello-sealed",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s101-sello-sealed.png",
+      "sha256": "70dca97e610f2de6fc160e3ca6d61b0a6fb501ff759f718135355c5cecd458ff",
+      "bytes": 121488,
+      "width": 784,
+      "height": 884,
+      "screen": "S101",
+      "kind": "screen",
+      "title": "Sello · Sealed: the host checked it",
+      "workstreams": [
+        "W17"
+      ],
+      "artboard": "project/SelloSealed.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/SelloSealed.dc.html"
+    },
+    {
+      "id": "mp-s102-sello-enrol",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s102-sello-enrol.png",
+      "sha256": "3fe82b61b1bffeaf723b566477fa41b758aed635f17cdc4a865081ef64c1f1b8",
+      "bytes": 146616,
+      "width": 784,
+      "height": 884,
+      "screen": "S102",
+      "kind": "screen",
+      "title": "Sello · Enrol a device: compare the words",
+      "workstreams": [
+        "W17"
+      ],
+      "artboard": "project/SelloEnrol.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/SelloEnrol.dc.html"
+    },
+    {
+      "id": "mp-s103-sello-devices",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s103-sello-devices.png",
+      "sha256": "4b4314901d3c627622a7857b1f08cf6590679bf45940e8164ecd5839527eef66",
+      "bytes": 159800,
+      "width": 784,
+      "height": 884,
+      "screen": "S103",
+      "kind": "screen",
+      "title": "Sello · Devices, revoke, paper codes and the switch date",
+      "workstreams": [
+        "W17"
+      ],
+      "artboard": "project/SelloDevices.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/SelloDevices.dc.html"
+    },
+    {
+      "id": "mp-s104-phone-dispatch",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s104-phone-dispatch.png",
+      "sha256": "71c7c085c18dbce41b10b8ab619fe49c68c6cbf766dca5912bc306cfbe288cab",
+      "bytes": 131000,
+      "width": 784,
+      "height": 884,
+      "screen": "S104",
+      "kind": "screen",
+      "title": "Phone · Dispatch: a signed start, the machine and the routes",
+      "workstreams": [
+        "W15",
+        "W17"
+      ],
+      "artboard": "project/MobileDispatch.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileDispatch.dc.html"
+    },
+    {
+      "id": "mp-s105-phone-shelf",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s105-phone-shelf.png",
+      "sha256": "f19b79a16d3b09f9a1334687e4ed1875ab244e5c029757cf4b8f0a400434808a",
+      "bytes": 218782,
+      "width": 784,
+      "height": 884,
+      "screen": "S105",
+      "kind": "screen",
+      "title": "Phone · Library: the factory shelf, plans with live status",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileShelf.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileShelf.dc.html"
+    },
+    {
+      "id": "mp-s106-phone-ticket",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s106-phone-ticket.png",
+      "sha256": "1f46e5923f75a81ffb225397b377a8a1ffbba2342378971a3378052d80f103b0",
+      "bytes": 237730,
+      "width": 784,
+      "height": 884,
+      "screen": "S106",
+      "kind": "screen",
+      "title": "Phone · Library: a ticket, its frames, dispatch from it",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileTicket.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileTicket.dc.html"
+    },
+    {
+      "id": "mp-s107-mind-note",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s107-mind-note.png",
+      "sha256": "1640076bbdccaa035042030ecc8bfd671c278c836d9d19ef1305d1731fc2961d",
+      "bytes": 174100,
+      "width": 784,
+      "height": 884,
+      "screen": "S107",
+      "kind": "screen",
+      "title": "Phone · Mind: a note sent to the factory’s intake",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileMindNote.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileMindNote.dc.html"
+    },
+    {
+      "id": "mp-s108-phone-mark",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s108-phone-mark.png",
+      "sha256": "343687178e826c4dde93b55fb8be62907895eca1af29802dcc9e23de1ee83d46",
+      "bytes": 108843,
+      "width": 784,
+      "height": 884,
+      "screen": "S108",
+      "kind": "screen",
+      "title": "Phone · Tap the mark: what each state means",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobilePendulum.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobilePendulum.dc.html"
+    },
+    {
+      "id": "mp-s109-phone-away",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s109-phone-away.png",
+      "sha256": "088d8ae1a9aecd2740d959fa115e8e6c31393c9b124596cebddeb6fea4582240",
+      "bytes": 236378,
+      "width": 784,
+      "height": 884,
+      "screen": "S109",
+      "kind": "screen",
+      "title": "Phone · Away: offline, local models, presses still sign",
+      "workstreams": [
+        "W10",
+        "W12",
+        "W15"
+      ],
+      "artboard": "project/MobileAway.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileAway.dc.html"
+    },
+    {
+      "id": "mp-s110-phone-testflight",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s110-phone-testflight.png",
+      "sha256": "8487b957f3fd0dbe242bfa39a3769973c68cd63a30f46b82c9976002eadea866",
+      "bytes": 238197,
+      "width": 784,
+      "height": 884,
+      "screen": "S110",
+      "kind": "screen",
+      "title": "Phone · TestFlight: an owner act after landing",
+      "workstreams": [
+        "W12",
+        "W13",
+        "W17"
+      ],
+      "artboard": "project/MobileTestFlight.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileTestFlight.dc.html"
+    },
+    {
+      "id": "mp-s111-lock-screen",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s111-lock-screen.png",
+      "sha256": "d72ac127aeead95e0c314a4dbff9abfaf2323dcbe5061a0556ef25c73593ea96",
+      "bytes": 203588,
+      "width": 784,
+      "height": 884,
+      "screen": "S111",
+      "kind": "screen",
+      "title": "Lock screen · The Live Activity carries the mark",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/MobileLive.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/MobileLive.dc.html"
+    },
+    {
+      "id": "mp-s112-island",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s112-island.png",
+      "sha256": "07a17e8e2772c13a52103094eefeb3fa7b7be96d9690cdfd074942834ae96c18",
+      "bytes": 86170,
+      "width": 1440,
+      "height": 660,
+      "screen": "S112",
+      "kind": "screen",
+      "title": "Island · Three states in three forms",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/IslandStates.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/IslandStates.dc.html"
+    },
+    {
+      "id": "mp-s113-watch-glances",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s113-watch-glances.png",
+      "sha256": "ab175293a651efd004872553653968f077593c9e01345a82ccc3a8c4822171a9",
+      "bytes": 83385,
+      "width": 1440,
+      "height": 560,
+      "screen": "S113",
+      "kind": "screen",
+      "title": "Watch · Glances: faces, the Smart Stack, every family",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/WatchGlance.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/WatchGlance.dc.html"
+    },
+    {
+      "id": "mp-s114-watch-act",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s114-watch-act.png",
+      "sha256": "37dadfca6f37816c8fcaafb94991c09ccaa818deaeee6e3b9fe341aaca4f2ee8",
+      "bytes": 83762,
+      "width": 1660,
+      "height": 560,
+      "screen": "S114",
+      "kind": "screen",
+      "title": "Watch · One button, and Stop asks once",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/WatchAct.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/WatchAct.dc.html"
+    },
+    {
+      "id": "mp-s115-f8-dispatch",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s115-f8-dispatch.png",
+      "sha256": "9624400403fb555ba172c7207e4c97214ba167687296cb2328a00ab51c8c9b4f",
+      "bytes": 231923,
+      "width": 784,
+      "height": 884,
+      "screen": "S115",
+      "kind": "screen",
+      "title": "Flow F8·1 · Dispatch a rule from your program",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/FlowF8Dispatch.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF8Dispatch.dc.html"
+    },
+    {
+      "id": "mp-s116-f8-run",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s116-f8-run.png",
+      "sha256": "463bbc5e07cabef402d477c045013f7240c01d0b0f0e495f3b0aa32a549ac0f6",
+      "bytes": 204704,
+      "width": 784,
+      "height": 884,
+      "screen": "S116",
+      "kind": "screen",
+      "title": "Flow F8·2 · The run, in the same waterfall",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/FlowF8Run.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF8Run.dc.html"
+    },
+    {
+      "id": "mp-s117-f8-ration",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s117-f8-ration.png",
+      "sha256": "762fb185b91333d67f62d136650b728ac658ecaf4951d11a2868ae3eae6b266c",
+      "bytes": 216862,
+      "width": 784,
+      "height": 884,
+      "screen": "S117",
+      "kind": "screen",
+      "title": "Flow F8·2b · The ration is spent",
+      "workstreams": [
+        "W15",
+        "W17"
+      ],
+      "artboard": "project/FlowF8Ration.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF8Ration.dc.html"
+    },
+    {
+      "id": "mp-s118-f8-gate",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s118-f8-gate.png",
+      "sha256": "2aa9a15624085bdbd29833ca2966548e1c02e37fd470445564a90fbb987230b4",
+      "bytes": 222996,
+      "width": 784,
+      "height": 884,
+      "screen": "S118",
+      "kind": "screen",
+      "title": "Flow F8·3 · Your gate, with the facts it used",
+      "workstreams": [
+        "W15",
+        "W17"
+      ],
+      "artboard": "project/FlowF8Gate.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF8Gate.dc.html"
+    },
+    {
+      "id": "mp-s119-f8-send-back",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s119-f8-send-back.png",
+      "sha256": "3a8321f5a9c2a817203f02e69c35c3e6392eec143b12c808ba2c27deda71da25",
+      "bytes": 110875,
+      "width": 784,
+      "height": 884,
+      "screen": "S119",
+      "kind": "screen",
+      "title": "Flow F8·3b · Send back, in your words",
+      "workstreams": [
+        "W15",
+        "W17"
+      ],
+      "artboard": "project/FlowF8Back.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF8Back.dc.html"
+    },
+    {
+      "id": "mp-s120-f8-landed",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s120-f8-landed.png",
+      "sha256": "0f71ef8ab5665c562916ea686430c69a79e460793662b3951678ed963310aea5",
+      "bytes": 201937,
+      "width": 784,
+      "height": 884,
+      "screen": "S120",
+      "kind": "screen",
+      "title": "Flow F8·4 · Landed: where it changed things",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/FlowF8Landed.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF8Landed.dc.html"
+    },
+    {
+      "id": "mp-s121-f13-cold-start",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s121-f13-cold-start.png",
+      "sha256": "2ee7c5b37a4eb2744a2e0e827114376d2dae02c2096b4961c3cb85c77546b9ae",
+      "bytes": 208250,
+      "width": 784,
+      "height": 884,
+      "screen": "S121",
+      "kind": "screen",
+      "title": "Flow F13·2 · Cold start from a notification",
+      "workstreams": [
+        "W15",
+        "W17"
+      ],
+      "artboard": "project/FlowF13Cold.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF13Cold.dc.html"
+    },
+    {
+      "id": "mp-s122-f16-chapter",
+      "image": "docs/design/marimba-panel/2026-12-03/frames/mp-s122-f16-chapter.png",
+      "sha256": "30ca242b094c37c5909e7c1d1685be661d293b5a80e4c1e512cd493daffe65e0",
+      "bytes": 214094,
+      "width": 784,
+      "height": 884,
+      "screen": "S122",
+      "kind": "screen",
+      "title": "Flow F16·2 · A chapter becomes a run",
+      "workstreams": [
+        "W15"
+      ],
+      "artboard": "project/FlowF16Build.dc.html",
+      "source": "specs/design/awsf-v3-plan/source/FlowF16Build.dc.html"
     }
   ]
 }

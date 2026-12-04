@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lanes: three strings and a swipe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#14140F}
+</style>
+</helmet>
+<div class="m-root" style="height:884px">
+<div class="m-phone" role="group" aria-label="Lanes"><div class="m-bokeh"></div><div class="m-tint"></div><div class="m-sheen"></div><div class="m-sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"></rect><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"></rect><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"></rect></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.2l2.1-2.4a3 3 0 0 0-4.2 0z" fill="currentColor"></path><path d="M3.6 6.4a6.3 6.3 0 0 1 8.8 0l-1.3 1.5a4.3 4.3 0 0 0-6.2 0z" fill="currentColor"></path><path d="M1.2 3.8a9.8 9.8 0 0 1 13.6 0l-1.3 1.5a7.8 7.8 0 0 0-11 0z" fill="currentColor"></path></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"></rect><rect x="2.5" y="2.5" width="17" height="8" rx="2" fill="currentColor"></rect><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"></path></svg></span></div><div class="m-island" aria-hidden="true"></div><div class="m-ui"><nav class="m-nav" aria-label="Navigation"><a class="m-back" href="MobileHome.dc.html" aria-label="Back to Factory"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span>Factory</span></a><span class="grow"></span><span class="m-chip "><span class="m-dot work"></span>builder · correcting</span></nav>
+<div style="display:flex;align-items:baseline;gap:8px;flex:none"><span class="m-id" style="font-size:17px">4f2a91c0</span><span class="m-meta">plan-build-test · T2</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span class="m-beads" style="gap:6px" role="img" aria-label="2 of 5 calls"><span class="m-bead sm"></span><span class="m-bead sm"></span><span class="m-bead left sm"></span><span class="m-bead left sm"></span><span class="m-bead left sm"></span></span><span class="m-meta">2 of 5</span><span style="flex:1"></span><span class="m-meta">3 of 4 lanes ‹ ›</span></div>
+<div style="position:relative;flex:1;min-height:0">
+  <div style="display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr));gap:0 6px;padding-bottom:8px;border-bottom:1px solid rgba(218,241,222,.1)">
+    <span></span>
+    <div><div class="m-h3" style="font-size:13.5px">planner</div><div class="m-meta m-lanehd">claude/opus-5-5</div></div>
+    <div><div class="m-h3" style="font-size:13.5px">builder</div><div class="m-meta m-lanehd">codex/gpt-6.2-sol</div></div>
+    <div><div class="m-h3" style="font-size:13.5px">reviewer</div><div class="m-meta m-lanehd">claude/opus-5-5</div></div>
+  </div>
+  <div style="position:relative;height:500px;margin-top:10px">
+    <svg width="350" height="500" viewBox="0 0 350 500" aria-hidden="true" style="position:absolute;left:0;top:0">
+      <g stroke="#2F7A5B" stroke-width="2"><line x1="95" y1="0" x2="95" y2="500"></line><line x1="200" y1="0" x2="200" y2="500"></line><line x1="305" y1="0" x2="305" y2="500" stroke-dasharray="3 7"></line></g>
+      <g font-family="JetBrains Mono, monospace" font-size="10" fill="#8EB69B"><text x="0" y="12">0s</text><text x="0" y="78">4m 12s</text><text x="0" y="196">9m 48s</text><text x="0" y="400">21m 54s</text><text x="0" y="470">now</text></g>
+    </svg>
+    <div class="m-phase m-lane" style="position:absolute;left:46px;right:0;top:0;height:36px;padding:8px 12px"><div style="display:flex;justify-content:space-between"><span class="m-h3" style="font-size:13px">request</span><span class="m-meta">0s · engineer</span></div></div>
+    <div class="m-phase m-lane" style="position:absolute;left:56px;width:78px;top:66px;height:96px;padding:8px 8px 8px 14px"><span class="m-ticks"></span><div class="m-h3" style="font-size:12.5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg> plan</div><div class="m-meta" style="font-size:10px">4m 12s</div></div>
+    <div class="m-phase live m-lane" style="position:absolute;left:161px;width:78px;top:184px;height:200px;padding:8px 8px 8px 14px"><span class="m-ticks"></span><div class="m-h3" style="font-size:12.5px">build</div><div class="m-meta" style="font-size:10px;color:#DAF1DE">12m 06s</div><div class="m-meta" style="font-size:10px">correcting 1/1</div></div>
+    <div class="m-phase host m-lane" style="position:absolute;left:46px;right:0;top:396px;height:44px;padding:8px 10px;display:flex;align-items:center;gap:6px"><span class="m-gl">commit 3f10ab7c</span><span class="m-gl" style="border-style:dashed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>diff_matches_claims</span></div>
+    <div class="m-phase later m-lane" style="position:absolute;left:266px;width:78px;top:452px;height:44px;padding:6px 8px"><div class="m-h3" style="font-size:12px">review</div><div class="m-meta" style="font-size:10px">queued</div></div>
+  </div>
+</div>
+<div class="m-line" style="color:rgba(218,241,222,.84)">A failed gate sent the builder back into the same session · correcting 1/1 · no call spent.</div></div><div class="m-home"></div></div>
+<div class="m-side"><header class="m-sidehd"><b>92</b><span>Lanes: three strings and a swipe</span></header><aside class="m-note" aria-label="For builders"><div class="ne"><span>Lanes are strings, not columns of colour</span><i>SH 17d · redraws Four lanes</i></div><p>With one agent a phase card is full width. From two agents up each role hangs on its own string, in the arm green of the mark, with its route written above it. Cards drop to name, duration and ticks; the rest moves to the evidence sheet. The failed gate is a cross on the host band, because shape, not colour, says what kind of thing it is.</p></aside><section class="m-facts" aria-label="What a build must match"><div class="ne"><span>Must match</span><i>4 facts</i></div><ol><li><i>S92.1 · drawn</i>From two agents up, each lane is a vertical string with its role and route above it; three show and the fourth is a swipe away.</li><li><i>S92.2 · drawn</i>A phase is a short card on its string with glyph, name, duration and its event ticks.</li><li><i>S92.3 · drawn</i>A failed gate is drawn with a cross on the host band, not in a colour of its own.</li><li><i>S92.4 · rule</i>A correction in the same session spends no call, and the screen says so.</li></ol></section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":784,"height":884}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

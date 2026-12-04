@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sealed: the host checked it</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#14140F}
+</style>
+</helmet>
+<div class="m-root" style="height:884px">
+<div class="m-phone sello" role="group" aria-label="Sello, sealed"><div class="m-sb"><span class="crumb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Smart Health</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"></rect><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"></rect><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"></rect></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.2l2.1-2.4a3 3 0 0 0-4.2 0z" fill="currentColor"></path><path d="M3.6 6.4a6.3 6.3 0 0 1 8.8 0l-1.3 1.5a4.3 4.3 0 0 0-6.2 0z" fill="currentColor"></path><path d="M1.2 3.8a9.8 9.8 0 0 1 13.6 0l-1.3 1.5a7.8 7.8 0 0 0-11 0z" fill="currentColor"></path></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"></rect><rect x="2.5" y="2.5" width="17" height="8" rx="2" fill="currentColor"></rect><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"></path></svg></span></div><div class="m-island" aria-hidden="true"></div><span style="position:absolute;z-index:3;left:110px;top:118px;display:flex"><dc-import name="Pendulum" state="done" size="170" hint-size="170px,109px"></dc-import></span><div class="m-ui"><div style="display:flex;align-items:center;gap:10px;min-height:44px"><svg width="40" height="40" viewBox="0 0 48 48" role="img" aria-label="Sello"><circle cx="24" cy="24" r="23" fill="#E7E2D3"></circle><circle cx="24" cy="24" r="19.6" fill="none" stroke="#0F2A1E" stroke-opacity=".25" stroke-width="1" stroke-dasharray="1.4 2.2"></circle><g transform="translate(9 9) scale(1.25)" fill="none" stroke="#0F2A1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3"></path></g></svg><div><div class="s-brand">Sello</div><div class="m-meta" style="font-size:10.5px;white-space:nowrap">signs for your factory</div></div><span style="flex:1"></span><span class="m-meta" style="white-space:nowrap"></span></div>
+<div style="height:150px;flex:none"></div>
+<div style="text-align:center"><h1 class="s-title" style="color:#4FE3A1">Sealed</h1><p class="m-p" style="color:rgba(231,226,211,.86);margin-top:8px">The host checked your signature and landed 99974f3 on main.</p></div>
+<section class="s-paper" aria-label="What happened">
+  <div class="pr"><span class="k">act</span><span class="v">land</span></div><div class="pr"><span class="k">verified</span><span class="v">21:53:06 · by the host</span></div><div class="pr"><span class="k">main</span><span class="v">5f1c0d2 → 99974f3 · fast-forward</span></div><div class="pr"><span class="k">journal</span><span class="v">seq 4128 · signature kept</span></div><div class="pr"><span class="k">signed by</span><span class="v">this iPhone · 1 of 2 devices</span></div>
+</section>
+<div class="s-card" style="font:400 13px/1.5 Archivo;color:rgba(231,226,211,.84)">Anyone can check this later with your public keys. The signature lives in the journal, not on this phone. Nothing was pushed.</div>
+<a class="s-bt" href="MobileHome.dc.html" style="margin-top:auto">Back to Smart Health</a></div><div class="m-home"></div></div>
+<div class="m-side"><header class="m-sidehd"><b>101</b><span>Sealed: the host checked it</span></header><aside class="m-note" aria-label="For builders"><div class="ne"><span>Done is the Venn, sealed is the record</span><i>SH 19b · new</i></div><p>The pendulum’s done state, three nodes folded into a green Venn, doubles as the seal. Under it the paper records what the host did with your signature: when it verified, how main moved and where the signature is kept. Pushing is not mentioned because it did not happen; publishing is its own act after this.</p></aside><section class="m-facts" aria-label="What a build must match"><div class="ne"><span>Must match</span><i>4 facts</i></div><ol><li><i>S101.1 · drawn</i>The mark turns done, its three nodes in the green Venn, under the word Sealed.</li><li><i>S101.2 · drawn</i>The paper now records what happened: act, verification time, the move of main, journal position and which device signed.</li><li><i>S101.3 · rule</i>The signature is kept in the journal and can be checked later with the public keys.</li><li><i>S101.4 · drawn</i>One way out, back to the app that asked.</li></ol></section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":784,"height":884}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
