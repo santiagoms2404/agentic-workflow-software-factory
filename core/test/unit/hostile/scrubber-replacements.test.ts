@@ -38,7 +38,7 @@ test("Basic candidate matches today's exact ranges and replacements on generated
 test("Basic candidate meets the cost ratio and the old pattern does not", t => {
   assert.ok(shipped);
   const legacy = shipped.source === LEGACY_BASIC.source ? shipped : LEGACY_BASIC;
-  // Fixed in-memory inputs, each at most 64 KiB. Legacy gets one 64 KiB pass.
+  // Fixed in-memory inputs, each at most 64 KiB. Legacy gets five 64 KiB passes.
   const nearMisses = (size: number) => {
     const unit = ["Basic", " ", "a".repeat(12), "!"].join("");
     return unit.repeat(Math.floor(size / unit.length)).padEnd(size, "!");
@@ -53,9 +53,13 @@ test("Basic candidate meets the cost ratio and the old pattern does not", t => {
   };
   const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!;
   sample(candidate, small, 16);
-  const batches = Array.from({ length: 7 }, () => [sample(candidate, small, 12), sample(candidate, large, 12)] as const);
+  // Four times the runs at a quarter of the size, so neither sample is shorter than one scheduler slice.
+  const batches = Array.from({ length: 7 }, () => [sample(candidate, small, 48), sample(candidate, large, 12)] as const);
   const newRatio = median(batches.map(([, largeSample]) => largeSample)) / median(batches.map(([smallSample]) => smallSample));
-  const oldRatio = sample(legacy, large, 1) / median(Array.from({ length: 3 }, () => sample(legacy, small, 1)));
+  // Interleave the sizes so a lasting load slows both alike; the medians drop brief stalls.
+  sample(legacy, small, 1);
+  const legacyBatches = Array.from({ length: 5 }, () => [sample(legacy, small, 3), sample(legacy, large, 1)] as const);
+  const oldRatio = median(legacyBatches.map(([, largeSample]) => largeSample)) / median(legacyBatches.map(([smallSample]) => smallSample));
   t.diagnostic(`64 KiB / 16 KiB: candidate ${newRatio.toFixed(2)}, legacy ${oldRatio.toFixed(2)}`);
   assert.ok(newRatio < 8, "candidate must stay under the cost ratio");
   assert.ok(oldRatio >= 8, "the same cost ratio must refuse the legacy pattern");
