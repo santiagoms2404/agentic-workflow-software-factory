@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { parse as parseYaml, stringify as toYaml } from "yaml";
 import type {
   Availability,
   BrokerProcessRegistration,
@@ -170,15 +171,18 @@ async function world(percent?: number) {
   for (const id of TICKETS) writeFileSync(join(directory, `${id}.md`), ticketSource(id));
   git(canonical, "add", ".");
   git(canonical, "-c", `user.name=${OWNER.name}`, "-c", `user.email=${OWNER.email}`, "commit", "-m", "test: seed a shift's tickets");
-  const configText = readFileSync(resolve("awsf.config.yaml"), "utf8")
+  const configDoc = parseYaml(readFileSync(resolve("awsf.config.yaml"), "utf8")
     .replaceAll("interrupted_turn: true", "interrupted_turn: false")
     .replace("  seed_paths: [node_modules]", "  seed_paths: []")
     .replace("test: { argv: [npm, run, test:unit], timeout_seconds: 600 }", "test: { argv: [node, -e, process.exit(0)], timeout_seconds: 10 }")
     .replace("  typecheck: { argv: [npm, run, typecheck], timeout_seconds: 300 }\n", "")
     .replace("  lint: { argv: [npm, run, lint], timeout_seconds: 300 }\n", "")
     .replace("  journeys: { argv: [npm, run, test:journeys], timeout_seconds: 2400 }\n", "")
-    .replace(/^ {2}traps:.*\n/gmu, "")
-    .replace(/^routing:\n/mu, percent === undefined ? "routing:\n" : `routing:\n  quota_stop:\n    default: { minutes: 0, percent: ${percent}, probe_timeout_ms: 1000 }\n`);
+    .replace(/^ {2}traps:.*\n/gmu, "")) as Record<string, any>;
+  // The world states its own quota stop and never inherits the project's.
+  if (percent === undefined) delete configDoc.routing.quota_stop;
+  else configDoc.routing.quota_stop = { default: { minutes: 0, percent, probe_timeout_ms: 1000 } };
+  const configText = toYaml(configDoc);
   const config = loadConfig(configText);
   const configPath = join(root, "awsf.config.yaml");
   writeFileSync(configPath, configText);

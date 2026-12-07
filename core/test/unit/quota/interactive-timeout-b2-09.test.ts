@@ -3,19 +3,22 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { parse as parseYaml, stringify as toYaml } from "yaml";
 import { configuredInteractiveTimeout } from "../../../src/cli/commands/quota.ts";
 import { gatherDoctorRows } from "../../../src/doctor/gather.ts";
 import { DEFAULT_QUOTA_PROBE_TIMEOUTS } from "../../../src/quota/probe.ts";
 
-const baseConfigText = readFileSync(new URL("../../../../awsf.config.yaml", import.meta.url), "utf8");
-const configWithQuotaStop = baseConfigText.replace(
-  "routing:",
-  `routing:
-  quota_stop:
-    default:
-      minutes: 15
-      probe_timeout_ms: 2500`,
-);
+const configDoc = parseYaml(
+  readFileSync(new URL("../../../../awsf.config.yaml", import.meta.url), "utf8"),
+) as Record<string, any>;
+// The test states its own quota stop and replaces whatever the project sets.
+configDoc.routing.quota_stop = {
+  default: {
+    minutes: 15,
+    probe_timeout_ms: 2500,
+  },
+};
+const configWithQuotaStop = toYaml(configDoc);
 
 test("B2-09: configuredInteractiveTimeout maintains 8000ms default when boundary probe_timeout_ms is shorter", () => {
   const routes = [{ adapterId: "claude" }];

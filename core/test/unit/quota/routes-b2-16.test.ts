@@ -21,6 +21,8 @@ function routeConfig(slug = "route-project") {
     stub: { kind: "fixture" },
   };
   doc.routing.default_worker = "claude";
+  // These routes need no quota stop; never inherit the project's.
+  delete doc.routing.quota_stop;
   for (const agent of doc.agents as Array<Record<string, any>>) {
     agent.harness.adapter = "claude";
   }
@@ -206,6 +208,7 @@ test("B2-16: maps diverse route types correctly when placed plan repository has 
       hidden: { kind: "claude-code", executable: "claude", enabled: false },
     };
     doc.routing.default_worker = "claude";
+    delete doc.routing.quota_stop;
     for (const agent of doc.agents as Array<Record<string, any>>) {
       agent.harness.adapter = "claude";
     }
