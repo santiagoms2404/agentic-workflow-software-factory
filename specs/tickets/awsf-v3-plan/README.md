@@ -1,4 +1,4 @@
-# Tickets — AWSF v3 spine, W01–W15
+# Tickets — AWSF v3 spine, W01–W16
 
 One file per **workstream**, generated from
 [`../../awsf-v3-plan-build-prompts.md`](../../awsf-v3-plan-build-prompts.md) § Section B on
@@ -28,9 +28,9 @@ prompt re-cuts that plan.
 
 | Field | Type | Source |
 |---|---|---|
-| `id` | `W01`–`W15` | filename; `W05` = spine task 5 = milestone M5 |
+| `id` | `W01`–`W16` | filename; `W05` = spine task 5 = milestone M5 |
 | `title` | quoted string | the Section B heading after `T<nn> — `, verbatim |
-| `milestone` | `M1`–`M15` | one workstream per milestone |
+| `milestone` | `M1`–`M16` | one workstream per milestone |
 | `state` | `todo` \| `wip` \| `done` \| `failed` | mirrors the spine's `[]` / `[wip]` / `[x]` / `[f]` |
 | `depends_on` | list of ids | derived, below |
 
@@ -59,6 +59,7 @@ is not `done`, it also orders completion. Edges are real and backward, never a c
 | W13 | W02, W07, W11 | staging receives validated builds of a scored project; GR |
 | W14 | W02, W08, W13 | pulled when the harness opens, watching what deploy published; GR |
 | W15 | W08, W12 | only after the harness is proven, and the native app needs the Mac |
+| W16 | W02 | added 2026-12-06; checkpoint refusals enter W02's trap ledger; GR. W06's deep plan waits for W16's approval, stated in W06's prompt because the fence takes only earlier ids |
 
 **Gate GR (intent decision 13)** is stricter than the fence: no autonomy-widening build in W05,
 W06, W07 (agent-driven half), W08, W10, W13 or W14 lands before W02 is `[x]`. Each of those lists
@@ -79,7 +80,7 @@ The spine's markers are the source of truth. When a workstream's marker flips in
 `awsf-v3-plan.html`, its `state:` here flips **in the same commit** (invariant 12, enforced by
 `core/test/unit/meta/ticket-plan-sync.test.ts`). A marker moves to `[wip]` in the owner's commit
 approving the deep plan, and to `[x]` only when that deep plan's final milestone lands. **The
-session that authors a deep plan flips nothing here.** At authoring, W01–W15 are all `todo`.
+session that authors a deep plan flips nothing here.** At authoring, W01–W15 are all `todo`; W16, added on 2026-12-06, starts `todo`.
 
 ## Handoff sections
 

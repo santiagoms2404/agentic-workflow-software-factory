@@ -115,7 +115,7 @@ author, committer or co-author.
 
 # Section B — Task prompts (recommended)
 
-Fifteen prompts, one per workstream, in the spine's order. Headings are numbered `T<nn>` because the
+Fifteen prompts, one per workstream, in the spine's order, and a sixteenth, T16, added by the 2026-12-06 amendment. Headings are numbered `T<nn>` because the
 sync fence parses this section with a `T`-anchored pattern. The workstream identity is the `W<nn>`
 in the title, and the ticket is `specs/tickets/awsf-v3-plan/W<nn>.md`.
 
@@ -602,6 +602,8 @@ EXECUTION
 PREDECESSORS
   W02's and W05's deep plans approved. The policy composes with W19's leases and its M4
   fallback route. GR: no policy-chosen route runs before W02 is [x].
+  W16's deep plan approved (amendment 2026-12-06). The sync fence takes only earlier ids, so
+  this order is stated here and not in depends_on.
 
 READ FIRST
   AGENTS.md - invariants 3, 4, 7 and 13
@@ -610,6 +612,7 @@ READ FIRST
   specs/awsf-v3-assessment-and-direction.md - N4 and F15
   specs/awsf-v2-w18-route-metrics.html - what the metrics can and cannot separate
   specs/awsf-v2-w19-jev-delegate.html - M4's route fallback, as re-cut by W05
+  specs/awsf-v3-w16-shift-checkpoints.html - routes per phase kind and instance, independence
   awsf.config.yaml - routing (no_fallback: true) and role routes
 
 DO
@@ -619,6 +622,9 @@ DO
   chooses within bounds, journals every choice with the policy version and inputs, fails closed,
   and never spends on an API outside a lease. Provider failover. Lean delegation profiles (F15:
   20,897 -> 1,215 loaded tokens). Cache-stable prompt prefixes.
+  Owner-chosen routes per ticket and per phase instance are W16's (ticket routes:, --route by
+  phase kind or instance id). The policy fills only a phase no owner route names, and checks
+  review independence by W16's rule: each build and repair reviewed once by another provider.
 
 DECIDED 2026-10-02 - APPLY, DO NOT REOPEN
   Q3 - bounds per task class per provider window, plus a daily ceiling. The stricter of policy
@@ -1353,6 +1359,83 @@ COMMIT
 MARKERS
   Flip nothing. W15's [x] closes the last v3 workstream; the spine's own Validation rows are
   then checked in the owner's closing commit.
+
+STOP WHEN
+  The deep plan is authored, every open decision is surfaced, and the owner has it in hand.
+```
+
+### T16 — W16 · Shift checkpoints
+
+```
+[CHOOSE YOUR PROVIDER — pick by live quota]
+  MODEL   Opus 5.5 · EFFORT xhigh
+  GPT     codex:gpt-6-sol · reasoning xhigh
+  WHY     it changes what a shift runs without the owner, and a wrong default spends quota on
+          every later shift.
+
+TASK 16 of 16. Plan: specs/awsf-v3-plan.html. Milestone: M16. Added by the 2026-12-06
+amendment; tasks 1 to 15 keep their "of 15" counts.
+WORKSTREAM: W16 - Shift checkpoints (Phase B).
+REPOSITORY: this AWSF checkout. You write only the deep plan, its build prompts and its ticket set.
+
+You are authoring a DEEP PLAN. You write no implementation code.
+
+EXECUTION
+  The deep plan was authored with the amendment that added W16. This prompt governs a re-cut
+  after its opposite-provider review or the owner's review. Its implementation tasks run as
+  managed shifts, one per milestone.
+
+PREDECESSORS
+  W02 [x]. GR holds: W02 closed on 2026-10-09.
+
+READ FIRST
+  AGENTS.md - invariants 3, 4, 5, 8, 11, 12 and 13
+  specs/awsf-v3-plan.html - the W16 and W06 blocks IN FULL, the 2026-12-06 Amendment
+  specs/awsf-v2-w17-shift.html - the shift W16 reshapes
+  specs/awsf-v2-w18-route-metrics.html - the role rows W16 splits by phase kind
+  specs/awsf-v2-w19-jev-delegate.html - T11, T13, T14 and T15, which W16 hands off to
+  specs/brainstorms/2026-11-24-design-contract.md - DC4
+  specs/tickets/T28.md - the fence W16 folds in
+
+DO
+  Invoke /plan-sota to author or re-cut specs/awsf-v3-w16-shift-checkpoints.html, its
+  -build-prompts.md, and specs/tickets/awsf-v3-w16-shift-checkpoints/ with a README.
+  A sealed shift shape: checkpoint presets and --checkpoint-after, a repairer role with bounded
+  rounds and an independent recheck, a final Shift Review that repairs and judges again,
+  evidence bound per ticket at most 48 frames per phase instance, owner-only judgments
+  collected, routes per phase kind and instance, degrade-review per review instance, and
+  phase-kind metrics. The legacy shape compiles to today's bytes.
+
+DECIDED 2026-12-06 - APPLY, DO NOT REOPEN
+  The thirteen rulings recorded in the deep plan's Decisions already taken.
+
+AMENDMENTS AND OWNER-SIDE WORK
+  The repairer role, a host edge back to RUNNING, L8's codes, the shift call cap and the
+  design-index rekey are owner commits under GA at gate G16-1.
+
+DO NOT
+  Write implementation code. Split a shift to fit a limit. Let a repair judge its own fix.
+
+BUILDER READY
+  node --experimental-strip-types --test core/test/unit/meta/ticket-plan-sync.test.ts passes
+  with the ticket set, npm run test:unit is green, and git status --porcelain shows only
+  files under specs/.
+
+OWNER ACCEPTANCE
+  The owner reviews the deep plan and its review record, settles W16-Q1 and W16-Q2, then
+  approves it or returns a plan-sota-review v1 block.
+
+COMMIT
+  Manual: commit only if the owner authorizes it in this session, as Santiago Marin
+  <santiagomarinsuarez@me.com>. Otherwise leave the files uncommitted and return a proposed
+  message: docs(specs): author the AWSF v3 W16 shift checkpoints deep plan
+  Never name an agent, model or tool in commit identity, message or trailers.
+
+MARKERS
+  Flip nothing.
+
+HANDOFF
+  Return dated handoffs for W05 (T11, T13, T14, T15), W06, W07, W08 and W15.
 
 STOP WHEN
   The deep plan is authored, every open decision is surfaced, and the owner has it in hand.

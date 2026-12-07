@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan: AWSF v3 W16 — Shift checkpoints</title>
+<style>
+/* W04 deep plan: the v3 spine's stylesheet as W01, W02 and W03 carry it, unchanged. AWSF dashboard "Forest" palette, mirrored from dashboard/src/styles/dashboard.css
+   and dashboard/src/theme.ts so the plan reads as part of the product it plans.
+   Dark is the default; light follows the reader's colour scheme. The review layer
+   reuses --bg / --fg / --muted / --accent. Mermaid mirrors the same hex values. */
+:root {
+  --bg:#051F20; --panel:#0B2B26; --panel-2:#163832; --border:#235347;
+  --dim:#8EB69B; --text:#DAF1DE;
+  --green:#71D6A0; --red:#FF8278; --blue:#74BDE8; --amber:#E4B75F;
+  --cyan:#62C2AA; --purple:#A8C7B5; --violet:#8AAFA4; --accent:#ADB9EE; --select-all:#C9A6DD;
+
+  --panel-3:color-mix(in srgb, var(--bg) 64%, var(--panel));
+  --border-soft:color-mix(in srgb, var(--border) 34%, transparent);
+  --surface:linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, var(--panel-2)),
+            color-mix(in srgb, var(--panel-3) 98%, var(--bg)));
+
+  --sans:"Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --mono:ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --radius:16px;
+
+  /* aliases the review layer reads */
+  --fg:var(--text); --muted:var(--dim);
+  --maxw:1120px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:#DAF1DE; --panel:#EAF7EE; --panel-2:#C6E4CF; --border:#8EB69B;
+    --dim:#235347; --text:#051F20;
+    --green:#16683F; --red:#A3332F; --blue:#1D5E86; --amber:#714907;
+    --cyan:#176E66; --purple:#5B4768; --violet:#4F6574; --accent:#454A87; --select-all:#6B4A86;
+  }
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:var(--sans);
+  font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+main { max-width:var(--maxw); margin:0 auto; padding:44px 16px 160px; }
+h1,h2,h3,h4,h5 { line-height:1.25; font-weight:650; letter-spacing:-.01em; }
+h1 { font-size:32px; margin:0 0 8px; }
+h2 { font-size:23px; margin:56px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+h3 { font-size:19px; margin:32px 0 8px; }
+h4 { font-size:16px; margin:22px 0 8px; color:var(--accent); }
+h5 { font-size:12px; margin:0 0 6px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+p { margin:0 0 14px; }
+a { color:var(--accent); }
+::selection { background:color-mix(in srgb, var(--accent) 35%, transparent); }
+strong { font-weight:650; }
+em { color:var(--dim); }
+small, .muted { color:var(--dim); }
+
+code { font-family:var(--mono); font-size:.84em; background:var(--panel-2); border:1px solid var(--border-soft);
+  border-radius:6px; padding:1px 5px; }
+pre { background:var(--panel); border:1px solid var(--border-soft); border-radius:12px; padding:14px 16px;
+  overflow-x:auto; font-family:var(--mono); font-size:13px; line-height:1.55; }
+pre code { background:none; border:none; padding:0; }
+
+table { width:100%; border-collapse:collapse; margin:12px 0 18px; font-size:14px; display:block; overflow-x:auto; }
+th, td { padding:8px 10px; border:1px solid var(--border-soft); text-align:left; vertical-align:top; }
+th { background:var(--panel-2); color:var(--dim); font-weight:600; font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+td.num { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+
+.sub { color:var(--dim); margin:0 0 6px; }
+.meta { margin:14px 0 0; font-size:14px; }
+.meta summary { cursor:pointer; color:var(--dim); font-family:var(--mono); font-size:13px; }
+.meta dl { display:grid; grid-template-columns:130px 1fr; gap:6px 14px; margin:12px 0 0; padding:14px;
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); }
+.meta dt { color:var(--accent); font-family:var(--mono); font-size:12px; }
+.meta dd { margin:0; color:var(--dim); font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; }
+
+figure { margin:26px 0; text-align:center; }
+figure svg, figure .mermaid { max-width:100%; height:auto; }
+figure .mermaid { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:18px 12px; overflow-x:auto; color:var(--dim); font-size:13px; }
+figcaption { color:var(--dim); font-size:14px; margin-top:10px; }
+
+.card { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:14px 18px; margin:14px 0; font-size:15px; }
+.card.rule { border-left:3px solid var(--accent); }
+.card.warn { border-left:3px solid var(--amber); }
+
+.tag { display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+  padding:1px 7px; border-radius:999px; margin-right:6px; border:1px solid var(--border); color:var(--dim); }
+.tag.new { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+.files ul { list-style:none; padding:0; }
+.files li { padding:5px 0; border-bottom:1px solid var(--border-soft); font-size:15px; }
+
+/* Phase chips: free hues only, never a status colour. */
+.chip { display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+  padding:2px 9px; border-radius:999px; margin-left:8px; vertical-align:2px; border:1px solid currentColor; }
+.chip.pa { color:var(--cyan); } .chip.pb { color:var(--purple); }
+.chip.pc { color:var(--violet); } .chip.pd { color:var(--accent); }
+.xlabel { font-family:var(--mono); font-size:12px; color:var(--dim); margin-left:6px; vertical-align:2px; }
+
+.phase { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:22px 22px 16px; margin:28px 0; }
+.phase > h3 { margin-top:0; }
+.status { color:var(--dim); }
+.deep-plan { margin:2px 0 12px; font-size:14px; font-family:var(--mono); }
+.deep-plan a { text-decoration:none; border-bottom:1px dotted var(--accent); }
+.deep-plan .muted { font-family:var(--sans); font-style:italic; }
+.taskmeta { font-size:14px; }
+.taskmeta th { width:150px; text-transform:none; letter-spacing:0; font-size:13px; }
+.checklist { list-style:none; padding:0; margin:8px 0 14px; }
+.checklist li { padding:4px 0; font-size:15px; }
+.checklist li .status { margin-right:6px; }
+.loop { border:1px dashed var(--border); border-radius:12px; padding:10px 14px; margin:14px 0 4px; font-size:14px; }
+.gate { font-family:var(--mono); color:var(--accent); }
+.waiting { color:var(--amber); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+
+#questionables details, #amendments details { background:var(--surface); border:1px solid var(--border-soft);
+  border-radius:12px; padding:10px 14px; margin:10px 0; }
+#questionables summary, #amendments summary { cursor:pointer; font-weight:600; font-size:15px; }
+.qa-answer { margin:10px 0 2px; font-size:15px; color:var(--dim); }
+.qdecided { color:var(--green); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+.decided { margin:10px 0 0; padding:8px 12px; font-size:15px; border-left:3px solid var(--green); border-radius:0 8px 8px 0; background:color-mix(in srgb, var(--green) 8%, transparent); }
+.qa-answer.rec { color:var(--text); border-left:3px solid var(--accent); padding-left:10px; }
+
+@media (max-width:720px) {
+  .meta dl { grid-template-columns:1fr; }
+  h1 { font-size:26px; }
+  .phase { padding:16px 14px 10px; }
+}
+
+/* W01 additions: milestone tags, open Questionables, the identifier spine. */
+.wtag { display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase;
+  padding:1px 7px; border-radius:999px; margin-left:8px; vertical-align:2px; border:1px solid var(--border); color:var(--dim); }
+.wtag.raise { color:var(--amber); border-color:color-mix(in srgb, var(--amber) 45%, transparent); }
+.qopen { color:var(--amber); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+.qdone { color:var(--green); font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-right:6px; }
+dl.spine dt { margin-top:10px; } dl.spine dd { margin:4px 0 0 0; font-size:15px; }
+section.phase .sub { font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===== HEADER + UPDATABLE METADATA ===== -->
+  <header>
+    <h1>Plan: AWSF v3 W16 — Shift checkpoints</h1>
+    <p class="sub">A shift gets review checkpoints the owner places, a separately named Repair phase that fixes what a checkpoint finds without stopping for the owner, a final Shift Review that can repair and judge again, design evidence bound to each ticket, and a model, effort and provider for each phase. The plan first defines the shape and its evidence, then lets selection seal it, then runs it, and only then measures and proves it.</p>
+    <p class="sub"><strong>This is a deep plan for spine workstream W16,</strong> added to the v3 spine by the amendment of 2026-12-06. Authoring it wrote no code and moved no marker. Every marker below starts <code>[]</code>.</p>
+    <details class="meta">
+      <summary>Metadata</summary>
+      <dl>
+        <dt>created</dt>      <dd>2026-12-06</dd>
+        <dt>modified</dt>     <dd>2026-12-06 (authored after the owner took all thirteen recommendations of the decision table), 2026-12-07 (G16-S: grounding review G16-F1 to G16-F17 applied, W16-Q2 ruled, T28 kept open)</dd>
+        <dt>commits</dt>      <dd>authoring base 600a6da; not yet committed (the owner commits)</dd>
+        <dt>agent name</dt>   <dd>claude-opus-5-5 (marimba driving session)</dd>
+        <dt>session id</dt>   <dd>not recorded: AGENTS.md invariant 1 keeps live session state out of every committed file</dd>
+        <dt>back refs</dt>    <dd>./awsf-v3-plan.html (§ Workstreams → Milestone M16 → W16; § Workstreams → Milestone M6 → W06, narrowed; gates GR and GA; the 2026-12-06 Amendment), ./tickets/awsf-v3-plan/W16.md, ./brainstorms/2026-11-24-design-contract.md (DC4), ./awsf-v2-w17-shift.html (the shift this reshapes), ./awsf-v2-w18-route-metrics.html (the role rows this splits), ./awsf-v2-w19-jev-delegate.html (T11, T13, T14, T15), ./awsf-v3-w04-session-record.html (paused, resumes unchanged), ./tickets/T28.md (folded into T05), ../AGENTS.md (invariants 1, 3, 4, 5, 7, 8, 10, 11, 12, 13)</dd>
+        <dt>forward refs</dt> <dd>./awsf-v3-w16-shift-checkpoints-build-prompts.md (§ Section B, the prompt source), ./tickets/awsf-v3-w16-shift-checkpoints/ (README, T01–T17)</dd>
+      </dl>
+    </details>
+  </header>
+
+  <figure>
+    <pre class="mermaid">
+flowchart LR
+  S{"G16-S<br/>review, approval,<br/>W16-Q1, W16-Q2"} --> M1["M1 define<br/>T01–T05"]
+  M1 --> G1{"G16-1<br/>role, edge, codes,<br/>cap, rekey"}
+  G1 --> M2["M2 select and route<br/>T06–T09"]
+  M2 --> M3["M3 run<br/>T10–T13"]
+  M3 --> M4["M4 measure and prove<br/>T14–T17"]
+  M4 --> E{"G16-E<br/>W01 as one shift,<br/>handoffs"}
+    </pre>
+    <figcaption>Four milestones, each one shift of today's shape. Every owner commit sits between two milestones, never inside one.</figcaption>
+  </figure>
+
+  <!-- ===== IN PLAIN LANGUAGE ===== -->
+  <section id="plain-language">
+    <h2>In Plain Language</h2>
+    <p>This section explains the plan without technical vocabulary. Everything after it says the same things precisely.</p>
+
+    <h3>What this is about</h3>
+    <p>The owner hands the factory a batch of related jobs to do overnight, one after another, without being asked anything. Today the factory builds every job in the batch and only then has one inspector look at all of them together. If the second job gets something wrong, every later job copies the mistake before anyone looks. The one inspector also cannot see everything at once: the drawings each job must match are capped at a small total, and a long batch's changes are too big to read in one sitting.</p>
+
+    <h3>Why now</h3>
+    <p>The owner's next large batch, the design system of the health app, has seventeen jobs, up to thirty-six drawings for one job and seventy-eight different drawings in all. Run today, it would have to be cut into five batches, each needing the owner, which defeats the reason for running a batch. The owner refused that and asked for the factory to be fixed instead.</p>
+
+    <h3>What we are building</h3>
+    <p>Think of a building site with a site inspector. The owner decides beforehand where the inspector stops: by default, before any later work is built on top of earlier work, such as checking the foundation before the walls go up. When the inspector finds a fault, a separate repair crew fixes only that fault, and a fresh inspection checks the fix; the crew never signs off its own work. One repair attempt is allowed per stop, and a second failure halts the site rather than guessing. At the end, a final inspector walks the whole building for problems between the parts, can call the repair crew once more, and signs off again on the repaired building. Some decisions are the owner's alone, like approving how a colour looks; inspectors set those aside on a list for the owner instead of deciding them. Every job carries its own drawings, and each inspector looks only at the drawings for the work in front of them. The owner can also choose which worker does each job and how hard they think, to spend the subscription where it matters.</p>
+
+    <h3>How we will know it worked</h3>
+    <p>A small made-up batch of two jobs proves it: a planted fault that the automatic tests miss is caught at the stop before the second job starts, repaired without the owner, and a different fault between the two jobs is caught and repaired at the end. The health app's seventeen-job batch is accepted as one batch, with no inspector given more than forty-eight drawings. The status screen says where the batch is and what is waiting for the owner, and the monthly numbers say how often each worker's first attempt passed. Batches set up the old way still run exactly as before. Not part of this: a free-form editor for designing batches, automatic choice of workers by quota, and screenshots of the built pages.</p>
+  </section>
+
+  <!-- ===== PURPOSE ===== -->
+  <section id="purpose">
+    <h2>Purpose</h2>
+    <p>Make one shift carry a whole plan faithfully, so the owner is needed only at the final <code>AWAITING_OWNER</code>. The property that holds whatever the design: <strong>every build and every repair is judged at least once by a provider other than its own, before anything depends on it where the owner placed a checkpoint, and nothing a reviewer may not decide is decided by one.</strong></p>
+    <table>
+      <thead><tr><th>Acceptance target</th><th>Today at 600a6da</th><th>After W16</th></tr></thead>
+      <tbody>
+        <tr><td>Smart Health W01: 17 tickets, 4 milestones, as one shift</td><td>One review after 17 builds; 78 frames cannot be bound (32 per attempt); the review diff is capped at 96,000 characters</td><td>Default shape: 9 checkpoints in 10 review instances, one repair round each, then the shift review; 28 to 50 calls</td></tr>
+        <tr><td>Largest ticket: 36 frames (T15); most facts: 56 (T03)</td><td>Above the 32-frame binding cap</td><td>Each phase instance gets its own frames, at most 48; each frame is stored once</td></tr>
+        <tr><td>Owner stops inside the shift</td><td>Any review concern reaches the owner, and a shift has no owner rework</td><td>Only a spent budget or quota window, a second failure, a contradiction, or a judgment the owner chose to stop on</td></tr>
+        <tr><td>Route choice per phase</td><td>One route per role: <code>--route builder=</code> reaches every build</td><td>Per phase kind and per phase instance, from the ticket or the flag, recorded and reused on recovery</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== PROBLEM ===== -->
+  <section id="problem">
+    <h2>Problem</h2>
+    <p>Read at <code>600a6da</code> on 2026-12-06. The brief's facts were checked at <code>771057c</code>; nothing under <code>core/src</code> changed between the two.</p>
+    <ul>
+      <li><strong>One review for N builds.</strong> <code>ticketPhases</code> compiles every ticket to brief, build and tests and ignores the ticket's <code>workflow</code> field; <code>shift-review-context</code> and <code>shift-review</code> close the shift, and <code>core/src/workflow/shift/compile.ts:274</code> refuses any recipe that does not have exactly N + 1 agent phases. Shift admission counts the same N + 1 at <code>core/src/cli/main.ts:582</code>.</li>
+      <li><strong>A wrong early build is copied before anyone looks.</strong> In Smart Health W01, T02 fixes what orange means and T03 to T17 consume it; the single review comes after all seventeen builds.</li>
+      <li><strong>Visual evidence is one list per attempt, capped at 32.</strong> <code>VISUAL_REFERENCE_LIMITS.maxFrames</code> is 32 (<code>core/src/contracts/visual-references.ts:25</code>), the same frames go to every phase the binding names, and <code>core/src/workflow/visual-references.ts:239-241</code> refuses a binding naming a phase the workflow lacks. The inspection gate requires every bound frame to be opened by the phase itself (<code>core/src/gates/visual-inspection.ts:18-40</code>), so a list sized for the whole shift is also a cost every reviewer pays.</li>
+      <li><strong>The review diff is capped.</strong> <code>REVIEW_CONTEXT_DIFF_MAX_CHARS</code> is 96,000 (<code>core/src/contracts/review-context.ts:38</code>); a seventeen-ticket shift's diff does not fit, and the reviewer is told which files were omitted.</li>
+      <li><strong>Routes are per role.</strong> A compiled phase is routed as its role (<code>core/src/workflow/phase-routing.ts:97</code>); an exact phase id under <code>routing.phase_routes</code> already wins in config, but <code>routablePhaseIds</code> returns only the role owners for a compiled workflow (<code>core/src/workflow/route-flags.ts:158-162</code>), so no flag can name one build.</li>
+      <li><strong>Review independence is all or nothing per attempt.</strong> <code>awsf degrade-review</code> grants at most one same-provider review per attempt (<code>core/src/cli/commands/degrade-review.ts</code>).</li>
+      <li><strong>Nothing can skip a phase.</strong> The phase machine allows QUEUED to SKIPPED (<code>core/src/state/phase-machine.ts:120</code>), but no code in <code>core/src</code> produces it, so a repair that runs only when a review fails needs runner work.</li>
+      <li><strong>The final review cannot hand work back to the host.</strong> L16, REVIEWING to RUNNING, names only the owner as actor and is a correction edge (<code>core/src/state/task-machine.ts:114,129</code>); a test states that rework is never the host's decision (<code>core/test/unit/actors.test.ts:143</code>); and a shift has no owner rework.</li>
+      <li><strong>The call ceiling stops at 20.</strong> <code>MAX_CALL_CEILING</code> is 20 (<code>core/src/state/tiers.ts:67</code>) and one raise adds at most 5 (<code>MAX_GRANT_CALLS</code>, <code>core/src/cli/commands/raise.ts:55</code>). W01 needs 18 calls today and at least 28 with checkpoints.</li>
+      <li><strong>Role metrics cannot tell a checkpoint review from a shift review.</strong> <code>core/src/metrics/role-rows.ts</code> groups agent phases by role only.</li>
+      <li><strong>Ticket frames collide in the data, not the code.</strong> The resolver already reads <code>plan#Tnn</code> keys and ignores a bare key from another plan's index (<code>core/src/contracts/visual-references.ts:121-127</code>, 69f0c03). The bare keys left are in <code>specs/design/awsf-v3-plan/frame-index.json</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ===== SOLUTION ===== -->
+  <section id="solution">
+    <h2>Solution</h2>
+    <p>A <strong>shift shape</strong>: a sealed record, derived at selection from the tickets and the owner's options, that names every phase the shift may run, the review instances, the repair rounds and the call range. The compiler builds it, the runner runs it, status shows it, and metrics count it. A shift with no shape, or with the legacy options, is today's shift, byte for byte.</p>
+    <ul>
+      <li><strong>M1, define.</strong> The shape and its derivation (T01). The DESIGN INPUTS reader and two ticket fields, <code>owner_judgments</code> and <code>routes</code> (T02). Binding v2: frames per ticket, stored once, at most 48 per phase instance (T03). Output contracts for checkpoint reviews and repairs, and the repairer and checkpoint prompts (T04). Light T28's design coverage fence (T05). Nothing runs differently yet.</li>
+      <li><strong>M2, select and route.</strong> The compiler builds the shape and keeps the legacy bytes (T06). Routes per phase kind and instance (T07). <code>awsf new</code> seals the shape, records review independence and binds the call range at confirm (T08). <code>degrade-review</code> per review instance (T09). <code>awsf start</code> refuses a shaped shift until M3.</li>
+      <li><strong>M3, run.</strong> Checkpoint reviews, bounded repair rounds, re-gating and rechecks, with the plan's stops (T10). Frozen evidence per instance and the coverage map (T11). The shift review repairs and judges again; owner judgments are collected (T12). Status shows all of it (T13).</li>
+      <li><strong>M4, measure and prove.</strong> Phase kinds and four outcomes in route metrics (T14) and in <code>awsf metrics</code> (T15). The two-ticket proof and the trap ledger (T16). A W01-sized admission, then the default becomes <code>dependencies</code> (T17).</li>
+    </ul>
+
+    <figure>
+      <pre class="mermaid">
+flowchart LR
+  B1["T01 build<br/>+ gates"] --> CR{"checkpoint<br/>review"}
+  CR -- accept --> B2["T02 build<br/>+ gates"]
+  CR -- blocking --> R["repair<br/>+ gates"]
+  R --> RC{"recheck"}
+  RC -- closed --> B2
+  RC -- still open --> X["BLOCKED"]
+  B2 --> SR{"shift review"}
+  SR -- accept --> O["AWAITING_OWNER"]
+  SR -- blocking --> SRP["shift repair<br/>+ gates"]
+  SRP --> SRC{"shift recheck"}
+  SRC --> O
+      </pre>
+      <figcaption>One checkpoint with one repair round, then the shift review with one. A dependent build starts only after its checkpoint accepts.</figcaption>
+    </figure>
+
+    <h3>Decisions already taken</h3>
+    <p>These bind the plan. It reopens none of them.</p>
+    <ul>
+      <li><strong>The owner's intent, 2026-12-06</strong> (group <code>w04-m1-shift</code>, asks 16 to 18): configurable review phases checked against the ticket, the plans, the vision and the visual references; a separately named builder that applies the reviewer's fixes without reaching <code>AWAITING_OWNER</code>; only the last review is of the whole shift and reaches the owner; every phase kind counted on its own; more phase kinds, planning first; models, efforts and providers per phase. <strong>A shift is never split to work around an AWSF limit.</strong></li>
+      <li><strong>The owner's thirteen rulings, 2026-12-06</strong> (group <code>shift-checkpoints-plan</code>, ask 3, "take all recommendations"):
+        <ol>
+          <li>The wave is v3 W16 "Shift checkpoints", Phase B, depending only on W02. W06 waits for it and loses owner-chosen per-ticket and per-phase routes.</li>
+          <li>Presets <code>final</code>, <code>milestones</code>, <code>dependencies</code>, <code>every</code>, plus <code>--checkpoint-after</code>; the default is <code>dependencies</code>; <code>final</code> compiles to today's shape.</li>
+          <li>One repair round per review, settable 0 to 2 at selection; the same for the shift review; a second failure stops the run as BLOCKED with a stop kind that lists the open findings.</li>
+          <li>Repair is a new <code>repairer</code> role with its own prompt and the builder's tools and write boundary; phase ids <code>tNN-repair</code> and <code>shift-repair</code>.</li>
+          <li>Every build and every repair is reviewed at least once by a provider other than its own, checked at selection and refused before any call.</li>
+          <li><code>degrade-review</code> is per review instance, granted before <code>run</code>, never mid-run.</li>
+          <li>Owner-only judgments are declared in the ticket, deferred by reviewers, collected for the final <code>AWAITING_OWNER</code>; a selection option makes a ticket stop instead.</li>
+          <li>48 frames per phase instance; a checkpoint above that splits at ticket boundaries; a single ticket above it is refused; the shift review gets a coverage map and at most 48 frames for flows between tickets; facts are bounded only by the envelope; binding v1 stays.</li>
+          <li>The 96,000-character diff cap stays; the shift review gets the diff since the last checkpoint inline and reads the rest with its tools.</li>
+          <li>A Plan phase kind, off by default, opted in per ticket at selection, never inferred from the ticket's <code>workflow</code> field.</li>
+          <li>Routes in ticket frontmatter per phase kind, and <code>--route</code> by kind and by exact id. Precedence: exact-id flag, kind flag, ticket, config, role. Recorded on the attempt and reused on recovery.</li>
+          <li>A role for the repairer and a phase-kind column in metrics; four outcome metrics in a new readout after the SHA-pinned one, which stays byte-identical.</li>
+          <li>The drafted plan gets an opposite-provider review before the owner commits it.</li>
+        </ol></li>
+      <li><strong>Design contract DC4, 2026-11-24.</strong> A DESIGN INPUTS block per UI ticket, and a reviewer gives pass or fail per cited fact. Adopted, not re-asked.</li>
+      <li><strong>Backward compatibility.</strong> The phase ids <code>tNN-build</code> and <code>shift-review</code> stay, binding v1 stays, and the pinned <code>awsf metrics</code> readout is untouched, because W04 T23 and T24 and Smart Health use them.</li>
+      <li><strong>Gate GA and invariants 3, 4, 5, 8, 10, 11, 12.</strong> Every protected change is the owner's commit at a boundary. No spawn outside the broker, no <code>shell: true</code>, nothing impure in <code>core/src/state</code>, no push or delete path, no committed runtime record, no agent identity in a commit, plan and tickets in agreement.</li>
+    </ul>
+
+    <h3>Phase kinds</h3>
+    <table>
+      <thead><tr><th>Kind</th><th>Ids</th><th>Owner</th><th>Output</th><th>Runs</th></tr></thead>
+      <tbody>
+        <tr><td>Brief</td><td><code>tNN-brief</code></td><td>host</td><td><code>awsf.plan-output/v1</code></td><td>always, as today</td></tr>
+        <tr><td>Plan</td><td><code>tNN-plan</code></td><td>planner</td><td><code>awsf.plan-output/v1</code></td><td>when the ticket is named in <code>--plan-phase</code></td></tr>
+        <tr><td>Build</td><td><code>tNN-build</code>, then host <code>tNN-tests</code></td><td>builder</td><td><code>awsf.build-output/v1</code></td><td>always, as today</td></tr>
+        <tr><td>Checkpoint review</td><td><code>tNN-checkpoint-context</code>, <code>tNN-checkpoint-review</code></td><td>host, reviewer</td><td><code>awsf.checkpoint-review-output/v1</code></td><td>after the last ticket of each review instance</td></tr>
+        <tr><td>Repair</td><td><code>tNN-repair-k</code>, then host <code>tNN-repair-tests-k</code></td><td>repairer</td><td><code>awsf.repair-output/v1</code></td><td>only when the review before it left a blocking finding open</td></tr>
+        <tr><td>Recheck</td><td><code>tNN-recheck-context-k</code>, <code>tNN-recheck-k</code></td><td>host, reviewer</td><td><code>awsf.checkpoint-review-output/v1</code></td><td>after each repair</td></tr>
+        <tr><td>Shift review</td><td><code>shift-review-context</code>, <code>shift-review</code>; <code>shift-repair-k</code>, <code>shift-repair-tests-k</code>, <code>shift-recheck-context-k</code>, <code>shift-recheck-k</code></td><td>host, reviewer, repairer</td><td>legacy: <code>awsf.review-output/v1</code>; shaped: <code>awsf.checkpoint-review-output/v1</code></td><td>at the end; its rounds only on a blocking finding</td></tr>
+      </tbody>
+    </table>
+    <p>An instance is named by its last ticket, so <code>t08-checkpoint-review</code> covers T05 to T08 in W01. "Checkpoint" already names the runner's recovery checkpoints (<code>checkpointAt</code>); the code keeps that word for recovery, and a review checkpoint is always spelled <code>checkpoint-review</code>.</p>
+
+    <h3>Presets, on Smart Health W01</h3>
+    <table>
+      <thead><tr><th>Preset</th><th>Placement</th><th>W01 checkpoints</th><th>W01 calls, minimum to maximum</th></tr></thead>
+      <tbody>
+        <tr><td><code>final</code></td><td>none; with 0 shift repair rounds, the legacy shape</td><td class="num">0</td><td class="num">18 to 20 (legacy: 18)</td></tr>
+        <tr><td><code>milestones</code></td><td>after the last ticket of each milestone but the final one</td><td class="num">3 (3 instances)</td><td class="num">21 to 29</td></tr>
+        <tr><td><code>dependencies</code> (default)</td><td>before a ticket that depends on unreviewed work</td><td class="num">9 (10 instances)</td><td class="num">28 to 50</td></tr>
+        <tr><td><code>every</code></td><td>after each ticket but the last</td><td class="num">16 (16 instances)</td><td class="num">34 to 68</td></tr>
+      </tbody>
+    </table>
+    <p>Minimum: builds, plus plan phases, plus review instances, plus one shift review. Maximum: two more calls for each allowed round, one round per instance and one for the shift review by default. Under <code>milestones</code>, M4's tickets, 78 frames together, are covered only by the shift review, which opens just the frames the owner names; that is why <code>dependencies</code> is the default. W01's in-selection dependencies and the frame unions behind the split are in Notes.</p>
+
+    <h3>Evidence</h3>
+    <p>At selection the shape is sealed with the tickets' DESIGN INPUTS frame ids; at <code>awsf start</code> binding v2 verifies every frame against the committed index and digests, stores each frame once with the tickets that claim it, and fixes each phase instance's frames: a build its ticket's, a checkpoint instance the union of its tickets', the shift review only the frames the owner named for flows between tickets. Facts travel as text when a facts file is bound. Each review instance also gets its tickets' plan task and milestone text, and the paths and digests of the project's context documents, frozen at start. The coverage map shows, per ticket, which frame and fact was assigned to, opened by and judged by which instance; missing evidence stays visible.</p>
+
+    <h3>Independence, stops and owner judgments</h3>
+    <p>Independence is decided at selection from the resolved routes and checked again at each review launch: a checkpoint instance and its rechecks cover its tickets' builds and its own repairs; the shift review and its rechecks cover everything. An uncovered build or repair blocks <code>awsf start</code> until the owner grants a degrade for a covering review instance or creates a new attempt with other routes. The run pauses only for a spent call budget or quota window (the existing ceiling and quota pauses), and stops as BLOCKED only for <code>checkpoint-unresolved</code> (still open after the last round) or <code>checkpoint-contradiction</code> (requirements that cannot both hold). An owner judgment is never passed by a reviewer; it is collected, or, for a ticket the owner named, pauses the run with a new recovery kind the owner resumes.</p>
+
+    <h3>What W16 does not cover</h3>
+    <ul>
+      <li>A free-form phase editor. Each phase kind needs an output contract, permissions, gates and recovery; W16 ships five.</li>
+      <li>Automatic route choice by quota or task class: W06 fills only phases with no owner route.</li>
+      <li>Captures of the built candidate for reviewers: W07 and W08 own capture; T11 leaves the slot.</li>
+      <li>Any dashboard view. The shape is shown by <code>awsf status</code>; a dashboard view is handed to W08 and W15, so W16 writes nothing under <code>dashboard/src</code>.</li>
+      <li>Lease-driven owner acts on the new stops: W05 (v2 W19 M3 and M4) takes them, through the Handoffs prepared in Notes.</li>
+    </ul>
+  </section>
+
+  <!-- ===== RELEVANT FILES ===== -->
+  <section id="files" class="files">
+    <h2>Relevant Files</h2>
+
+    <h3>Existing Files</h3>
+    <ul>
+      <li><span class="tag">existing</span> <code>core/src/workflow/shift/compile.ts</code>, <code>bind.ts</code>, <code>select.ts</code> — the pure compiler, its byte source and the sealed selection; T06 extends the first two</li>
+      <li><span class="tag">existing</span> <code>core/src/contracts/shift-selection-record.ts</code> — the manifest, unchanged; the shape is sealed beside it</li>
+      <li><span class="tag">existing</span> <code>core/src/contracts/visual-references.ts</code>, <code>core/src/workflow/visual-references.ts</code>, <code>visual-image.ts</code>, <code>core/src/gates/visual-inspection.ts</code> — binding v1, delivery and the inspection gate; T03 and T11 add v2 beside v1</li>
+      <li><span class="tag">existing</span> <code>core/src/workflow/phase-routing.ts</code>, <code>route-flags.ts</code>, <code>review-routing.ts</code> — routes and inversion; T07, T08 and T10</li>
+      <li><span class="tag">existing</span> <code>core/src/cli/commands/new.ts</code>, <code>shift.ts</code>, <code>confirm.ts</code>, <code>start.ts</code>, <code>degrade-review.ts</code>, <code>production-run.ts</code>, <code>review-phase.ts</code>, <code>status.ts</code>, <code>metrics.ts</code> — the commands W16 extends</li>
+      <li><span class="tag">existing</span> <code>core/src/preflight/fields.ts</code> — K1's fields; T08 adds the shift-shape field</li>
+      <li><span class="tag">existing</span> <code>core/src/metrics/role-rows.ts</code>, <code>phase-facts.ts</code> — W18's rows; T14 adds the phase kind</li>
+      <li><span class="tag">existing</span> <code>core/src/state/tiers.ts</code>, <code>task-machine.ts</code>, <code>guards.ts</code>, <code>errors.ts</code> — protected; G16-1's owner commits</li>
+      <li><span class="tag">existing</span> <code>awsf.config.yaml</code> — protected; G16-1 adds <code>agents.repairer</code></li>
+      <li><span class="tag">existing</span> <code>specs/design/awsf-v3-plan/frame-index.json</code> — protected; G16-1 rekeys its <code>ticketFrames</code></li>
+      <li><span class="tag">existing</span> <code>core/src/traps/catalogue.ts</code>, <code>core/test/traps/</code> — W02's ledger every new refusal and stop enters</li>
+    </ul>
+
+    <h3>New Files</h3>
+    <ul>
+      <li><span class="tag new">new</span> <code>core/src/contracts/shift-shape.ts</code>, <code>core/src/workflow/shift/shape.ts</code> — the shape and its derivation (T01)</li>
+      <li><span class="tag new">new</span> <code>core/src/contracts/design-inputs.ts</code> — the DESIGN INPUTS reader (T02)</li>
+      <li><span class="tag new">new</span> <code>core/src/workflow/shift/evidence.ts</code> — assignment and coverage map (T03, T11)</li>
+      <li><span class="tag new">new</span> <code>core/src/contracts/checkpoint-review-output.ts</code>, <code>repair-output.ts</code>, <code>prompts/repairer/</code>, <code>prompts/reviewer/checkpoint.md</code> — contracts and prompts (T04)</li>
+      <li><span class="tag new">new</span> <code>core/test/unit/meta/design-coverage.test.ts</code> — light T28's fence (T05)</li>
+      <li><span class="tag new">new</span> <code>core/src/workflow/shift/independence.ts</code>, <code>rounds.ts</code>, <code>owner-judgments.ts</code> — pure decisions (T08, T10, T12)</li>
+      <li><span class="tag new">new</span> <code>core/src/metrics/shift-outcomes.ts</code> — the four outcomes (T14)</li>
+      <li><span class="tag new">new</span> <code>core/test/journeys/shift-checkpoints.test.ts</code>, <code>core/test/unit/workflow/shift/w01-size.test.ts</code> — the proofs (T16, T17)</li>
+    </ul>
+  </section>
+
+  <!-- ===== IDENTIFIER SPINE ===== -->
+  <section id="spine">
+    <h2>Identifier Spine</h2>
+    <p>Identifiers are unique within this plan. Every declaration is served by at least one task, and each ticket's <code>serves</code> mirrors its task's set.</p>
+    <dl class="spine">
+      <dt><code class="inv">INV-1</code></dt>
+      <dd><strong>The legacy shape is today's shift.</strong> A shift with no shape record, or with preset <code>final</code>, no shift repair round and no plan phase, compiles to today's recipe bytes; <code>tNN-build</code>, <code>shift-review</code> and binding v1 keep their meaning.</dd>
+      <dt><code class="inv">INV-2</code></dt>
+      <dd><strong>Every build and repair is judged by another provider.</strong> At least one review that runs after it, on every branch, resolves to a different provider, or the owner degraded that instance before the run; checked at selection and at each launch, never substituted.</dd>
+      <dt><code class="inv">INV-3</code></dt>
+      <dd><strong>A repair never certifies itself.</strong> Each repair names the finding each change serves, is gated by the host, and is followed by an independent recheck; rounds are sealed and bounded.</dd>
+      <dt><code class="inv">INV-4</code></dt>
+      <dd><strong>The owner is needed only where the plan says.</strong> Inside a shift the run pauses only for a spent budget or quota window or an owner-judgment stop the owner chose, and stops only as <code>checkpoint-unresolved</code> or <code>checkpoint-contradiction</code> while running; every final-review outcome reaches <code>AWAITING_OWNER</code> with its findings; no reviewer passes an owner judgment.</dd>
+      <dt><code class="inv">INV-5</code></dt>
+      <dd><strong>Evidence is bound to the ticket and frozen.</strong> Frames and facts are frozen by digest, each frame stored once; each phase instance gets at most 48 frames and opens each; missing evidence is reported, never trimmed silently.</dd>
+      <dt><code class="inv">INV-6</code></dt>
+      <dd><strong>Routes are the owner's and are recorded.</strong> Every agent phase instance's route, with each field's source, is fixed at <code>awsf new</code> and reused by start, run and recovery; no silent provider substitution.</dd>
+      <dt><code class="inv">INV-7</code></dt>
+      <dd><strong>Calls are bounded by the sealed shape.</strong> The minimum and maximum are shown and bound before start; admission funds the unconditional calls plus the cold-correction headroom, a round is funded when it starts, and no spend exceeds the ceiling the owner authorized.</dd>
+      <dt><code class="ac">AC-1</code></dt>
+      <dd>The four presets and <code>--checkpoint-after</code> derive the documented placements; on W01's graph, <code>dependencies</code> gives 9 checkpoints, 10 review instances and 28 to 50 calls; the legacy options compile to today's bytes.</dd>
+      <dt><code class="ac">AC-2</code></dt>
+      <dd>The two-ticket proof: a planted visual defect that passes the gates is caught at the checkpoint before the dependent build, repaired without the owner and closed by a recheck; a separate integration defect is caught at the shift review, repaired, and the verdict issued again on the new candidate.</dd>
+      <dt><code class="ac">AC-3</code></dt>
+      <dd>A W01-sized selection (17 tickets, 78 distinct frames, 36 on one ticket, 56 facts on one) admits as one shift with no phase instance above 48 frames and every frame stored once.</dd>
+      <dt><code class="ac">AC-4</code></dt>
+      <dd>Routes by kind and by exact id, from the ticket and the flag, resolve with the ruled precedence; preflight shows the route table and the call range; an independence failure blocks start before any call.</dd>
+      <dt><code class="ac">AC-5</code></dt>
+      <dd>Metrics separate each phase kind and report first-pass acceptance, findings closed by the first repair, escaped defects and cost per accepted ticket; the metrics JSON and the pinned readout stay byte-identical.</dd>
+      <dt><code class="ac">AC-6</code></dt>
+      <dd>Owner judgments are collected into the final <code>AWAITING_OWNER</code> report, a configured stop pauses and resumes, and <code>degrade-review</code> grants per review instance before the run.</dd>
+      <dt><code class="ac">AC-7</code></dt>
+      <dd>The design coverage fence of light T28: index completeness, unique fact ids, every screen or component board claimed or listed, DESIGN INPUTS on tickets that write <code>dashboard/src</code>, and plan-scoped ticket frames.</dd>
+    </dl>
+  </section>
+
+  <!-- ===== EXECUTION ===== -->
+  <section id="execution">
+    <h2>Execution, owner gates and fences</h2>
+    <p><strong>Every milestone is one managed shift of today's shape</strong>: <code>awsf new --workflow shift --plan awsf-v3-w16-shift-checkpoints --milestone Mx --group &lt;the driving session's group&gt;</code> seals the whole milestone on its base. W16 cannot use checkpoints to build itself, so each milestone runs N builds and one opposite-provider review, as W04's did. A shift cannot pause inside a milestone for an owner commit, so every owner commit sits at a boundary and the next milestone's base contains it.</p>
+
+    <table>
+      <thead><tr><th>Milestone</th><th>Tickets</th><th>Before it starts</th></tr></thead>
+      <tbody>
+        <tr><td>M1 define</td><td>T01–T05</td><td>G16-S done; one raise act</td></tr>
+        <tr><td>M2 select and route</td><td>T06–T09</td><td>M1 landed and closed; G16-1 done; one raise act</td></tr>
+        <tr><td>M3 run</td><td>T10–T13</td><td>M2 landed and closed; one raise act</td></tr>
+        <tr><td>M4 measure and prove</td><td>T14–T17</td><td>M3 landed and closed; one raise act</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Who writes what</h3>
+    <table>
+      <thead><tr><th>Actor</th><th>Writes</th><th>Never</th></tr></thead>
+      <tbody>
+        <tr><td>Builder (in a shift)</td><td><code>core/src/**</code> outside protected paths and only in parts <code>risk.paths</code> already names, <code>core/test/**</code>, <code>prompts/**</code>, <code>docs/cheatsheet.html</code></td><td><code>dashboard/src/**</code> (W16 has no UI ticket), <code>specs/**</code>, <code>AGENTS.md</code>, <code>README.md</code>, <code>awsf.config.yaml</code>, <code>awsf.project.yaml</code>, <code>core/src/state/**</code>, <code>core/src/policy/**</code>, <code>core/src/observability/migrations/**</code>, <code>core/src/execution/transport-broker.ts</code>, <code>dashboard/shared/credential-patterns.ts</code>, <code>.oxlintrc.json</code>, <code>docs/driving/**</code>, <code>package.json</code>; any marker or ticket state</td></tr>
+        <tr><td>Host</td><td>gates, candidate commits, the sealed selection, admission of this plan set</td><td>landing, closure, any protected path</td></tr>
+        <tr><td>Owner</td><td>every commit at G16-S, G16-1 and G16-E; <code>awsf raise</code>, <code>confirm</code>, <code>run</code>, <code>land</code>, <code>close</code>, <code>degrade-review</code>, <code>resume</code></td><td>—</td></tr>
+        <tr><td>Direct session for the owner</td><td>prepares, but does not commit, each owner commit's diff and runs the full suite on a scratch checkout first</td><td>any owner act</td></tr>
+        <tr><td>Driver, Delegate</td><td>nothing in the repository</td><td>every owner act; the Delegate never grants a degrade or a protected change (invariant 13)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Owner gates</h3>
+    <div class="card rule">
+      <h5>G16-S — before M1: review, approval, questionables</h5>
+      <p>Ruling 13: an opposite-provider (Codex) session with no part in authoring reviews this plan set against the code, with a grounding brief the driver prepares; its findings go into a review record and the owner rules on each blocker and major. The owner commits the plan set, the spine amendment, the closed-plan Amendments and the T28 note, after the full suite passes on a scratch checkout with them applied. The owner ruled W16-Q2 on 2026-12-07 (the Amendment below). W16-Q1 is settled at the latest at G16-1: M1 does not read it, while owner commit 3 and T08 do. <strong>No protected commit is needed before M1:</strong> T01–T05 write only builder paths.</p>
+    </div>
+    <div class="card rule">
+      <h5>G16-1 — M1 → M2: the role, the lifecycle change, the cap, the rekey</h5>
+      <p><strong>Checks.</strong> M1 landed and closed. T01's W01 example matches Notes. T02's reader parses Smart Health W01's tickets on the owner's machine. T05's fence is green on main.</p>
+      <p><strong>Owner commit 1 (GA).</strong> <code>awsf.config.yaml</code>: <code>agents.repairer</code> exactly as T04 returned it (prompts <code>prompts/repairer/</code>, the builder's tools and writes, the builder's model and effort until the owner routes it otherwise), with every test pin T04 listed moved in the same commit; T04 already taught prompt composition the role, so the composition tests pass either way. Run the full suite on a scratch checkout first: owner config patches have turned main red before, most recently on 2026-12-03.</p>
+      <p><strong>Owner commit 2 (GA, W16-Q2 as ruled).</strong> <code>core/src/state/task-machine.ts</code> and <code>guards.ts</code>: L16 admits <code>host</code> beside <code>owner</code>, and only under a guard that reads a sealed shape with an unspent shift repair round and headroom for a repair and a recheck. In <code>transition()</code> that host re-entry draws no correction tranche and does not meet the global allowance check; the owner's L16 is unchanged. No edge is added: edges are looked up by ordered pair (<code>task-machine.ts:132</code>, <code>transport-broker.ts:160</code>), so the edge count stays 27 and the broker is untouched. The actor assertions in <code>actors.test.ts</code> (lines 69–81 and 143–174) and the transition tests that list L16's actors move in the same commit. <code>core/src/state/errors.ts</code>: L8 gains <code>checkpoint-unresolved</code> and <code>checkpoint-contradiction</code>, and <code>core/src/traps/catalogue.ts</code> gains a no-trap coverage row for each in the same commit, because the trap catalogue test rejects an uncovered code; the vocabulary and evidence pins (<code>core/test/unit/_lifecycle-tables.ts</code>, <code>evidence.test.ts</code>) move with them. The state-purity, matrix and edge-vocabulary tests pass, and a test refuses a host L16 without the guard.</p>
+      <p><strong>Owner commit 3 (GA, W16-Q1).</strong> <code>core/src/state/tiers.ts</code>: a shift cap, recommended 64, and <code>assertCeiling</code> taking the bound that applies, <code>MAX_CALL_CEILING</code> by default. Today <code>assertCeiling</code> refuses anything above 20 for every ledger (<code>tiers.ts:80</code>, <code>call-budget.ts:269</code>), so the cap alone funds nothing; T08 and T10 pass the shift cap only for an attempt with a confirmed shape. <code>MAX_CALL_CEILING</code> stays 20 and every test that pins it stays unchanged.</p>
+      <p><strong>Owner commit 4.</strong> <code>specs/design/awsf-v3-plan/frame-index.json</code>: every bare <code>ticketFrames</code> key rekeyed to <code>plan#Tnn</code> as T05 returned it, and those entries removed from T05's ratchet list in the same commit. Light T28 stays open with its fold note (owner ruling 2026-12-07): light closure offers only <code>done</code> or <code>wip</code> from a landed attempt.</p>
+      <p>One raise act for M2. <strong>Why here:</strong> M2's selection resolves the repairer's routes, and M3's runner takes the new edge and codes.</p>
+    </div>
+    <div class="card warn">
+      <h5>G16-E — after M4: Smart Health W01 as one shift, documents, handoffs</h5>
+      <p>The owner lands and closes M4, then closes the spine's W16 rows. Owner-side, not ticketed: (1) the driving documents under <code>docs/driving/**</code> learn the shape flags, the status lines and the two stops (protected, one commit). (2) Smart Health's owner adds <code>owner_judgments</code> to W01 T03 and any other ticket that needs one, writes the binding v2 file and, if wanted, <code>plans.context_documents</code> in its catalog. (3) Smart Health W01 is sealed as one shift with the default shape and run to its final <code>AWAITING_OWNER</code>. (4) The dated Handoffs in Notes go into W05's tickets T11, T13, T14 and T15, and T17's returned handoffs into W06, W07, W08 and W15's spine tickets. (5) W04 resumes: its remaining milestones seal with the legacy options to keep W04's budget table, or with the default.</p>
+    </div>
+
+    <h3>Shift budget</h3>
+    <p>W16's own shifts run today's shape: one call per build plus one review, and this plan funds one cold correction per shift. Tier 2's default ceiling is 5; one raise adds at most 5.</p>
+    <table>
+      <thead><tr><th>Milestone</th><th>Builds + review + cold</th><th>Raise acts from 5</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td class="num">5 + 1 + 1 = 7</td><td>1 (+2)</td></tr>
+        <tr><td>M2</td><td class="num">4 + 1 + 1 = 6</td><td>1 (+1)</td></tr>
+        <tr><td>M3</td><td class="num">4 + 1 + 1 = 6</td><td>1 (+1)</td></tr>
+        <tr><td>M4</td><td class="num">4 + 1 + 1 = 6</td><td>1 (+1)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Fences this plan meets</h3>
+    <table>
+      <thead><tr><th>Fence</th><th>Where W16 meets it</th><th>Resolution</th></tr></thead>
+      <tbody>
+        <tr><td>ticket-plan-sync (invariant 12)</td><td>this plan set, T02</td><td>prompts byte-identical to Section B; T02's two fields are optional, so every registered plan stays valid</td></tr>
+        <tr><td>state-purity (invariant 5)</td><td>G16-1</td><td>the owner's state changes add an actor, a guard over sealed data and two codes; no I/O</td></tr>
+        <tr><td>child-process, no-shell-true (invariants 3, 4)</td><td>T10, T12</td><td>repairs launch through the existing broker path, argv arrays only</td></tr>
+        <tr><td>no-destructive-paths (invariant 8)</td><td>T10</td><td>no delete; a skipped phase is a state, not a removal</td></tr>
+        <tr><td>hostile-coverage (W04 M1)</td><td>T02, T03, T04, T11</td><td>each new parse or check site gets its ten cases and a control in the same build</td></tr>
+        <tr><td>trap suite (W02)</td><td>G16-1, T08, T10, T12, T16</td><td>each pre-spend refusal gets a trap with its own-mutant; each after-spend stop a no-trap reason, landed with its code at G16-1</td></tr>
+        <tr><td>metrics-parity</td><td>T14, T15</td><td>no JSON field and role rows keep their grouping; the phase-kind view is separate and its section is appended after <code>metricsReadout</code>, so the hash pin at line 223 holds</td></tr>
+        <tr><td>K1 write-boundary (TR-16)</td><td>every shift</td><td>every DO path is builder-writable and spelled in full; protected files appear only under READ FIRST or DO NOT</td></tr>
+        <tr><td>risk-map, scope-registry</td><td>every task, T05</td><td>new files only in named parts; the new fence registered in <code>_fences.ts</code></td></tr>
+        <tr><td>trap catalogue blocker coverage</td><td>G16-1</td><td>a new blocker code and its coverage row land in the same commit</td></tr>
+        <tr><td>prompt composition's closed role list</td><td>T04</td><td>the repairer policy lands in M1, before the owner adds the role</td></tr>
+        <tr><td>dependency-allowlist (invariant 7)</td><td>everything</td><td>no package</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== IMPLEMENTATION PHASES ===== -->
+  <div id="phases">
+    <h2>Implementation Phases</h2>
+    <p><strong>IMPORTANT:</strong> Execute every milestone and task in order, top to bottom, subject to each ticket's <code>depends_on</code>.</p>
+    <p>Status markers: <code>[]</code> idle · <code>[wip]</code> in progress · <code>[x]</code> complete · <code>[f]</code> failed. All start idle. No builder writes them; the owner moves rows and ticket states together with <code>awsf close</code> after a landing. A milestone earns its marker only when its landing is closed. Owner gates are not tasks and earn no marker here; their evidence is the owner's commits and the Amendments.</p>
+
+    <!-- ================= M1 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M1: Define the shape and its evidence <span class="wtag">managed</span> <span class="wtag raise">G16-1 after</span></h3>
+      <p>Earns the shape, the evidence binding, the contracts and the coverage fence. Nothing runs differently: no command reads any of it yet.</p>
+
+      <h4>1. The shift shape: phase kinds, presets and the call range</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">INV-7</code> · <code class="serves">AC-1</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T01.md">T01</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The awsf.shift-shape/v1 record: options, review instances with covered tickets, phase ids, call range, digest over the manifest.</li>
+        <li><code class="status">[]</code> Four presets and <code>--checkpoint-after</code>; greedy split at 48 frames per instance; a ticket above 48 refused.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test on W01's graph — 9 checkpoints, 10 instances, 28 to 50 calls; the legacy shape's ids equal today's.</li>
+        <li><code class="status">[]</code> Kept: the schema and derivation, read by T03, T06, T07, T08 and T17.</li>
+      </ul>
+
+      <h4>2. DESIGN INPUTS, and a ticket's owner judgments and routes</h4>
+      <p class="sub">Serves <code class="serves">INV-5</code> · <code class="serves">AC-3</code> · <code class="serves">AC-4</code> · <code class="serves">AC-6</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T02.md">T02</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> One strict DESIGN INPUTS reader with a refusal per malformed case and hostile witnesses.</li>
+        <li><code class="status">[]</code> Optional plan-ticket fields <code>owner_judgments</code> and <code>routes</code>, checked by the sync fence.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test on a W01 T03-shaped block; the live sync fence passes on every registered plan.</li>
+        <li><code class="status">[]</code> Kept: the reader and fields, read by T03, T05, T07, T08 and T12.</li>
+      </ul>
+
+      <h4>3. Evidence bound per ticket: binding v2 and per-instance frames</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">INV-5</code> · <code class="serves">AC-3</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T03.md">T03</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Binding v2: frames from each ticket's DESIGN INPUTS, each stored once, with the tickets that claim it.</li>
+        <li><code class="status">[]</code> Per-instance assignment, at most 48 each, refused rather than trimmed; binding v1 unchanged.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test with 78 distinct frames and 36 on one ticket; the v1 journey fixture still verifies.</li>
+        <li><code class="status">[]</code> Kept: bound v2 and the planned coverage map, read by T08, T11 and T17.</li>
+      </ul>
+
+      <h4>4. Review and repair contracts, and the repairer and checkpoint prompts</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-4</code> · <code class="serves">AC-2</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T04.md">T04</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>awsf.checkpoint-review-output/v1</code> with fact verdicts, owner deferral and recheck closure, validated by the host.</li>
+        <li><code class="status">[]</code> <code>awsf.repair-output/v1</code>: every blocking finding addressed or explained.</li>
+        <li><code class="status">[]</code> The repairer and checkpoint prompts; composition with and without the role.</li>
+        <li><code class="status">[]</code> Kept: contracts, prompts and the exact role entry and pins for G16-1.</li>
+      </ul>
+
+      <h4>5. The design coverage fence, folded from light ticket T28</h4>
+      <p class="sub">Serves <code class="serves">AC-7</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T05.md">T05</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Light T28's fence over every design index: completeness, unique ids, board claims.</li>
+        <li><code class="status">[]</code> DESIGN INPUTS required on plan tickets that write <code>dashboard/src</code>; today's violations and bare ticket keys in a shrinking ratchet, so it starts green.</li>
+        <li><code class="status">[]</code> Cheapest check: the fence over committed files, with a plant per rule and an empty-root refusal.</li>
+        <li><code class="status">[]</code> Kept: the fence and the rekey diff for G16-1.</li>
+      </ul>
+
+    </section>
+
+    <!-- ================= M2 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M2: Select, route and admit <span class="wtag">managed</span></h3>
+      <p>Earns sealed shapes, routes per instance, independence and the call range at confirm. <code>awsf start</code> refuses a shaped shift until M3.</p>
+
+      <h4>6. The compiler builds the shape, and the legacy shape stays byte-identical</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">INV-3</code> · <code class="serves">AC-1</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T06.md">T06</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Shaped compile: plan, build, checkpoint, repair, recheck and shift-review phases, the conditional ones marked.</li>
+        <li><code class="status">[]</code> Legacy bytes pinned by golden strings captured before the change.</li>
+        <li><code class="status">[]</code> Two assertions replace N + 1: agent phases equal the maximum, unconditional ones the minimum.</li>
+        <li><code class="status">[]</code> Kept: the compiler and golden strings, read by T07, T08, T10 and T16.</li>
+      </ul>
+
+      <h4>7. Routes per phase instance</h4>
+      <p class="sub">Serves <code class="serves">INV-6</code> · <code class="serves">AC-4</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T07.md">T07</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Five phase kinds for <code>--route</code>, ticket <code>routes</code> and <code>routing.phase_routes</code>.</li>
+        <li><code class="status">[]</code> Precedence: exact-id flag, kind flag, ticket, config, role; a ticket route reaches only its own phases.</li>
+        <li><code class="status">[]</code> Cheapest check: unit test of each precedence step and the refusals.</li>
+        <li><code class="status">[]</code> Kept: the resolution and its source labels, read by T08, T10 and T14.</li>
+      </ul>
+
+      <h4>8. Selection seals the shape, checks independence and shows the call range</h4>
+      <p class="sub">Serves <code class="serves">INV-2</code> · <code class="serves">INV-7</code> · <code class="serves">AC-1</code> · <code class="serves">AC-4</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T08.md">T08</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>awsf new</code> seals the shape beside the manifest; no shape record means legacy.</li>
+        <li><code class="status">[]</code> Independence recorded at new and enforced at start; the owner's degrade or a new attempt clears it.</li>
+        <li><code class="status">[]</code> Minimum, maximum and ceiling shown at new, preflight and confirm; confirm binds the ceiling under W16-Q1.</li>
+        <li><code class="status">[]</code> Start refuses a shaped shift until T10; each pre-spend refusal has its trap.</li>
+        <li><code class="status">[]</code> Kept: the sealed shape, K1's field and the flag table.</li>
+      </ul>
+
+      <h4>9. degrade-review per review instance</h4>
+      <p class="sub">Serves <code class="serves">INV-2</code> · <code class="serves">AC-6</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T09.md">T09</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>degrade-review --phase</code> per review instance or <code>all</code>, before the run, one grant each.</li>
+        <li><code class="status">[]</code> Every other attempt keeps today's single grant.</li>
+        <li><code class="status">[]</code> Cheapest check: a journey where the owner's grant for exactly the uncovered instance clears the independence refusal; a successful start is M3's.</li>
+        <li><code class="status">[]</code> Kept: the per-instance grant, read by T10, T13 and W05 T13.</li>
+      </ul>
+
+    </section>
+
+    <!-- ================= M3 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M3: Run the checkpoints <span class="wtag">managed</span></h3>
+      <p>Earns the running shape: rounds, rechecks, evidence per instance, the repairing shift review, owner judgments and the status display.</p>
+
+      <h4>10. The runner executes checkpoint reviews and bounded repair rounds</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-4</code> · <code class="serves">INV-7</code> · <code class="serves">AC-2</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T10.md">T10</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Round decision: skip, repair and recheck, or stop; skipped phases settle as SKIPPED.</li>
+        <li><code class="status">[]</code> Repairs committed and gated by the host; stops <code>checkpoint-unresolved</code> and <code>checkpoint-contradiction</code> on L8, with no-trap reasons.</li>
+        <li><code class="status">[]</code> Independence checked at each review launch; the ceiling pause counts only calls that will run.</li>
+        <li><code class="status">[]</code> Cheapest check: the decision table, then stub journeys for skip, repair and unresolved, and recovery at each new kind.</li>
+      </ul>
+
+      <h4>11. Each phase instance receives its frozen evidence</h4>
+      <p class="sub">Serves <code class="serves">INV-5</code> · <code class="serves">AC-3</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T11.md">T11</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Each instance gets its own frames, proven by the inspection gate, plus facts' text and plan slices.</li>
+        <li><code class="status">[]</code> Context documents frozen at start; diffs per instance; the shift review's diff since the last checkpoint under the unchanged cap.</li>
+        <li><code class="status">[]</code> The coverage map's observed half: assigned, opened and judged, per frame and fact.</li>
+        <li><code class="status">[]</code> Kept: delivery, the catalog field and the map.</li>
+      </ul>
+
+      <h4>12. Shift Review repairs and re-issues its verdict; owner judgments are collected</h4>
+      <p class="sub">Serves <code class="serves">INV-3</code> · <code class="serves">INV-4</code> · <code class="serves">AC-2</code> · <code class="serves">AC-6</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T12.md">T12</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The shaped shift review repairs through L16 taken by the host under its sealed-round guard, gates again and issues its verdict again on the new candidate; every final outcome reaches <code>AWAITING_OWNER</code>.</li>
+        <li><code class="status">[]</code> Owner judgments collected for <code>AWAITING_OWNER</code>; a configured ticket pauses with <code>owner-judgment-pause</code> and resumes.</li>
+        <li><code class="status">[]</code> Cheapest check: stub journeys for repair-and-reissue, no round left, and the pause; recovery between REVIEWING and the repair.</li>
+        <li><code class="status">[]</code> Kept: the loop, the pause kind and the collection.</li>
+      </ul>
+
+      <h4>13. Status shows the shape, the rounds and the owner's checklist</h4>
+      <p class="sub">Serves <code class="serves">INV-4</code> · <code class="serves">INV-7</code> · <code class="serves">AC-6</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T13.md">T13</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Status gains the Shape and Waiting lines; <code>--evidence</code> the instance table and judgments.</li>
+        <li><code class="status">[]</code> A stopped shaped shift's accepted prefix adopts and closes exactly.</li>
+        <li><code class="status">[]</code> A stop names its instance, round and open findings; the next action names the owner's choices without taking one.</li>
+        <li><code class="status">[]</code> A legacy shift prints exactly today's lines.</li>
+        <li><code class="status">[]</code> Kept: renderings and fixtures, read by T16 and W08.</li>
+      </ul>
+
+    </section>
+
+    <!-- ================= M4 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M4: Measure and prove <span class="wtag">managed</span> <span class="wtag raise">G16-E after</span></h3>
+      <p>Earns the metrics, the two-ticket proof, the trap ledger and a W01-sized admission; only then does the default become <code>dependencies</code>.</p>
+
+      <h4>14. Metrics count every phase kind and four outcomes</h4>
+      <p class="sub">Serves <code class="serves">AC-5</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T14.md">T14</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A separate phase-kind view; role rows and the JSON keep their grouping.</li>
+        <li><code class="status">[]</code> First-pass acceptance, closed on first repair, escaped defects and cost per accepted ticket, each with its denominator.</li>
+        <li><code class="status">[]</code> The metrics JSON and API unchanged.</li>
+        <li><code class="status">[]</code> Kept: outcome functions and fixtures, read by T15, T16 and W06.</li>
+      </ul>
+
+      <h4>15. awsf metrics prints the shift outcomes</h4>
+      <p class="sub">Serves <code class="serves">AC-5</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T15.md">T15</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A Shift phases section after <code>metricsReadout</code>'s lines; at most 32 rows.</li>
+        <li><code class="status">[]</code> The parity test and the readout hash pin pass unchanged.</li>
+        <li><code class="status">[]</code> Kept: the formatter and fixture, read by T17.</li>
+      </ul>
+
+      <h4>16. The two-ticket proof, and the new stops' traps</h4>
+      <p class="sub">Serves <code class="serves">INV-2</code> · <code class="serves">INV-3</code> · <code class="serves">INV-4</code> · <code class="serves">AC-2</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T16.md">T16</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> The two-ticket proof: a defect the gates pass is caught before the dependent build, repaired and closed; an integration defect is caught at the shift review, repaired and the verdict issued again — 8 calls, no owner act after start.</li>
+        <li><code class="status">[]</code> Variants: the legacy shape, an owner-judgment pause, a second failure, a degraded instance.</li>
+        <li><code class="status">[]</code> Every pre-spend refusal has a trap and every after-spend stop a no-trap reason; <code>awsf traps</code> exits 0.</li>
+        <li><code class="status">[]</code> Kept: the journey and the trap entries.</li>
+      </ul>
+
+      <h4>17. A Smart Health W01-sized shift admits, and the default becomes dependencies</h4>
+      <p class="sub">Serves <code class="serves">INV-1</code> · <code class="serves">AC-1</code> · <code class="serves">AC-3</code> · ticket <a href="./tickets/awsf-v3-w16-shift-checkpoints/T17.md">T17</a></p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A W01-sized synthetic selection: 9 checkpoints, 10 instances, none above 48 frames, each frame stored once, 28 to 50 calls.</li>
+        <li><code class="status">[]</code> The default becomes <code>dependencies</code> with one round; the legacy options still derive today's shape.</li>
+        <li><code class="status">[]</code> The closing record and the dated handoffs for W05, W06, W07, W08, W15 and v2 W10.</li>
+        <li><code class="status">[]</code> Kept: the size test, read by every later shift change.</li>
+      </ul>
+
+    </section>
+
+  </div>
+
+  <!-- ===== GLOBAL VALIDATION ===== -->
+  <section id="validation">
+    <h2>Validation Commands</h2>
+    <p>The host runs these on every candidate; a build runs its focused refusal and positive tests first. All are offline. Run them with a clean environment: an agent session's environment trips the owner-rework credential check.</p>
+    <pre><code>node --experimental-strip-types --test core/test/unit/meta/ticket-plan-sync.test.ts
+npm run test:unit
+npm run typecheck
+npm run lint
+npm run test:journeys
+npm run test:traps
+npm run awsf -- traps</code></pre>
+    <p>At G16-1 the owner runs the full suite on a scratch checkout with each protected commit applied before committing it. At G16-E Smart Health W01's one-shift run is the acceptance, read from <code>awsf status --evidence</code> and the journal.</p>
+  </section>
+
+  <!-- ===== QUESTIONABLES ===== -->
+  <section id="questionables">
+    <h2>Questionables</h2>
+    <p>Two decisions are the owner's by rule: both change a protected bound on what runs without the owner. The owner ruled W16-Q2 on 2026-12-07; W16-Q1 stays open until G16-1, and the tasks are priced on its recommendation. Everything the owner ruled on 2026-12-06 is in Decisions already taken and is not reopened.</p>
+
+    <details data-review-options="Confirm binds the shape's maximum, up to a shift cap of 64 (recommended)|Lift MAX_CALL_CEILING to 64 and keep raise acts">
+      <summary><span class="qopen">OPEN</span> W16-Q1 — How does a shaped shift get a call budget above 20?</summary>
+      <p class="qa-answer rec"><strong>Recommendation:</strong> the owner's <code>awsf confirm</code> of a shaped shift sets its ceiling to the sealed shape's maximum plus the cold-correction headroom, up to a new shift cap of 64 in <code>core/src/state/tiers.ts</code>, which <code>assertCeiling</code> accepts only for an attempt with a confirmed shape; every other attempt keeps <code>MAX_CALL_CEILING</code> of 20 and today's raises. W01's default shape needs 28 to 50 calls, so with today's bound it cannot run as one shift at all, which the owner ruled out. One confirmation is one decision over a number the owner can read; 64 covers W01's <code>every</code> preset (68 is refused, so the owner must thin it) and leaves room for plan phases.</p>
+      <p class="qa-answer">Lifting <code>MAX_CALL_CEILING</code> to 64 for every attempt and keeping raises spreads the same authority over about nine raise acts per W01 run, and widens the bound for workflows that never need it.</p>
+    </details>
+
+    <details data-review-options="L16 also admits the host under a sealed, unspent round (ruled)|A new host edge L28 with pair lookup by actor">
+      <summary><span class="qopen">RULED 2026-12-07</span> W16-Q2 — How does the shift review's repair re-enter running?</summary>
+      <p class="qa-answer rec"><strong>Ruled by the owner on 2026-12-07: L16 also admits the host,</strong> only under a guard that reads a sealed shape with an unspent shift repair round and headroom, and that host re-entry draws no correction allowance. The owner's decision is the sealed shape they confirmed. The earlier recommendation, below, could not stand: <code>EDGE_BY_PAIR</code> keys edges by ordered pair (<code>core/src/state/task-machine.ts:132</code>) and the broker selects by pair before it compares the declared edge (<code>core/src/execution/transport-broker.ts:160</code>), so an L28 on the same pair would replace L16 rather than sit beside it (grounding finding G16-F2).</p>
+      <p class="qa-answer"><strong>Withdrawn recommendation:</strong> a new edge <strong>L28</strong>, REVIEWING to RUNNING, actor <code>host</code> only, not a correction edge, guarded by a sealed shape with an unspent shift repair round and headroom for a repair and a recheck. L16 stays the owner's alone, as the code states it: "L16 and L19 — rework is an owner's decision, never the host's" (<code>core/test/unit/actors.test.ts:143-174</code>). The owner's decision here is the sealed shape they confirmed, and L28's guard reads exactly that. L16 is also in <code>CORRECTION_EDGES</code> (<code>core/src/state/task-machine.ts:129</code>), and a host actor draws the automatic tranche, which <code>beginPhase()</code> refreshes per phase, so a host L16 would share the review phase's own correction round and the owner re-entry ledger. A non-correction L28 keeps W16's rounds counted only by the shape. Cost: the edge union and <code>LEGAL_EDGES</code>, the count pinned at 27 (<code>core/test/unit/state/task-machine-counts-b3-21.test.ts:31</code>), the lifecycle tables and the actor and transition tests. No migration: no SQL constraint names edge ids.</p>
+      <p class="qa-answer">Giving L16 a <code>host</code> actor keeps the edge count at 27, leaves the broker untouched and moves the actor assertions in <code>actors.test.ts</code>; the guard and <code>transition()</code> tell a sealed-round re-entry from an automatic correction. This is the ruled option.</p>
+    </details>
+  </section>
+
+  <!-- ===== NOTES ===== -->
+  <section id="notes">
+    <h2>Notes</h2>
+
+    <h3>Decided by the author</h3>
+    <p>The owner may veto any line.</p>
+    <ul>
+      <li>The shape is a separate sealed record beside the manifest, not a manifest v2, so every existing attempt and its recovery stay untouched: no shape record means legacy.</li>
+      <li>A review instance is named by its last ticket; rounds are suffixed <code>-k</code>; contexts are host phases, as <code>shift-review-context</code> is today.</li>
+      <li>No checkpoint is placed after the last ticket in any preset: the shift review covers it.</li>
+      <li>"Checkpoint" stays the runner's word for recovery checkpoints; the review kind is always spelled <code>checkpoint-review</code>.</li>
+      <li>The Plan phase uses the existing planner role and <code>awsf.plan-output/v1</code>; no new role.</li>
+      <li>A ticket's <code>routes</code> reach only phases that belong to that ticket alone; a review over several tickets takes the kind flag, config or role.</li>
+      <li>Independence is recorded at <code>awsf new</code> and enforced at <code>awsf start</code>, so the owner can grant a degrade between them; <code>new</code> is not an owner act, and a degrade must not be a flag on it.</li>
+      <li>Blocking means review-output's high or critical severity, or a failed required fact; advisory findings never trigger a repair and are listed for the owner.</li>
+      <li><code>awsf start</code> refuses a shaped shift from T08 until T10, and the default flips to <code>dependencies</code> only in T17, after the proof, so no landed state can run a shape the runner cannot.</li>
+      <li>A shaped shift's budget counts its unconditional calls plus the cold-correction headroom start already computes; a repair round is funded when it starts, and conditional phases never count toward admission.</li>
+      <li>Independence is read in run order: a review covers a phase only if it runs after it on every branch, so a shift repair is covered only by its own recheck or a degrade.</li>
+      <li>Every final-review outcome reaches <code>AWAITING_OWNER</code> with its open findings; <code>checkpoint-unresolved</code> and <code>checkpoint-contradiction</code> stop only inside the run, on L8, and L17 keeps its review-fault codes.</li>
+      <li>Unless the owner names them, the shift review gets the frames of the tickets no checkpoint covers; above 48 the owner must name them.</li>
+      <li>The phase-kind metrics are a separate view; role rows and the metrics JSON keep their grouping.</li>
+      <li>A stopped shaped shift's adoptable prefix is the tickets whose builds and covering checkpoints were accepted, and closure reads the same prefix (T13).</li>
+      <li>Context documents come from an optional catalog field, frozen by digest at start; reviews read them with their own tools, so the envelope carries only paths and digests.</li>
+      <li>W16 writes no <code>dashboard/src</code>: a dashboard view of the shape is handed to W08 and W15, which keeps T05's DESIGN INPUTS rule out of this plan's own way.</li>
+      <li>W06's ordering after W16 is stated in W06's prompt and the spine's dependency notes, not in <code>depends_on</code>: the sync fence accepts only earlier ids, and W16 is numbered after W06.</li>
+      <li>The visual-references contract (11ce0ea) landed without an AWSF plan of its own, so its amendment is recorded here and in v2 W18's Amendments, the plan that consumed it.</li>
+    </ul>
+
+    <h3>Smart Health W01, measured 2026-12-06</h3>
+    <p>From Smart Health's uncommitted W01 tickets and <code>specs/v4-w01-design-coverage.md</code>, read only, with owner rulings O1–O4 applied (the working tree of 2026-12-06; the tickets' edits are uncommitted there). AWSF's tests use synthetic fixtures of the same shape.</p>
+    <table>
+      <thead><tr><th>Measure</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Tickets and milestones</td><td>17 in 4: M1 T01–T04, M2 T05–T09, M3 T10–T13, M4 T14–T17</td></tr>
+        <tr><td>In-selection dependencies</td><td>T02←T01; T03←T02; T04←T01,T02,T03; T05–T08←T04; T09←T05–T08; T10–T12←T09; T13←T10–T12; T14–T16←T13; T17←T04,T09,T13–T16</td></tr>
+        <tr><td>Frames per ticket</td><td>8, 31, 34, 34, 10, 10, 13, 17, 33, 8, 14, 9, 25, 34, 36, 10, 32 (T01 to T17); 358 references, 78 distinct</td></tr>
+        <tr><td>Facts</td><td>at most 56 on one ticket (T03); 212 distinct</td></tr>
+        <tr><td><code>dependencies</code> instances and frame unions</td><td>T01 8; T02 31; T03 34; T04 34; T05–T08 33; T09 33; T10–T12 25; T13 25; T14 34; T15–T16 42 (T14–T16 together: 63, so it splits)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Overlap with defined work</h3>
+    <table>
+      <thead><tr><th>Work</th><th>Overlap</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>v3 W04 M2–M4, paused</td><td>T24 binds frames to <code>t24-build</code> and <code>shift-review</code>; T23 appends after the pinned readout</td><td>None: ids, binding v1 and the pin stay. W04 resumes unchanged after G16-E.</td></tr>
+        <tr><td>v3 W05 (v2 W19 T08–T16)</td><td>T11 and T12: new stop and pause kinds; T13: degrade grain; T14: routes per instance; T15: in-run repair comes before continuation</td><td>Prompts unchanged (invariant 12). Dated Handoffs, prepared below, go in at G16-E.</td></tr>
+        <tr><td>v3 W06, not authored</td><td>Owner-chosen per-ticket and per-phase routes</td><td>Moved here. W06 keeps the automatic policy, failover, lean profiles and cache prefixes, and fills only unrouted phases.</td></tr>
+        <tr><td>v2 W10 fusion, parked</td><td>T01's N-model phase list, T11's rounds, T14's per-phase routes, T15's inversion against the fuser</td><td>Re-cut on W16's phase kinds, rounds and instance routes when fusion returns.</td></tr>
+        <tr><td>Light T28</td><td>The design coverage fence and the bare ticket keys</td><td>Folded into T05. It stays open with its fold note by owner ruling of 2026-12-07: light closure has no superseded state.</td></tr>
+        <tr><td>v2 W17, v2 W18 (closed)</td><td>The N + 1 rule and the single review; role rows</td><td>Markers stay <code>[x]</code>; dated Amendments.</td></tr>
+        <tr><td>W07 and W08 M1</td><td>Captures of the build for reviewers</td><td>W16 builds no capture; T11 leaves the slot in the coverage map.</td></tr>
+        <tr><td>Design contract DC4</td><td>DESIGN INPUTS and per-fact verdicts</td><td>Adopted by T02, T04 and T05.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Handoffs prepared for W05, for the owner to append at G16-E</h3>
+    <p>Text only. The driver writes nothing into W05's tickets; the owner appends each above its ticket's Build prompt when W16 lands, so each prompt stays byte-identical to its Section B block.</p>
+    <ul>
+      <li><strong>T11</strong>: a shaped shift adds two after-spend stops on L8 (<code>checkpoint-unresolved</code>, <code>checkpoint-contradiction</code>) and one pause kind (<code>owner-judgment-pause</code>); the Delegate may notify on all three and may resume only what the lease names. In-run repair happens before any stop reaches it.</li>
+      <li><strong>T13</strong>: <code>degrade-review</code> on a shaped shift is per review instance (<code>--phase</code>) and only before <code>run</code>; a lease that names it names the instances.</li>
+      <li><strong>T14</strong>: routes are resolved per agent phase instance with the precedence exact-id flag, kind flag, ticket, config, role; a lease fallback route replaces a resolved route per instance and must keep each build and repair reviewed once by another provider.</li>
+      <li><strong>T15</strong>: a checkpoint finding is repaired inside the run first; continuation after a block applies only to <code>checkpoint-unresolved</code>, <code>checkpoint-contradiction</code> and the gate-phase stop.</li>
+    </ul>
+
+    <h3>Risks</h3>
+    <ul>
+      <li><strong>Quota.</strong> W01's default shape can spend 50 calls. Per-instance routes let checkpoint reviews and repairs run on lighter routes, and the quota pause still applies; the owner reads quota before sealing.</li>
+      <li><strong>Image bytes.</strong> At v1's 4 MiB per image, 48 frames could be 192 MiB for one instance. T03 records each instance's bytes and <code>new</code> prints the largest; each instance loads only its own frames once (T11).</li>
+      <li><strong>Image context.</strong> 48 frames is a ceiling, not a target; reviewers on heavy visual tickets may need the split <code>every</code> gives. T16 and G16-E report what reviews actually opened.</li>
+      <li><strong>Reviewer drift between checkpoints.</strong> A checkpoint passes what the shift review later rejects; the escaped-defects metric makes it visible rather than preventing it.</li>
+      <li><strong>Config tests.</strong> Adding the repairer role moves test pins; G16-1 runs the full suite on a scratch checkout before the commit.</li>
+    </ul>
+
+    <h3>Rejected while authoring</h3>
+    <ul>
+      <li>Honouring each ticket's <code>workflow</code> field as its phase list: written for standalone runs, it would silently add calls to every existing ticket set (ruling 10).</li>
+      <li>Raising the 32-frame cap per attempt: one list for every phase makes every reviewer pay for every frame.</li>
+      <li>Splitting W01 into one shift per boundary: ruled out by the owner on 2026-12-06.</li>
+      <li>A degrade flag on <code>awsf new</code>: <code>new</code> is not an owner act.</li>
+    </ul>
+  </section>
+
+  <!-- ===== AMENDMENTS ===== -->
+  <section id="amendments">
+    <h2>Amendments</h2>
+    <details open>
+      <summary>2026-12-06 — Authored by a marimba driving session after the owner's thirteen rulings</summary>
+      <p>Authored on base <code>600a6da</code> by a marimba driving session (claude-opus-5-5), in the session itself rather than through the factory's plan-author workflow, from the brief of 2026-12-06 and the owner's rulings in group <code>shift-checkpoints-plan</code>. The brief's code facts held at <code>600a6da</code>; four were added: shift admission's second N + 1 at <code>main.ts:582</code>, the unproduced SKIPPED state, the per-phase inspection rule, and <code>MAX_CALL_CEILING</code> of 20, which raised W16-Q1. L16's owner-only principle and its place among the correction edges raised W16-Q2. The spine amendment adding W16 and narrowing W06, Amendments to v2 W17 and v2 W18, and a note on light T28 were authored with it. The full suite was run on a scratch checkout with these files applied before handover. No marker moved. The owner commits.</p>
+    </details>
+    <details open>
+      <summary>2026-12-07 — G16-S: the grounding review applied; W16-Q2 ruled; T28 stays open</summary>
+      <p>An opposite-provider Codex session with no part in authoring reviewed the uncommitted plan set against the code at <code>600a6da</code> and returned five blockers, eleven majors and one minor, G16-F1 to G16-F17, recorded with their dispositions in <code>specs/reviews/2026-12-07-w16-grounding-review.md</code>. The driving session checked fifteen against the code and found each true. The owner ruled: W16-Q2 takes the L16 option, because an L28 on the same state pair would replace L16 (G16-F2); light T28 stays open, because light closure has no superseded state (G16-F17); no second review pass. Every other finding is fixed in this plan set: the design fence starts green over today's violations (F1); L8's codes land with their coverage rows (F3); the shift cap reaches <code>assertCeiling</code> and the ledger on run and resume (F4); T09 no longer asks for a start that T08 refuses (F5); prompt composition learns the repairer in M1 (F6); one budget rule (F7); legacy detection, readout, owners and journeys (F8); K1's closed field list (F9); independence in run order and the resolved provider (F10); compiled prompts, ownership and the reviewed candidate (F11); final outcomes all reach <code>AWAITING_OWNER</code> (F12); the shaped prefix for adoption and closure, in T13 (F13); the shift review's default frames (F14); a separate metrics view (F15); read windows and image bytes (F16). W16-Q1 stays open until G16-1. No marker moved. Committed by the driving session under the owner's identity, on the owner's explicit authorization of 2026-12-07.</p>
+    </details>
+  </section>
+
+</main>
+
+<!-- ===== PLAN-SOTA REVIEW LAYER v1 — FIXED MACHINERY, COPY VERBATIM =====
+     Not a placeholder: reproduce this <style> + <script> pair exactly in every plan.
+     Annotations, Questionable verdicts, and proposed phase statuses persist to
+     localStorage (key: plan filename). The browser NEVER writes this file; canonical
+     []/[wip]/[x]/[f] markers stay agent-owned. Export produces a `plan-sota-review v1`
+     block (clipboard + visible box) and, when running under Lavish Editor, queues it
+     once via window.lavish.queuePrompt(). -->
+<style>
+  .rv-btn { font: 600 11px/1 system-ui, sans-serif; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--muted, #8884); background: transparent; color: var(--fg, inherit);
+    cursor: pointer; opacity: .55; vertical-align: middle; margin-left: 8px; }
+  .rv-btn:hover { opacity: 1; border-color: var(--accent, #7c6cf0); }
+  .rv-btn.rv-on { opacity: 1; background: var(--accent, #7c6cf0); color: var(--bg, #fff); border-color: transparent; }
+  .rv-note-box { display: block; margin: 8px 0; padding: 8px 12px; border: 1px dashed var(--accent, #7c6cf0);
+    border-radius: 8px; font-size: 13px; min-height: 1.5em; background: color-mix(in srgb, var(--accent, #7c6cf0) 6%, transparent); outline: none; }
+  .rv-note-box:empty::before { content: attr(data-ph); opacity: .5; font-style: italic; }
+  .rv-note-box[hidden] { display: none; }
+  .rv-verdict { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 2px; }
+  .rv-verdict-tag { font: 700 10px/1 system-ui, sans-serif; letter-spacing: .08em; opacity: .6; margin-right: 2px; }
+  .rv-status-chip { font: 600 11px/1 ui-monospace, monospace; margin-left: 10px; padding: 3px 9px;
+    border-radius: 999px; border: 1px dotted var(--muted, #8884); background: transparent;
+    color: var(--fg, inherit); cursor: pointer; opacity: .6; }
+  .rv-status-chip:hover { opacity: 1; }
+  .rv-status-chip.rv-on { opacity: 1; border-style: solid; border-color: var(--accent, #7c6cf0); color: var(--accent, #7c6cf0); }
+  #rv-drawer { position: fixed; right: 16px; bottom: 16px; z-index: 9999; font: 13px/1.45 system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #rv-pill { font: 700 12px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 999px; border: none;
+    cursor: pointer; background: var(--accent, #7c6cf0); color: var(--bg, #fff); box-shadow: 0 4px 16px #0004; }
+  #rv-panel { width: min(420px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; padding: 14px;
+    border-radius: 12px; border: 1px solid var(--muted, #8884); background: var(--bg, #fff);
+    color: var(--fg, inherit); box-shadow: 0 8px 32px #0005; }
+  #rv-panel h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+  #rv-list { margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; }
+  #rv-list li { padding: 3px 0; border-bottom: 1px solid #8882; overflow-wrap: anywhere; }
+  #rv-out { width: 100%; min-height: 140px; margin-top: 10px; font: 11px/1.5 ui-monospace, monospace;
+    border: 1px solid var(--muted, #8884); border-radius: 8px; padding: 8px; background: transparent; color: inherit; }
+  #rv-msg { font-size: 11px; opacity: .75; margin-top: 6px; }
+  @media print { #rv-drawer { display: none; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  var FILE = decodeURIComponent(location.pathname.split('/').pop() || 'plan.html');
+  var KEY = 'plan-sota-review:' + FILE;
+  var LEGACY_KEY = 'planf3-review:' + FILE; // pre-rename state; read once, never written
+  var PROPOSE = ['', '[]', '[wip]', '[x]', '[f]'];
+  var state = { a: {}, v: {}, s: {} }, persisted = true;
+  try { state = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || 'null') || state; } catch (e) { persisted = false; }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); persisted = true; }
+    catch (e) { persisted = false; }
+    refresh();
+  }
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt) n.textContent = txt;
+    if (tag === 'button') { n.type = 'button'; n.setAttribute('data-lavish-action', ''); }
+    return n;
+  }
+  function clean(t) { return String(t || '').replace(/\|/g, '/').replace(/\s*\r?\n\s*/g, ' >> ').trim(); }
+  var registry = []; // {key, label, kind: 'section'|'phase'|'q'}
+
+  function noteBox(key, host, placeholder) {
+    var box = el('div', 'rv-note-box');
+    box.contentEditable = 'true';
+    box.setAttribute('data-ph', placeholder || 'Type your note for the agent…');
+    box.hidden = !(state.a[key]);
+    if (state.a[key]) box.textContent = state.a[key];
+    box.addEventListener('input', function () {
+      var t = box.textContent.trim();
+      if (t) state.a[key] = t; else delete state.a[key];
+      save();
+    });
+    host.appendChild(box);
+    return box;
+  }
+  function annotable(key, label, heading, host, kind) {
+    registry.push({ key: key, label: label, kind: kind });
+    var box = noteBox(key, host);
+    heading.insertAdjacentElement('afterend', box);
+    var btn = el('button', 'rv-btn' + (state.a[key] ? ' rv-on' : ''), '✎ note');
+    btn.addEventListener('click', function () {
+      box.hidden = !box.hidden;
+      if (!box.hidden) box.focus();
+    });
+    heading.appendChild(btn);
+    box.addEventListener('input', function () { btn.classList.toggle('rv-on', !!state.a[key]); });
+  }
+
+  // Sections
+  Array.prototype.forEach.call(document.querySelectorAll('main > section[id]'), function (sec) {
+    var h = sec.querySelector('h2'); if (!h) return;
+    annotable('#' + sec.id, h.textContent.trim(), h, sec, 'section');
+  });
+  // Phases: annotation + proposed-status chip
+  Array.prototype.forEach.call(document.querySelectorAll('#phases .phase'), function (ph, i) {
+    var h = ph.querySelector('h3'); if (!h) return;
+    var key = 'phase-' + (i + 1);
+    var label = h.textContent.replace(/^\s*\[[^\]]*\]\s*/, '').trim();
+    annotable(key, label, h, ph, 'phase');
+    var chip = el('button', 'rv-status-chip' + (state.s[key] ? ' rv-on' : ''));
+    chip.textContent = state.s[key] ? 'propose ' + state.s[key] : 'propose…';
+    chip.title = 'Cycle a PROPOSED status (exported as feedback — the file marker is only changed by the agent)';
+    chip.addEventListener('click', function () {
+      var next = PROPOSE[(PROPOSE.indexOf(state.s[key] || '') + 1) % PROPOSE.length];
+      if (next) state.s[key] = next; else delete state.s[key];
+      chip.textContent = next ? 'propose ' + next : 'propose…';
+      chip.classList.toggle('rv-on', !!next);
+      save();
+    });
+    h.appendChild(chip);
+  });
+  // Questionables: verdict / option buttons + note
+  Array.prototype.forEach.call(document.querySelectorAll('#questionables details'), function (d, i) {
+    var key = 'q-' + (i + 1);
+    var summary = d.querySelector('summary');
+    var label = summary ? summary.textContent.trim().slice(0, 120) : key;
+    registry.push({ key: key, label: label, kind: 'q' });
+    var opts = (d.getAttribute('data-review-options') || '').split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!opts.length) opts = ['APPROVE', 'REJECT', 'REVISE', 'DEFER'];
+    var row = el('div', 'rv-verdict');
+    row.appendChild(el('span', 'rv-verdict-tag', 'YOUR CALL'));
+    opts.forEach(function (opt) {
+      var b = el('button', 'rv-btn' + ((state.v[key] || {}).c === opt ? ' rv-on' : ''), opt);
+      b.addEventListener('click', function () {
+        if ((state.v[key] || {}).c === opt) { delete state.v[key]; }
+        else { state.v[key] = { c: opt }; }
+        Array.prototype.forEach.call(row.querySelectorAll('.rv-btn'), function (x) {
+          x.classList.toggle('rv-on', x.textContent === ((state.v[key] || {}).c || null));
+        });
+        qbox.hidden = !state.v[key] && !state.a[key];
+        save();
+      });
+      row.appendChild(b);
+    });
+    d.appendChild(row);
+    var qbox = noteBox(key, d, 'Why / what to change instead…');
+    if (state.v[key]) qbox.hidden = false;
+  });
+
+  // Drawer
+  var drawer = el('div'); drawer.id = 'rv-drawer';
+  var panel = el('div'); panel.id = 'rv-panel'; panel.hidden = true;
+  var pill = el('button'); pill.id = 'rv-pill';
+  pill.addEventListener('click', function () { panel.hidden = !panel.hidden; });
+  var list = el('ul'); list.id = 'rv-list';
+  var actions = el('div');
+  var exportBtn = el('button', 'rv-btn rv-on', 'Export Feedback');
+  var clearBtn = el('button', 'rv-btn', 'Clear review');
+  var out = el('textarea'); out.id = 'rv-out'; out.readOnly = true; out.hidden = true;
+  var msg = el('div'); msg.id = 'rv-msg';
+  var head = el('h4', null, 'Review — pending feedback');
+  actions.appendChild(exportBtn); actions.appendChild(clearBtn);
+  panel.appendChild(head); panel.appendChild(list); panel.appendChild(actions);
+  panel.appendChild(out); panel.appendChild(msg);
+  drawer.appendChild(panel); drawer.appendChild(pill);
+  document.body.appendChild(drawer);
+
+  function findLabel(key) {
+    for (var i = 0; i < registry.length; i++) if (registry[i].key === key) return registry[i].label;
+    return key;
+  }
+  function refresh() {
+    var n = Object.keys(state.a).length + Object.keys(state.v).length + Object.keys(state.s).length;
+    pill.textContent = '✎ Review (' + n + ')';
+    list.textContent = '';
+    Object.keys(state.v).forEach(function (k) { list.appendChild(el('li', null, '[verdict] ' + findLabel(k) + ' → ' + state.v[k].c)); });
+    Object.keys(state.s).forEach(function (k) { list.appendChild(el('li', null, '[status] ' + findLabel(k) + ' → propose ' + state.s[k])); });
+    Object.keys(state.a).forEach(function (k) { list.appendChild(el('li', null, '[note] ' + findLabel(k) + ': ' + state.a[k].slice(0, 90))); });
+    if (!n) list.appendChild(el('li', null, 'Nothing yet — click ✎ note on any section, a verdict on a Questionable, or propose… on a phase.'));
+    if (!persisted) msg.textContent = '⚠ localStorage unavailable — review state lives only in this tab.';
+  }
+  function buildExport() {
+    var L = ['plan-sota-review v1', 'plan: ' + FILE, 'title: ' + clean(document.title), 'exported: ' + new Date().toISOString(), ''];
+    var vk = Object.keys(state.v), sk = Object.keys(state.s), ak = Object.keys(state.a);
+    L.push('## verdicts');
+    vk.length ? vk.forEach(function (k) {
+      L.push('- ' + k + ' | ' + clean(findLabel(k)) + ' | ' + clean(state.v[k].c) + ' | note: ' + (clean(state.a[k]) || '-'));
+    }) : L.push('- (none)');
+    L.push('', '## statuses');
+    sk.length ? sk.forEach(function (k) {
+      L.push('- ' + k + ' | ' + clean(findLabel(k)) + ' | propose ' + state.s[k]);
+    }) : L.push('- (none)');
+    L.push('', '## annotations');
+    var solo = ak.filter(function (k) { return !state.v[k]; });
+    solo.length ? solo.forEach(function (k) {
+      L.push('- ' + k + ' | ' + clean(findLabel(k)) + ' | ' + clean(state.a[k]));
+    }) : L.push('- (none)');
+    return L.join('\n');
+  }
+  exportBtn.addEventListener('click', function () {
+    var text = buildExport();
+    out.hidden = false; out.value = text;
+    out.focus(); out.select();
+    function done(m) { msg.textContent = m; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done('Copied — paste it into your next agent session.'); },
+        function () { done('Clipboard blocked — copy from the box below.'); });
+    } else {
+      try { done(document.execCommand('copy') ? 'Copied — paste it into your next agent session.' : 'Clipboard blocked — copy from the box below.'); }
+      catch (e) { done('Clipboard blocked — copy from the box below.'); }
+    }
+    if (window.lavish && typeof window.lavish.queuePrompt === 'function') {
+      window.lavish.queuePrompt(text, { tag: 'plan-sota-review', queueKey: 'plan-sota-review' });
+      msg.textContent += ' Also queued to the agent via Lavish.';
+    }
+  });
+  clearBtn.addEventListener('click', function () {
+    if (!confirm('Clear all review state for this plan?')) return;
+    state = { a: {}, v: {}, s: {} };
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  });
+  refresh();
+})();
+</script>
+
+<!-- Mermaid runtime — renders every <pre class="mermaid"> block. Only external reference in the file. -->
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  // Mirrors the :root palette: Forest dark by default, Forest light when the reader prefers it.
+  const light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  const p = light
+    ? { bg: '#DAF1DE', panel: '#EAF7EE', panel2: '#C6E4CF', border: '#8EB69B', dim: '#235347', text: '#051F20' }
+    : { bg: '#051F20', panel: '#0B2B26', panel2: '#163832', border: '#235347', dim: '#8EB69B', text: '#DAF1DE' };
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      background: p.bg,
+      primaryColor: p.panel2,
+      primaryBorderColor: p.border,
+      primaryTextColor: p.text,
+      textColor: p.text,
+      lineColor: p.dim,
+      secondaryColor: p.panel,
+      tertiaryColor: p.panel,
+      fontFamily: '"Segoe UI", "Helvetica Neue", system-ui, sans-serif'
+    }
+  });
+</script>
+</body>
+</html>

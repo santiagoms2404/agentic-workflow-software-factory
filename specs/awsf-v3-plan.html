@@ -135,17 +135,17 @@ figcaption { color:var(--dim); font-size:14px; margin-top:10px; }
   <header>
     <h1>Plan: AWSF v3 — The Spine</h1>
     <p class="sub">v1 built a factory that can build this repository. v2 made it a factory the owner can point at any of their projects. <strong>v3 makes it a factory that drives itself between the owner's decisions:</strong> the procedure is code, judgment runs on the owner's subscriptions, every stop is explained, and every landing is the owner's.</p>
-    <p class="sub"><strong>This is a spine plan.</strong> Each of its fifteen workstreams gets its own deep plan before any of its code is written. This document holds the workstream list, the phases, the dependencies, the shared invariants, the amendments and the open Questionables. Authoring it wrote no code, called no provider, created no worktree, changed no invariant and moved no marker.</p>
+    <p class="sub"><strong>This is a spine plan.</strong> Each of its workstreams, fifteen at authoring and sixteen since W16 was added on 2026-12-06, gets its own deep plan before any of its code is written. This document holds the workstream list, the phases, the dependencies, the shared invariants, the amendments and the open Questionables. Authoring it wrote no code, called no provider, created no worktree, changed no invariant and moved no marker.</p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-10-02</dd>
-        <dt>modified</dt>     <dd>2026-10-02, 2026-10-02 (recommendations added to every Questionable), 2026-10-02 (all thirteen Questionables decided by owner review), 2026-10-02 (W05 reuse confirmed; Q13 tried, reverted and moved to W02's first task; W18 closed), 2026-10-02 (decisions 11 and 13 reading confirmed; v2 spine amendment and journeys gate landed), 2026-10-03 (W08 links the v3 design baseline frame index), 2026-10-03 (W08's prompt and ticket read the design baseline), 2026-10-17 (owner-approved AM1–AM5: capture privacy, goal continuity, scoped retrieval and future product boundary)</dd>
+        <dt>modified</dt>     <dd>2026-10-02, 2026-10-02 (recommendations added to every Questionable), 2026-10-02 (all thirteen Questionables decided by owner review), 2026-10-02 (W05 reuse confirmed; Q13 tried, reverted and moved to W02's first task; W18 closed), 2026-10-02 (decisions 11 and 13 reading confirmed; v2 spine amendment and journeys gate landed), 2026-10-03 (W08 links the v3 design baseline frame index), 2026-10-03 (W08's prompt and ticket read the design baseline), 2026-10-17 (owner-approved AM1–AM5: capture privacy, goal continuity, scoped retrieval and future product boundary), 2026-12-06 (W16 Shift checkpoints added with its deep plan; W06 narrowed)</dd>
         <dt>commits</dt>      <dd>none yet: authored on main at b5e8ffa and left uncommitted for owner review</dd>
-        <dt>agent name</dt>   <dd>claude-opus-5-5, pi (AM1–AM5)</dd>
+        <dt>agent name</dt>   <dd>claude-opus-5-5, pi (AM1–AM5), claude-opus-5-5 (W16 amendment)</dd>
         <dt>session id</dt>   <dd>not recorded: AGENTS.md invariant 1 keeps live session state out of every committed file</dd>
         <dt>back refs</dt>    <dd>./awsf-v3-intent.md (the approved intent and this plan's single input), ./awsf-v3-assessment-and-direction.md (the only detail document: grade, measurements, Q1–Q16), ./awsf-v2-plan.html (the v2 spine this one succeeds), ./awsf-v2-w19-jev-delegate.html (carried as W05), ../AGENTS.md (the thirteen invariants)</dd>
-        <dt>forward refs</dt> <dd>./awsf-v3-plan-build-prompts.md, ./tickets/awsf-v3-plan/README.md, ./tickets/awsf-v3-plan/ (W01–W15), ./awsf-v3-w01-driver-checks.html, ./awsf-v3-w02-trap-suite.html, ./awsf-v3-w03-ticket-closure.html, ./awsf-v3-w04-session-record.html, ./awsf-v3-w06-routing.html, ./awsf-v3-w07-user-testing-validator.html, ./awsf-v3-w08-marimba-harness.html, ./awsf-v3-w09-context-engine.html, ./awsf-v3-w10-local-model.html, ./awsf-v3-w11-agent-readiness.html, ./awsf-v3-w12-mac-host.html, ./awsf-v3-w13-deploy.html, ./awsf-v3-w14-monitor-signals.html, ./awsf-v3-w15-surfaces.html (fourteen planned stems; W01 authored and approved, the others not yet authored); W05's deep plan is ./awsf-v2-w19-jev-delegate.html, re-cut by W05's prompt, ./design/awsf-v3-plan/frame-index.json (the design baseline, 19 frames across W01–W15)</dd>
+        <dt>forward refs</dt> <dd>./awsf-v3-plan-build-prompts.md, ./tickets/awsf-v3-plan/README.md, ./tickets/awsf-v3-plan/ (W01–W16), ./awsf-v3-w01-driver-checks.html, ./awsf-v3-w02-trap-suite.html, ./awsf-v3-w03-ticket-closure.html, ./awsf-v3-w04-session-record.html, ./awsf-v3-w06-routing.html, ./awsf-v3-w07-user-testing-validator.html, ./awsf-v3-w08-marimba-harness.html, ./awsf-v3-w09-context-engine.html, ./awsf-v3-w10-local-model.html, ./awsf-v3-w11-agent-readiness.html, ./awsf-v3-w12-mac-host.html, ./awsf-v3-w13-deploy.html, ./awsf-v3-w14-monitor-signals.html, ./awsf-v3-w15-surfaces.html (fourteen planned stems; W01 authored and approved, the others not yet authored), ./awsf-v3-w16-shift-checkpoints.html (added 2026-12-06 and authored with that amendment); W05's deep plan is ./awsf-v2-w19-jev-delegate.html, re-cut by W05's prompt, ./design/awsf-v3-plan/frame-index.json (the design baseline, 19 frames across W01–W15)</dd>
       </dl>
     </details>
   </header>
@@ -154,7 +154,7 @@ figcaption { color:var(--dim); font-size:14px; margin-top:10px; }
     <pre class="mermaid">
 flowchart LR
   A["Phase A<br/>reliability and record<br/>W01–W04"] --> GR{"GR<br/>every known trap refused"}
-  GR --> B["Phase B<br/>autonomy within subscriptions<br/>W05–W08"]
+  GR --> B["Phase B<br/>autonomy within subscriptions<br/>W05–W08, W16"]
   B --> C["Phase C<br/>always improving<br/>W09–W11"]
   C --> D["Phase D<br/>the whole loop and reach<br/>W12–W15"]
   O(["Owner"]) -. lands every candidate .-> D
@@ -479,7 +479,7 @@ flowchart TB
       <p><em>Exists because quota is the binding limit, and routing is the main throughput lever for a subscription-bound owner.</em></p>
       <h4>6. W06 — Routing within subscriptions</h4>
       <table class="taskmeta">
-        <tr><th>Scope</th><td>Task class, W18's route metrics and quota windows feed a <strong>route policy the owner approves</strong>. It chooses within approved bounds, journals every choice, fails closed, and never spends on an API outside a lease (decision 5). Provider failover. Lean delegation profiles. Cache-stable prompt prefixes.</td></tr>
+        <tr><th>Scope</th><td><strong>Narrowed 2026-12-06:</strong> owner-chosen routes per ticket and per phase instance are W16's; this policy fills only phases no owner route names, and checks review independence by W16's rule. Task class, W18's route metrics and quota windows feed a <strong>route policy the owner approves</strong>. It chooses within approved bounds, journals every choice, fails closed, and never spends on an API outside a lease (decision 5). Provider failover. Lean delegation profiles. Cache-stable prompt prefixes.</td></tr>
         <tr><th>Evidence</th><td><code>awsf.config.yaml</code> sets <code>routing.no_fallback: true</code>. v2 intent decision 5 ("quota is a readout, never a router") is superseded by v3 decision 5. A minimal <code>claude -p</code> profile kept the subscription login and cut loaded context from 20,897 to 1,215 tokens (F15). W18's metrics tab and advisory are on <code>main</code>. W19 M4 already adds a leased fallback route per role.</td></tr>
         <tr><th>Amendments and owner-side work</th><td>The policy lives in <code>awsf.config.yaml</code>, a protected path: the owner writes it under GA. The v2 spine amendment recording decision 5's supersession landed on 2026-10-02 (Notes).</td></tr>
         <tr><th>Questionables</th><td>Q3, decided 2026-10-02: bounds per task class per provider window plus a daily ceiling; the stricter of policy and lease wins.</td></tr>
@@ -742,6 +742,32 @@ flowchart TB
         <li><code class="status">[]</code> The deep plan's own milestones all reach <code>[x]</code></li>
       </ul>
       <div class="loop">🔁 <strong>A new surface is a new door, not a new key.</strong></div>
+
+    <!-- ================= W16 ================= -->
+    <section class="phase">
+      <h3><code class="status">[]</code> Milestone M16: W16 — Shift checkpoints <span class="chip pb">Phase B</span><span class="xlabel">added 2026-12-06</span></h3>
+      <p class="deep-plan"><a href="awsf-v3-w16-shift-checkpoints.html">Deep plan: AWSF v3 W16 — Shift checkpoints</a> <span class="muted">authored 2026-12-06, awaiting the owner's review and approval</span></p>
+      <p><em>Exists because one review after every build lets an early mistake be copied by every later ticket, and because a shift is never split to work around an AWSF limit.</em></p>
+      <h4>16. W16 — Shift checkpoints</h4>
+      <table class="taskmeta">
+        <tr><th>Scope</th><td>A sealed <strong>shift shape</strong>: review checkpoints the owner places (presets <code>final</code>, <code>milestones</code>, <code>dependencies</code>, <code>every</code>), a separately named Repair phase under a new repairer role with bounded rounds and an independent recheck, a final Shift Review that can repair and judge again, design evidence bound per ticket with at most 48 frames per phase instance, owner-only judgments collected for the final <code>AWAITING_OWNER</code>, owner routes per phase kind and per phase instance, <code>degrade-review</code> per review instance, and phase-kind metrics with four outcomes.</td></tr>
+        <tr><th>Evidence</th><td>The owner's intent of 2026-12-06 (group <code>w04-m1-shift</code>, asks 16 to 18) and the thirteen rulings of the same day (group <code>shift-checkpoints-plan</code>). At <code>600a6da</code> a shift compiles to N builds and one review (<code>compile.ts:274</code>), binds at most 32 frames per attempt, routes per role only, and caps calls at 20. Smart Health W01 (17 tickets, 78 distinct frames, 36 on one ticket) cannot run as one shift today.</td></tr>
+        <tr><th>Amendments and owner-side work</th><td>The repairer role in <code>awsf.config.yaml</code>, a host edge from REVIEWING back to RUNNING, L8's two stop codes and a shift call cap in <code>core/src/state/</code>, and the rekey of this spine's design index are owner commits under GA at the deep plan's gate G16-1. Narrows W06: owner-chosen per-ticket and per-phase routes are W16's.</td></tr>
+        <tr><th>Questionables</th><td>W16-Q1 (how a shaped shift's ceiling exceeds 20) and W16-Q2 (how the shift review's repair re-enters RUNNING) are open in the deep plan, each with a recommendation.</td></tr>
+        <tr><th>What it does not cover</th><td>A free-form phase editor; automatic route choice (W06); captures of the built candidate for reviewers (W07, W08); any dashboard view (W08, W15); lease-driven acts on the new stops (W05).</td></tr>
+        <tr><th>Stop when</th><td>Smart Health W01 is sealed as one shift with the default shape and reaches its final <code>AWAITING_OWNER</code> with no owner act after start, or stops only where the deep plan says, and a legacy shift still compiles to today's bytes.</td></tr>
+      </table>
+      <div class="card rule">
+        <h5>Testing strategy the deep plan must be able to prove</h5>
+        Golden bytes for the legacy recipe. Shape derivation as a pure function over a W01-shaped synthetic graph. A two-ticket stub journey where a planted defect the gates pass is caught before its dependent build, repaired and closed by a recheck, then an integration defect is repaired after the shift review. A trap for every pre-spend refusal and a no-trap reason for every after-spend stop. The metrics JSON and pinned readout unchanged.
+      </div>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Deep plan <code>awsf-v3-w16-shift-checkpoints.html</code> authored with its build prompts and ticket set, reviewed by an opposite provider, and approved by the owner</li>
+        <li><code class="status">[]</code> W16-Q1 and W16-Q2 settled, and gate G16-1's owner commits on main</li>
+        <li><code class="status">[]</code> The deep plan's own milestones all reach <code>[x]</code></li>
+        <li><code class="status">[]</code> Smart Health W01 runs as one shift to its final <code>AWAITING_OWNER</code></li>
+      </ul>
+      <div class="loop">🔁 <strong>A repair is never its own judge.</strong> Every build and repair is reviewed once by another provider before anything depends on it.</div>
     </section>
   </div>
 
@@ -891,7 +917,7 @@ flowchart LR
         <tr><td>W01, W03, W04</td><td>—</td><td>three independent starts in Phase A</td></tr>
         <tr><td>W02</td><td>W01</td><td>traps assert K1's refusals, and W01's cause record names the trap a stop needs</td></tr>
         <tr><td>W05</td><td>W01, W02</td><td>Delegate acts are expressed in K2's actor model; GR</td></tr>
-        <tr><td>W06</td><td>W02, W05</td><td>the policy composes with leases and W19 M4's fallback route; GR</td></tr>
+        <tr><td>W06</td><td>W02, W05</td><td>the policy composes with leases and W19 M4's fallback route; GR. Its deep plan also waits for W16's approval (2026-12-06), stated here because the fence takes only earlier ids</td></tr>
         <tr><td>W07</td><td>W02, W05</td><td>W05's re-cut hands it W19 M5; GR for the agent-driven half</td></tr>
         <tr><td>W08</td><td>W01, W02, W04</td><td>K3 is built on K2; native capture uses W04's format; GR</td></tr>
         <tr><td>W09</td><td>W03, W05, W08</td><td>closed specs are known once closure works; W19 M6–M7 via W05; the harness is the driver the index serves</td></tr>
@@ -901,6 +927,7 @@ flowchart LR
         <tr><td>W13</td><td>W02, W07, W11</td><td>staging receives builds the validator passed, on a project readiness has scored; GR</td></tr>
         <tr><td>W14</td><td>W02, W08, W13</td><td>pulled when the harness opens, watching what deploy published; GR</td></tr>
         <tr><td>W15</td><td>W08, W12</td><td>only after the harness is proven, and the native app needs the Mac</td></tr>
+        <tr><td>W16</td><td>W02</td><td>added 2026-12-06; checkpoint refusals enter W02's trap ledger; GR</td></tr>
       </tbody>
     </table>
     <figure>
@@ -930,8 +957,10 @@ flowchart LR
   W13 --> W14
   W08 --> W15
   W12 --> W15
+  W02 --> W16
+  W16 -.-> W06
       </pre>
-      <figcaption>Edges a longer path already implies are left out for readability: W10's edges to W01 and W02, and W13's edge to W02. The longest path is W01 → W02 → W05 → W07 → W13 → W14, six deep.</figcaption>
+      <figcaption>Edges a longer path already implies are left out for readability: W10's edges to W01 and W02, and W13's edge to W02. The longest path is W01 → W02 → W05 → W07 → W13 → W14, six deep. The dotted edge, added 2026-12-06, orders W06's deep plan after W16's without a ticket dependency.</figcaption>
     </figure>
 
     <h3>Reading decisions 11 and 13 together</h3>
@@ -1047,6 +1076,12 @@ stateDiagram-v2
       <p>The owner approved AM1–AM5 and explicitly authorized their application to the planning artifacts. The intent now defines capture-permitted completeness and current use eligibility, including private capture, outside-working-memory retention and honest coverage measurement. Its historical 41% baseline remains unreconciled with the new definition. W04 owns the versioned record/provenance/eligibility contract, W08 owns project-separated goal conversations and host-reconciled recovery, and W09 adds scoped context after W08. W10 gains only the eligibility-consumer obligation. Personal creation and sharing have Smart Health Platform as future planning owner, outside this spine and approved V4, without new workstream IDs or product registration.</p>
       <p>T04/T08/T09/T10 in the canonical build prompts and W04/W08/W09/W10 ticket copies carry the same approved requirements. Authoring W08 needs W04's deep plan approved, not its implementation complete. Consuming builds still require verified producer behavior and host admission. Every existing marker, ticket state, dependency, deep-plan filename and decided Questionable is preserved. No deep plan is authored, implementation or invariant changed, or runtime selected. Costs, alternatives and the smallest additional evidence are retained in the intent's amendment section. B2 and Pi Durable remain independent candidates, with no recovery proof or provider call authorized by this amendment.</p>
       <p>Completion provenance: built on: openai-codex:gpt-6-astra. This is planning-source amendment metadata, not runtime session state. Protected-path commit ownership remains with the owner under GA.</p>
+    </details>
+    <details open>
+      <summary>2026-12-06 — W16 Shift checkpoints added; W06 narrowed</summary>
+      <p>The owner asked on 2026-12-06 for shifts with configurable review checkpoints, a separately named Repair phase, a final Shift Review, evidence bound per ticket and routes per phase, so that Smart Health W01 runs as one shift, and ruled that a shift is never split to work around an AWSF limit. The thirteen rulings of the same day (group <code>shift-checkpoints-plan</code>, "take all recommendations") add workstream <strong>W16 — Shift checkpoints</strong> to Phase B as Milestone M16, depending on W02 only, with its deep plan <code>awsf-v3-w16-shift-checkpoints.html</code>, its build prompts and seventeen tickets authored in the same session. The spine's Section B gains T16 and <code>tickets/awsf-v3-plan/W16.md</code>, state <code>todo</code>.</p>
+      <p><strong>W06 is narrowed.</strong> Owner-chosen routes per ticket and per phase instance (ticket <code>routes</code>, <code>--route</code> by phase kind or exact id) move to W16. W06 keeps the automatic policy, failover, lean profiles and cache-stable prefixes, fills only phases no owner route names, and checks review independence by W16's rule. W06's deep plan waits for W16's approval. That order is stated in W06's prompt and in the dependency table, not in <code>depends_on</code>, because the sync fence accepts only earlier ids. T06 in <code>awsf-v3-plan-build-prompts.md</code> and <code>tickets/awsf-v3-plan/W06.md</code> change identically: PREDECESSORS, READ FIRST and DO.</p>
+      <p>Phase A's numbering and the fifteen original prompts are otherwise unchanged; their "of 15" task counts are left as written. No marker or ticket state moved: W16's rows start <code>[]</code>, and the deep plan's approval is the owner's. Completion provenance: built on: anthropic:claude-opus-5-5, a marimba driving session. Protected-path commit ownership remains with the owner under GA.</p>
     </details>
   </section>
 
